@@ -1,0 +1,234 @@
+import { BOSS, CLEF, DEFS, PIEGES, RENCONTRES } from '../contenu';
+import { ajouterMonstres, caDe, finirCombat, gagner, infligerDegats, jouerTour, lancerCombat, texteLot, verifierFin, vivant } from './combat';
+import { base, lancerDegats } from './echelle';
+import { composer, DIRS, generer } from './generation';
+import { de } from './hasard';
+import type { Carac, Dir, Monstre, Partie, Reglages, Salle } from './types';
+
+/* La partie et tout ce que la table peut y faire. Chaque action modifie la partie en place. */
+
+export const NOMS_CARAC: Record<Carac, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' };
+
+export function nouvellePartie(reglages: Reglages): Partie {
+  const p: Partie = { v: 1, reglages, salles: generer(reglages), ici: 0, depuis: null, or: 0, butin: [], clef: false, plan: false, connu: {}, gagne: false, annonce: '', ordre: 1, arbitre: false };
+  Object.assign(p.salles[0], { exploree: true, faite: true, ordre: 1 });
+  return p;
+}
+
+export const salleIci = (p: Partie): Salle => p.salles[p.ici];
+const monstre = (p: Partie, id: string): Monstre | undefined => salleIci(p).combat?.monstres.find((m) => m.id === id);
+
+function entrer(p: Partie, s: Salle, depuis: Dir): void {
+  p.ici = s.id;
+  p.depuis = depuis;
+  if (s.exploree) return;
+  s.exploree = true;
+  s.ordre = ++p.ordre;
+  if (s.genre === 'combat') lancerCombat(p, s, composer(p, s));
+  if (s.genre === 'boss') lancerCombat(p, s, [{ type: BOSS.type, n: 1 }, { type: BOSS.escorte, n: Math.max(1, Math.round(p.reglages.n / 3)) }]);
+}
+function deverrouiller(p: Partie, s: Salle, dir: Dir): void {
+  const porte = s.portes[dir]!;
+  porte.verrou = false;
+  p.salles[porte.vers].portes[DIRS[dir].o]!.verrou = false;
+}
+
+/* ---------- se déplacer ---------- */
+
+/** Passe une porte. Renvoie « verrou » si elle est fermée et que le groupe n'a pas la clef. */
+export function aller(p: Partie, dir: Dir): 'ok' | 'verrou' {
+  const s = salleIci(p);
+  const porte = s.portes[dir];
+  if (!porte) return 'ok';
+  if (porte.verrou) {
+    if (!p.clef) return 'verrou';
+    deverrouiller(p, s, dir);
+    p.annonce = 'La clef du contremaître ouvre la porte.';
+  }
+  entrer(p, p.salles[porte.vers], DIRS[dir].o);
+  return 'ok';
+}
+/** La table déclare la porte ouverte (crochetée, enfoncée, ou décision de l'arbitre). */
+export function forcerPorte(p: Partie, dir: Dir): void {
+  const s = salleIci(p);
+  if (!s.portes[dir]) return;
+  deverrouiller(p, s, dir);
+  entrer(p, p.salles[s.portes[dir]!.vers], DIRS[dir].o);
+}
+
+/* ---------- combat ---------- */
+
+export function roundSuivant(p: Partie): void {
+  const f = salleIci(p).combat;
+  if (!f) return;
+  f.round++;
+  for (const m of f.monstres) {
+    m.joue = 0;
+    // On ne garde d'un round à l'autre que les signes annonciateurs.
+    if (m.dernier) {
+      m.dernier = m.dernier.filter((l) => l.k === 'sign');
+      if (!m.dernier.length) m.dernier = null;
+    }
+  }
+}
+export function tourMonstre(p: Partie, id: string): void {
+  const m = monstre(p, id);
+  if (m) jouerTour(p, salleIci(p), m);
+}
+export function degats(p: Partie, id: string, montant: number, type: string): void {
+  const m = monstre(p, id);
+  if (m && montant > 0) infligerDegats(p, salleIci(p), m, montant, type);
+}
+export function soin(p: Partie, id: string, montant: number): void {
+  const m = monstre(p, id);
+  if (!m || !(montant > 0)) return;
+  m.pv = Math.min(m.pvMax, m.pv + montant);
+  m.msg = `Récupère ${montant} PV.`;
+}
+export function touche(p: Partie, id: string, total: number): void {
+  const m = monstre(p, id);
+  if (m) m.msg = total >= caDe(p, m) ? `Un ${total} le touche.` : `Un ${total} ne le touche pas.`;
+}
+export function jetSauvegarde(p: Partie, id: string, carac: Carac): void {
+  const m = monstre(p, id);
+  if (!m) return;
+  const mod = base(p.reglages.niveau)[DEFS[m.type].js[carac] ?? 'lo'];
+  const r = de(20);
+  m.msg = `Sauvegarde de ${NOMS_CARAC[carac]} : ${r + mod}${r === 20 ? ' (20 naturel)' : r === 1 ? ' (1 naturel)' : ''}.`;
+}
+export function horsCombat(p: Partie, id: string): void {
+  const m = monstre(p, id);
+  if (!m) return;
+  m.pv = 0;
+  m.mort = true;
+  m.msg = 'Mis hors de combat par la table.';
+  verifierFin(p, salleIci(p));
+}
+export function retirer(p: Partie, id: string): void {
+  const m = monstre(p, id);
+  if (!m) return;
+  m.parti = true;
+  m.msg = 'Retiré du combat.';
+  verifierFin(p, salleIci(p));
+}
+export function clore(p: Partie): void {
+  const s = salleIci(p);
+  if (!s.combat || s.combat.fini) return;
+  for (const m of s.combat.monstres) if (vivant(m)) m.parti = true;
+  finirCombat(p, s, true);
+}
+export function ajouter(p: Partie, type: string): void {
+  const s = salleIci(p);
+  if (s.combat && DEFS[type]) ajouterMonstres(p, s, type, 1, false);
+}
+export function noter(p: Partie, id: string, note: string): void {
+  const m = monstre(p, id);
+  if (m) m.note = note;
+}
+
+/* ---------- pièges ---------- */
+
+export const ddPerception = (p: Partie): number => 12 + Math.floor(p.reglages.niveau / 3);
+
+function declencher(p: Partie, s: Salle): void {
+  const B = base(p.reglages.niveau);
+  Object.assign(s.piege!, { etape: 'declenche', degats: lancerDegats(B.degats * PIEGES[s.piege!.id].mult).total, dd: B.dd });
+}
+export function piegePerception(p: Partie, valeur: number): void {
+  const s = salleIci(p);
+  if (!s.piege || !(valeur > 0)) return;
+  if (valeur >= ddPerception(p)) s.piege.etape = 'vu';
+  else declencher(p, s);
+}
+export function piegeRate(p: Partie): void {
+  const s = salleIci(p);
+  if (s.piege) declencher(p, s);
+}
+/** Le piège est derrière le groupe : contourné, neutralisé, subi ou ignoré. */
+export function piegeRegle(p: Partie, annonce = ''): void {
+  const s = salleIci(p);
+  if (!s.piege) return;
+  s.piege.etape = 'fini';
+  s.faite = true;
+  p.annonce = annonce;
+}
+
+/* ---------- rencontres ---------- */
+
+export const peage = (p: Partie, s: Salle): number => 25 * p.reglages.niveau * (s.rencontre?.double ? 2 : 1);
+
+export type OptionRencontre = 'reussi' | 'rate' | 'intimide' | 'cadeau' | 'payer' | 'attaquer' | 'laisser';
+
+export function rencontre(p: Partie, option: OptionRencontre): void {
+  const s = salleIci(p);
+  const r = s.rencontre;
+  if (!r || r.etape !== 'debut') return;
+  const L = p.reglages.niveau;
+  const finir = (issue: string) => {
+    r.etape = 'fini';
+    r.issue = issue;
+    s.faite = true;
+  };
+  const apprendre = (indice: { type: string; degats: string }) => {
+    (p.connu[indice.type] ??= {})[indice.degats] = 'vul';
+  };
+  if (r.id === 'odran') {
+    const T = RENCONTRES.odran;
+    if (option === 'reussi' || option === 'cadeau') {
+      p.clef = true;
+      p.plan = true;
+      apprendre(T.indice);
+      p.butin.push({ ...CLEF, salle: s.nom });
+      finir(T.gagne);
+    } else if (option === 'intimide') {
+      p.clef = true;
+      p.butin.push({ ...CLEF, salle: s.nom });
+      finir(T.plie);
+    } else if (option === 'rate') {
+      const B = base(L);
+      finir(`Le carreau part. Attaque à ${de(20) + B.atk} contre le PJ le plus proche : ${lancerDegats(B.degats).total} dégâts perforants si elle touche. ${T.fuite}`);
+    } else finir(T.laisse);
+    return;
+  }
+  const T = RENCONTRES.peseur;
+  if (option === 'payer' || option === 'reussi') {
+    if (option === 'payer') p.or = Math.max(0, p.or - peage(p, s));
+    apprendre(T.indice);
+    finir(`Le Peseur hoche la tête et ajuste un poids. Chaque PJ gagne ${2 * L} PV temporaires. ${T.gagne}`);
+  } else if (option === 'rate') {
+    r.double = true;
+    r.tente = true;
+    r.note = T.triche;
+  } else if (option === 'attaquer') {
+    r.etape = 'combat';
+    s.butin = { or: 50 * L, objet: null };
+    lancerCombat(p, s, [{ type: 'peseur', n: 1 }]);
+  } else finir(T.laisse);
+}
+
+/* ---------- fouille et butin ---------- */
+
+export function fouiller(p: Partie, valeur: number): void {
+  const s = salleIci(p);
+  if (!(valeur > 0) || s.fouillee) return;
+  s.fouillee = true;
+  s.trouve = '';
+  if (s.cache && valeur >= (s.cache.dd ?? 0)) reveler(p, s);
+}
+/** L'arbitre décide que le groupe trouve ce qui restait caché. */
+export function fouillerTout(p: Partie): void {
+  const s = salleIci(p);
+  s.fouillee = true;
+  if (s.cache && !s.cache.pris) reveler(p, s);
+}
+function reveler(p: Partie, s: Salle): void {
+  s.cache!.pris = true;
+  gagner(p, s, s.cache!);
+  s.trouve = texteLot(s.cache!);
+}
+export function ajusterOr(p: Partie, delta: number): void {
+  p.or = Math.max(0, p.or + delta);
+}
+export function basculerArbitre(p: Partie): void {
+  p.arbitre = !p.arbitre;
+}

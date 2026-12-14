@@ -1,0 +1,41 @@
+<script lang="ts">
+  import { positif } from '../lib/format';
+  import { agir } from '../lib/partie.svelte';
+  import * as A from '../moteur/partie';
+  import type { Partie, Salle } from '../moteur/types';
+
+  let { p, salle }: { p: Partie; salle: Salle } = $props();
+  let resultat = $state<number | null>(null);
+
+  /* On ne fouille qu'une salle tranquille : ni l'entrée, ni le cœur, ni en plein combat ou devant un danger. */
+  const possible = $derived(
+    salle.genre !== 'entree' &&
+      salle.genre !== 'boss' &&
+      !(salle.combat && !salle.combat.fini) &&
+      !(salle.piege && salle.piege.etape !== 'fini') &&
+      !(salle.rencontre && salle.rencontre.etape === 'debut'),
+  );
+  function fouiller() {
+    if (!positif(resultat)) return;
+    const v = resultat;
+    agir((q) => A.fouiller(q, v));
+  }
+</script>
+
+{#if possible}
+  <section class="card">
+    <h3>Fouiller la salle</h3>
+    {#if salle.fouillee}
+      <p>{salle.trouve ? `Vous trouvez ${salle.trouve}, ajoutés au butin.` : 'Vous ne trouvez rien de plus ici.'}</p>
+      {#if p.arbitre && salle.cache && !salle.cache.pris}
+        <div class="row"><button class="btn s" onclick={() => agir(A.fouillerTout)}>Arbitre : révéler ce qui restait caché</button></div>
+      {/if}
+    {:else}
+      <p class="meta">Un PJ fouille : Investigation ou Perception. Saisissez son résultat.</p>
+      <div class="row">
+        <input class="grow" type="number" inputmode="numeric" placeholder="Résultat du jet" aria-label="Résultat de la fouille" bind:value={resultat} />
+        <button class="btn p" onclick={fouiller}>Fouiller</button>
+      </div>
+    {/if}
+  </section>
+{/if}

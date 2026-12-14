@@ -1,0 +1,37 @@
+import { de } from './hasard';
+import type { Base, Reglages } from './types';
+
+/* L'échelle : les chiffres d'un monstre ordinaire selon le niveau du groupe. Chaque monstre les module. */
+
+export function base(L: number): Base {
+  return {
+    atk: 3 + Math.floor(L / 2),
+    dd: 11 + Math.floor(L / 2),
+    ca: 12 + Math.floor(L / 4),
+    pv: 8 + 7 * L,
+    degats: 3 + 1.6 * L,
+    hi: 3 + Math.floor(L / 2),
+    mid: 1 + Math.floor(L / 3),
+    lo: -1,
+  };
+}
+
+export const DIFF: Record<Reglages['difficulte'], { budget: number; pv: number; nom: string }> = {
+  doux: { budget: 0.9, pv: 0.85, nom: 'Tranquille' },
+  std: { budget: 1.25, pv: 1, nom: 'Standard' },
+  rude: { budget: 1.7, pv: 1.2, nom: 'Rude' },
+};
+
+/** Lance des d6 autour d'une moyenne visée. `extra` : les dés en plus d'un coup critique. */
+export function lancerDegats(moyenne: number): { total: number; extra: number } {
+  const moy = Math.max(1, moyenne);
+  const fixe = Math.round(moy * 0.4);
+  const n = Math.max(1, Math.round((moy - fixe) / 3.5));
+  let total = fixe;
+  let extra = 0;
+  for (let i = 0; i < n; i++) {
+    total += de(6);
+    extra += de(6);
+  }
+  return { total: Math.max(1, total), extra };
+}

@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Saline noyée</title>
+<meta name="claude:search" content="Outil de table pour jouer un donjon de D&D 2024 sans maître du jeu. Il génère un petit donjon révélé salle par salle, dit ce que font les monstres à leur tour et suit leurs points de vie cachés, pendant que le groupe joue sur sa propre grille avec ses figurines. Interface en français pensée pour un téléphone ou une tablette, tons bleu pétrole et ambre. Générateur de donjon, dungeon crawler, suivi de combat et d'initiative.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+/* Outil de table : une colonne, gros boutons, l'ambre réservé à ce que font les monstres */
+:root{--bg:#e8eeec;--surface:#f9fbfa;--ink:#14282b;--muted:#566b6d;--line:#c5d1cf;--brine:#0c6b6c;--on:#fff;--lamp:#a85f0c;--lampbg:#fbefd9;--bad:#b0362e;--good:#2b7748;--fd:"Bricolage Grotesque","Trebuchet MS",sans-serif;--fb:"Atkinson Hyperlegible",Verdana,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d191c;--surface:#16282c;--ink:#e3ecea;--muted:#93a9a9;--line:#2c4449;--brine:#58c6bf;--on:#07201f;--lamp:#eeb056;--lampbg:#33290f;--bad:#f08277;--good:#70c893}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d191c;--surface:#16282c;--ink:#e3ecea;--muted:#93a9a9;--line:#2c4449;--brine:#58c6bf;--on:#07201f;--lamp:#eeb056;--lampbg:#33290f;--bad:#f08277;--good:#70c893}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--fb)}
+main{max-width:760px;margin:0 auto;padding:16px 16px 64px;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3,h4{font-family:var(--fd);font-weight:800;line-height:1.15;margin:0;text-wrap:balance}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.top{display:flex;flex-direction:column;gap:4px;padding-top:8px}
+.top h1{font-size:clamp(1.9rem,7vw,2.7rem);letter-spacing:-.02em}
+.top p{color:var(--muted);max-width:60ch}
+</style>
+<header class="top" id="top">
+  <h1>La Saline noyée</h1>
+  <p>Un donjon sans maître du jeu pour D&amp;D 2024. L'outil garde les secrets et dit ce que font les monstres. Vous jouez sur votre grille, et c'est toujours la table qui tranche.</p>
+</header>
+
+<style>
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-size:1.25rem}
+.card h3{font-size:1.05rem}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label,.lab{font-size:.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;width:100%;min-width:0}
+.btn{background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;font-weight:700;cursor:pointer;text-align:center}
+.btn:hover{border-color:var(--brine)}
+.btn.p{background:var(--brine);border-color:var(--brine);color:var(--on)}
+.btn.l{background:var(--lamp);border-color:var(--lamp);color:var(--on)}
+.btn.d{color:var(--bad);border-color:var(--bad)}
+.btn.s{min-height:36px;padding:6px 10px;font-size:.9rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>.grow{flex:1 1 120px;min-width:0}
+.how{margin:0;padding-left:1.2em;color:var(--muted);display:flex;flex-direction:column;gap:4px;max-width:65ch}
+.seed{display:flex;gap:8px}
+.seed input{text-transform:uppercase}
+</style>
+<section class="card" id="setup">
+  <h2>Préparer la descente</h2>
+  <form id="f-setup" class="fields">
+    <div class="field"><label for="c-n">Personnages</label>
+      <select id="c-n"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+    <div class="field"><label for="c-lvl">Niveau moyen</label>
+      <select id="c-lvl"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+    <div class="field"><label for="c-diff">Difficulté</label>
+      <select id="c-diff"><option value="doux">Tranquille</option><option value="std" selected>Standard</option><option value="rude">Rude</option></select></div>
+    <div class="field"><label for="c-size">Longueur</label>
+      <select id="c-size"><option value="court">Courte, 5 salles</option><option value="moyen" selected>Moyenne, 7 salles</option><option value="long">Longue, 9 salles</option></select></div>
+    <div class="field" style="grid-column:1/-1"><label for="c-seed">Graine du donjon</label>
+      <div class="seed"><input id="c-seed" maxlength="12" autocomplete="off" spellcheck="false" value="SEL-0000"><button type="button" class="btn" id="b-seed">Autre</button></div></div>
+    <button class="btn p" style="grid-column:1/-1" type="submit">Descendre dans la saline</button>
+  </form>
+  <ul class="how">
+    <li>Une même graine redonne le même donjon. Changez-la pour en découvrir un autre.</li>
+    <li>Dessinez chaque salle sur votre grille d'après le plan affiché, puis placez vos pions.</li>
+    <li>À votre tour, saisissez vos dégâts. Au tour d'un monstre, touchez « Jouer son tour ».</li>
+    <li>Rien ne bloque : l'arbitre peut tuer un monstre, clore un combat ou ouvrir une porte à tout moment.</li>
+  </ul>
+</section>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+.bar .name{font-family:var(--fd);font-weight:800;font-size:1.1rem;margin-right:auto}
+.flash{background:var(--lampbg);border-left:5px solid var(--lamp);border-radius:6px;padding:10px 12px}
+.read{border-left:4px solid var(--brine);padding-left:12px;font-size:1.05rem;max-width:62ch}
+.meta{color:var(--muted);font-size:.92rem}
+.plan{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;overflow-x:auto}
+.plan svg{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+.fl{fill:var(--surface)}.gl{stroke:var(--line);stroke-width:1}.wl{fill:none;stroke:var(--ink);stroke-width:3}
+.fp{fill:var(--ink)}.fe{fill:var(--muted);opacity:.45}.fb{fill:var(--brine);opacity:.4}.fw{fill:var(--lamp);opacity:.7}
+.dr{fill:var(--brine)}.de{fill:var(--lamp)}.dt{fill:var(--on);font:700 10px var(--fb);text-anchor:middle}
+.ct{fill:var(--muted);font:400 9px var(--fb);text-anchor:middle}
+.mk{fill:var(--bad)}.mt{fill:var(--on);font:700 9px var(--fb);text-anchor:middle}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.mini svg{display:block;width:100%;max-width:340px;height:auto}
+.mr{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}.mc{fill:var(--lamp);stroke:var(--ink);stroke-width:1.5}
+.mu{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 3}.ml{stroke:var(--ink);stroke-width:2}.mlk{stroke:var(--bad);stroke-width:2;stroke-dasharray:3 3}
+.mx{fill:var(--ink);font:700 9px var(--fb);text-anchor:middle}.mxu{fill:var(--muted);font:400 8.5px var(--fb);text-anchor:middle}
+.exits{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.exits .btn{text-align:left}
+.exits small{display:block;font-weight:400;color:var(--muted)}
+.fight-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fight-h h3{margin-right:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;background:var(--bg)}
+.chip.v{border-color:var(--good);color:var(--good)}.chip.r{border-color:var(--bad);color:var(--bad)}
+.see{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.see b{font-family:var(--fd)}
+.mon{border:1px solid var(--line);border-left:6px solid var(--good);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.mon.h2{border-left-color:var(--lamp)}.mon.h3,.mon.h4{border-left-color:var(--bad)}.mon.out{border-left-color:var(--line);opacity:.6}
+.mon header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tok{background:var(--bad);color:var(--on);font-weight:700;border-radius:999px;min-width:34px;height:34px;display:inline-grid;place-items:center;padding:0 6px}
+.mon h4{font-size:1.05rem;margin-right:auto}
+.pill{border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700;border:1.5px solid var(--good);color:var(--good)}
+.h2 .pill{border-color:var(--lamp);color:var(--lamp)}.h3 .pill,.h4 .pill{border-color:var(--bad);color:var(--bad)}.h4 .pill{background:var(--bad);color:var(--on)}
+.out .pill{border-color:var(--muted);color:var(--muted);background:none}
+.msg{font-weight:700}
+.lines{list-style:none;margin:0;padding:10px 12px;background:var(--lampbg);border-radius:8px;display:flex;flex-direction:column;gap:8px}
+.lines b{font-family:var(--fd)}
+.lines small{display:block;color:var(--muted)}
+.lines .big{font-family:var(--fd);font-weight:800;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.lines .l-if{font-weight:700;text-decoration:underline}
+.lines .l-sign{border-top:1px dashed var(--lamp);padding-top:8px;font-style:italic}
+details summary{cursor:pointer;font-weight:700;color:var(--muted);min-height:32px}
+details .in{display:flex;flex-direction:column;gap:10px;padding-top:8px}
+.sv{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.sv .btn{padding:6px 0}
+.arb{font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.opt{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px}
+.loot{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+</style>
+<div id="game" hidden></div>
+
+</main>
+<script>
+(function(){
+'use strict';
+var KEY='saline-noyee-v1';
+var S=null, UI={open:{},loot:false,newAsk:false,lock:null,map:true}, HIST=[];
+var $=function(s){return document.querySelector(s);};
+
+/* ---------- hasard ---------- */
+function hashStr(s){var h=1779033703^s.length;for(var i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19;}return(h^(h>>>16))>>>0;}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function rint(r,a,b){return a+Math.floor(r()*(b-a+1));}
+function rpick(r,arr){return arr[Math.floor(r()*arr.length)];}
+function rshuf(r,arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function d(n){return 1+Math.floor(Math.random()*n);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* ---------- échelle ---------- */
+function base(L){return{atk:3+Math.floor(L/2),dc:11+Math.floor(L/2),ac:12+Math.floor(L/4),hp:8+7*L,dmg:3+1.6*L,hi:3+Math.floor(L/2),mid:1+Math.floor(L/3),lo:-1};}
+var DIFF={doux:{b:0.9,hp:0.85,nom:'Tranquille'},std:{b:1.25,hp:1,nom:'Standard'},rude:{b:1.7,hp:1.2,nom:'Rude'}};
+function rollDmg(avg){avg=Math.max(1,avg);var mod=Math.round(avg*0.4),n=Math.max(1,Math.round((avg-mod)/3.5)),t=mod,x=0;for(var i=0;i<n;i++){t+=d(6);x+=d(6);}return{total:Math.max(1,t),extra:x};}
+
+var NEAR='le PJ le plus proche (égalité : celui qui a le moins de PV)';
+var TYPES=['contondant','perforant','tranchant','feu','froid','foudre','tonnerre','acide','poison','nécrotique','radiant','psychique','force'];
+var ABIL=[['for','FOR','Force'],['dex','DEX','Dextérité'],['con','CON','Constitution'],['int','INT','Intelligence'],['sag','SAG','Sagesse'],['cha','CHA','Charisme']];
+
+/* ---------- bestiaire ---------- */
+var DEFS={
+ rampe:{name:'Rampe-sel',plur:'Rampe-sel',size:'Petite, 1 case',w:0.5,hpM:0.35,acM:0,dmgM:0.7,init:2,sv:{dex:'mid'},res:[],vul:['contondant'],imm:[],
+  look:"Des crabes gros comme un chien, à la carapace de sel gris, qui courent aussi bien au plafond qu'au sol.",
+  cue:'',death:'Il éclate en une gerbe de cristaux.',
+  turn:function(T){T.move("Fonce jusqu'à 6 cases vers "+NEAR+". Il passe par les murs et le plafond.");T.atk('Pinces',1,'tranchant','+'+Math.ceil(T.L/2)+' dégâts si un autre rampe-sel est adjacent à la même cible.');}},
+ saunier:{name:'Saunier creux',plur:'Sauniers creux',size:'Moyenne, 1 case',w:1,hpM:1.1,acM:0,dmgM:1,init:-1,sv:{con:'hi',for:'mid'},res:['nécrotique'],vul:[],imm:['poison'],
+  look:"Un mineur desséché, la peau craquelée de sel, les orbites pleines de cristaux. Il avance lentement, sans un bruit.",
+  cue:'Un de ses bras se détache et tombe en poussière.',death:"Il s'affaisse en un tas de sel et de chiffons.",
+  turn:function(T){var p=T.n%3,tg="le dernier PJ qui l'a blessé (à défaut, "+NEAR+")";
+   if(p<2){T.move('Marche de 4 cases vers '+tg+'.');T.atk('Poing de sel',1,'contondant');if(p===1)T.sign('Sa mâchoire se décroche. Un sifflement sec monte de sa gorge.');}
+   else{T.move('Se tourne vers '+tg+' et avance de 4 cases au besoin.');T.save('Souffle desséchant','cône de 3 cases vers sa cible','Constitution',0,1.2,'nécrotique',"vitesse réduite de 2 cases jusqu'à la fin de son prochain tour",true);}}},
+ guetteur:{name:'Guetteur de saumure',plur:'Guetteurs de saumure',size:'Moyenne, 1 case, flotte',w:1,hpM:0.7,acM:-1,dmgM:1,init:1,sv:{dex:'mid',sag:'mid'},res:['acide'],vul:['foudre'],imm:[],
+  look:"Une outre translucide qui flotte à hauteur d'épaule, remplie d'une saumure où tourne un œil unique.",
+  cue:'Son outre fuit et laisse une traînée de saumure.',death:"Il crève et se vide d'un coup sur le sol.",
+  turn:function(T){var p=T.n%3,tg="le PJ le plus éloigné de lui qu'il voit, à 12 cases ou moins";
+   T.move("S'il a un PJ à 2 cases ou moins, il s'en éloigne d'abord de 6 cases en flottant (il provoque des attaques d'opportunité).");
+   if(p<2){T.atk('Jet de saumure',1,'acide','Attaque à distance, portée 12 cases. Cible : '+tg+'.');if(p===1)T.sign('Son corps gonfle et devient trouble.');}
+   else T.save('Éclatement de saumure',"sa cible ("+tg+") et toute créature à 1 case d'elle",'Dextérité',0,1.1,'acide','',true);}},
+ chien:{name:'Chien de sel',plur:'Chiens de sel',size:'Moyenne, 1 case',w:1,hpM:0.85,acM:0,dmgM:1,init:3,sv:{dex:'hi',for:'mid'},res:[],vul:[],imm:[],
+  look:"Un molosse efflanqué au pelage raidi de sel, dont les crocs sont des éclats de cristal.",
+  cue:'Il glapit, la queue basse.',death:"Il s'effondre et se brise comme une statue.",
+  turn:function(T,m){if(T.blood&&!m.f){m.f=1;T.info('Blessé, il rompt le combat.');T.move("Se désengage et s'éloigne de 8 cases du PJ le plus proche. Il n'attaque pas ce tour.");return;}
+   T.move("Court jusqu'à 8 cases vers le PJ qui a le moins de PV à 8 cases ou moins (à défaut, le plus proche).");
+   if(T.n%2===0)T.atk('Morsure',1,'perforant','Avantage si un autre chien de sel est adjacent à la cible.');
+   else T.atk('Plaquage',1,'perforant',"Avantage si un autre chien de sel est adjacent à la cible. Si l'attaque touche : sauvegarde de Force DD "+T.B.dc+', sinon la cible est À terre.');}},
+ broyeur:{name:'Broyeur de galerie',plur:'Broyeurs de galerie',size:'Grande, 2 × 2 cases',w:2,hpM:1.7,acM:2,dmgM:1,init:0,bloodAc:2,sv:{for:'hi',con:'hi',dex:'lo'},res:['perforant'],vul:[],imm:[],
+  look:"Un cloporte de la taille d'un chariot, bardé de plaques de sel épaisses comme la main.",
+  cue:'Sa carapace se fend sur toute la longueur.',death:"Il se retourne sur le dos, pattes repliées, et ne bouge plus.",
+  turn:function(T,m){if(T.blood&&!m.f){m.f=1;T.info('Sa carapace pend en plaques. Il devient frénétique.');}
+   T.cond('Si sa cible ('+NEAR+') est à 4 cases ou plus, en ligne droite et sans obstacle :');
+   T.move("Charge jusqu'à 8 cases en ligne droite.");T.atk('Bélier',1.4,'contondant',"Si l'attaque touche : sauvegarde de Force DD "+T.B.dc+", sinon la cible est repoussée d'1 case et À terre.");
+   T.cond('Sinon :');T.move('Avance de 5 cases vers sa cible.');T.atk('Mandibules',1.1,'tranchant');if(T.blood)T.atk('Mandibules, seconde attaque',1.1,'tranchant');}},
+ lueur:{name:'Lueur-des-fonds',plur:'Lueurs-des-fonds',size:'Petite, 1 case, vole',w:1,hpM:0.55,acM:2,dmgM:1,init:4,sv:{dex:'hi',sag:'mid'},res:['contondant','perforant','tranchant'],vul:['radiant'],imm:['poison'],
+  look:"Une flamme verdâtre sans mèche ni chaleur, qui dérive lentement puis file d'un coup.",
+  cue:'Sa lumière vacille.',death:"Elle s'éteint avec un soupir.",
+  turn:function(T){var tg="le PJ le plus isolé (le moins d'alliés à 2 cases ou moins ; égalité : le plus proche)";
+   if(T.n%2===0){T.move("Vole jusqu'à 8 cases vers "+tg+", à travers les créatures au besoin.");T.atk('Toucher glacé',1,'froid');T.move("Puis s'éloigne de 4 cases sans provoquer d'attaque d'opportunité.");T.sign("Elle se met à pulser lentement, d'une lumière chaude et accueillante.");}
+   else{T.save('Appel des fonds','sa cible ('+tg+'), si elle la voit à 12 cases ou moins','Sagesse',0,0.9,'psychique',"la cible utilise sa réaction pour avancer de 4 cases droit vers la lueur, en provoquant des attaques d'opportunité",true);T.move("Puis s'éloigne de 4 cases sans provoquer d'attaque d'opportunité.");}}},
+ mere:{name:'La Mère-Saline',plur:'La Mère-Saline',size:'Très grande, 3 × 3 cases',w:4,hpM:1,solo:1.15,acM:2,dmgM:1,init:1,tpr:2,bloodAc:2,sv:{for:'hi',con:'hi',sag:'hi',dex:'lo'},res:['acide'],vul:['tonnerre'],imm:['poison'],
+  look:"Une masse de cristaux gris haute comme deux hommes, d'où sortent des bras de sel articulés. Elle respire.",
+  cue:'Sa gangue de cristal se fissure de haut en bas.',death:'Elle se fend en deux dans un craquement qui fait trembler la caverne.',
+  turn:function(T,m){if(T.blood&&!m.f){m.f=1;T.info("Sa gangue vole en éclats et elle s'arrache du sol. Elle se déplace désormais de 6 cases et devient plus facile à toucher.");}
+   var sp=T.blood?6:3,c=T.n%4;
+   if(c===0){T.move('Se déplace de '+sp+' cases vers '+NEAR+'.');T.atk('Fléau de cristal',1.2,'contondant','Allonge 2 cases. Cible : le PJ le plus proche.');T.atk('Fléau de cristal',1.2,'contondant',"Allonge 2 cases. Cible : le dernier PJ qui l'a blessée (à défaut, le même).");}
+   else if(c===1){T.spawn('rampe',T.np>=6?3:2);T.sign('Le sol tremble. La saumure reflue vers elle et le niveau monte autour de ses racines.');}
+   else if(c===2){T.save('Marée de saumure','toutes les créatures à '+(T.blood?5:4)+" cases ou moins d'elle, sauf ses rampe-sel",'Constitution',1,1.5,'acide','la cible est repoussée de 2 cases',true);}
+   else{T.move('Se déplace de '+sp+' cases vers le PJ le plus éloigné qu\'elle peut atteindre.');T.atk('Racine de sel',1.1,'contondant',"Allonge 3 cases. Si l'attaque touche : la cible est Agrippée (évasion DD "+T.B.dc+') et tirée de 2 cases vers elle.');}}},
+ peseur:{name:'Le Peseur',plur:'Le Peseur',size:'Moyenne, 1 case',w:4,hpM:1,solo:0.6,acM:1,dmgM:1,init:2,tpr:2,sv:{sag:'hi',cha:'hi',con:'mid'},res:['nécrotique','psychique'],vul:[],imm:['poison'],
+  look:"Un vieil homme à la peau de sel, voûté sous une balance de bronze plus grande que lui.",
+  cue:'Un plateau de sa balance se décroche et roule au sol.',death:'Il se dissout en une pluie fine. La balance reste debout, à l\'équilibre.',
+  turn:function(T){if(T.n%2===0){T.move("Glisse jusqu'à 6 cases vers "+NEAR+'.');T.atk('Plateau de bronze',1.3,'contondant',"Si l'attaque touche : la cible est repoussée de 2 cases.");}
+   else T.save('Pesée','le PJ qui porte le plus de richesses sur lui, à 12 cases ou moins','Sagesse',0,1.2,'force',"la cible ne peut pas s'éloigner du Peseur jusqu'à la fin de son prochain tour",true);}}
+};
+var TPL={nuee:[['rampe',0.6],['saunier',0.4]],equipe:[['saunier',0.7],['rampe',0.3]],meute:[['chien',1]],embuscade:[['guetteur',0.5],['chien',0.5]],galerie:[['broyeur',0.6],['rampe',0.4]],lueurs:[['lueur',0.5],['saunier',0.5]],gardes:[['broyeur',0.5],['guetteur',0.5]]};
+
+/* ---------- contenu ---------- */
+var IDENT=[
+ {n:'Salle des treuils',f:'pilier',t:"Deux grands treuils de bois dominent la salle. Leurs câbles plongent dans un puits bouché par un bloc de sel gris. Quelque chose a griffé les montants à hauteur d'homme."},
+ {n:'Galerie des bassins',f:'bassin',t:"Le sol est creusé de bassins peu profonds où stagne une saumure laiteuse. Chaque pas fait craquer une croûte de sel."},
+ {n:'Réfectoire des sauniers',f:'eboulis',t:"De longues tables, des écuelles pleines d'une bouillie pétrifiée. Les bancs sont renversés du même côté, comme si tout le monde s'était levé d'un coup."},
+ {n:'Dépôt des wagonnets',f:'wagon',t:"Des wagonnets chargés de sel brut attendent sur trois voies. L'un d'eux a déraillé et barre à moitié le passage."},
+ {n:'Chapelle Sainte-Barbe',f:'pilier',t:"Une niche taillée dans le sel abrite la statue de la patronne des mineurs. Des dizaines de lampes éteintes sont alignées à ses pieds."},
+ {n:"Chambre d'évaporation",f:'bassin',t:"De larges poêles de plomb reposent sur des foyers froids. Les murs suintent et de fines stalactites blanches pendent du plafond."},
+ {n:'Carrière aux piliers',f:'pilier',t:"La salle a été taillée en laissant d'épais piliers de sel pour porter le toit. La lumière s'y perd et revient de partout à la fois."},
+ {n:'Magasin aux outils',f:'wagon',t:"Pics, masses et paniers sont rangés avec soin le long des murs. Un registre gonflé d'humidité est resté ouvert sur un pupitre."},
+ {n:"Puits d'aérage",f:'eboulis',t:"Un courant d'air froid descend d'une cheminée verticale. Il fait danser la poussière de sel et porte par moments un bruit de grattement."}
+];
+var ENTRY={n:'La descenderie',t:"Un plan incliné s'enfonce sous la colline entre deux rails rouillés. L'air a un goût de sel et de vase. Tout en bas, une lueur verdâtre palpite puis s'éteint."};
+var BOSS={n:'Le Cœur de saumure',t:"La galerie débouche sur une caverne naturelle. Au centre, une masse de cristaux gris, haute comme deux hommes, respire. Des racines de sel plongent dans une eau noire qui clapote sans vent."};
+var INTRO="Depuis dix jours, plus personne ne remonte de la saline de Salvenac. Le dernier wagonnet est revenu seul, rempli d'une saumure noire. Le bourg vous paie pour descendre, comprendre ce qui se passe et y mettre fin.";
+var OUTRO="La saumure noire s'éclaircit et reflue vers les profondeurs. Dans les galeries, les dernières créatures s'effritent en tas de sel. Il ne vous reste qu'à remonter : Salvenac vous attend en haut de la descenderie.";
+var ITEMS=[
+ {n:'Potion de soins',t:'Action bonus pour la boire : rend 2d4 + 2 PV.'},
+ {n:'Fiole de saumure vive',t:"Action : à lancer jusqu'à 4 cases. Toute créature à 1 case du point d'impact fait une sauvegarde de Dextérité DD 13 : 3d6 dégâts d'acide, moitié si réussie."},
+ {n:'Potion de soins',t:'Action bonus pour la boire : rend 2d4 + 2 PV.'},
+ {n:'Sel de veille',t:"Action bonus : à respirer. Met fin aux états Charmé et Effrayé sur soi, et donne l'avantage à la prochaine sauvegarde de Sagesse dans l'heure."},
+ {n:'Lampe de saunier',t:"Une seule utilisation, 1 heure. Lumière vive sur 6 cases : les ennemis qui s'y trouvent ne peuvent pas se cacher et les jets de Perception du groupe ont l'avantage."},
+ {n:'Potion de soins supérieure',t:'Action bonus pour la boire : rend 4d4 + 4 PV.'}
+];
+var BOSSITEM={n:'Éclat de la Mère',t:"Un cristal tiède. Serti sur une arme pendant un repos court, il en fait une arme +1 (jets d'attaque et de dégâts)."};
+var TRAPS={
+ fosse:{n:'Plancher pourri',seen:"Les planches du sol sont gorgées de saumure et ploient sous le poids. Dessous, on devine le vide.",fix:"Outils de voleur ou Force pour jeter une passerelle",
+  sprung:"Le plancher cède sous le PJ en tête de marche.",who:'le PJ en tête de marche',ab:'Dextérité',type:'contondant',fail:'il chute de 3 mètres et se retrouve À terre au fond',half:false,mult:1.5},
+ gaz:{n:'Poche de grisou',seen:"Une odeur d'œuf, et la flamme des lanternes qui bleuit : du gaz s'échappe d'une fissure au ras du sol.",fix:"Outils de voleur ou Survie pour colmater la fissure",
+  sprung:"Une flamme touche la poche de gaz. Une déflagration sourde emplit la salle.",who:'tous les PJ dans la salle',ab:'Constitution',type:'poison',fail:"la cible est Empoisonnée pendant 1 minute (nouvelle sauvegarde à la fin de chacun de ses tours)",half:true,mult:1.3},
+ stalact:{n:'Voûte fissurée',seen:"Au plafond, des stalactites de sel grosses comme le bras ne tiennent plus que par un fil. Le moindre choc au centre de la salle les décrochera.",fix:"Longer les murs en silence : Discrétion de groupe",
+  sprung:"Un craquement, puis une pluie de pieux de sel s'abat au milieu de la salle.",who:'les deux premiers PJ dans l\'ordre de marche',ab:'Dextérité',type:'perforant',fail:'',half:true,mult:1.6}
+};
+var KINDLAB={combat:'monstres',boss:'le cœur',trap:'danger',social:"quelqu'un",entry:'entrée'};
+var DIRS={N:{dx:0,dy:-1,o:'S',nom:'nord'},E:{dx:1,dy:0,o:'O',nom:'est'},S:{dx:0,dy:1,o:'N',nom:'sud'},O:{dx:-1,dy:0,o:'E',nom:'ouest'}};
+
+/* ---------- génération ---------- */
+function generate(cfg){
+ var r=mulberry(hashStr(cfg.seed.toUpperCase()+'|'+cfg.size));
+ var N={court:5,moyen:7,long:9}[cfg.size],GW=4,GH=3,rooms=[],at={};
+ function add(x,y){var o={id:rooms.length,x:x,y:y,doors:{}};rooms.push(o);at[x+','+y]=o;return o;}
+ function link(a,b,dir){a.doors[dir]={to:b.id,locked:false};b.doors[DIRS[dir].o]={to:a.id,locked:false};}
+ add(rint(r,0,GW-1),GH-1);
+ var guard=0;
+ while(rooms.length<N&&guard++<500){var a=rpick(r,rooms),ds=rshuf(r,['N','E','S','O']);
+  for(var i=0;i<4;i++){var dd=DIRS[ds[i]],x=a.x+dd.dx,y=a.y+dd.dy;if(x<0||y<0||x>=GW||y>=GH||at[x+','+y])continue;link(a,add(x,y),ds[i]);break;}}
+ var extra=0;rooms.forEach(function(a){['E','S'].forEach(function(k){var b=at[(a.x+DIRS[k].dx)+','+(a.y+DIRS[k].dy)];if(b&&!a.doors[k]&&extra<2&&r()<0.3){link(a,b,k);extra++;}});});
+ var depth={0:0},q=[rooms[0]];
+ while(q.length){var c=q.shift();Object.keys(c.doors).forEach(function(k){var t=c.doors[k].to;if(!(t in depth)){depth[t]=depth[c.id]+1;q.push(rooms[t]);}});}
+ rooms.forEach(function(o){o.depth=depth[o.id];});
+ var boss=rooms.slice(1).sort(function(a,b){return b.depth-a.depth||Object.keys(a.doors).length-Object.keys(b.doors).length;})[0];
+ var others=rooms.filter(function(o){return o.id!==0&&o!==boss;}).sort(function(a,b){return a.depth-b.depth;});
+ var kinds={court:['combat','combat','social'],moyen:['combat','combat','combat','social','trap'],long:['combat','combat','combat','combat','social','social','trap']}[cfg.size];
+ var rest=rshuf(r,kinds.slice(1));kinds=['combat'].concat(rest);
+ var idents=rshuf(r,IDENT),items=rshuf(r,ITEMS),ii=0,easy=rshuf(r,['nuee','equipe','meute']),hard=rshuf(r,['embuscade','galerie','lueurs','gardes','meute','equipe']),socs=['odran','peseur'],traps=rshuf(r,['fosse','gaz','stalact']),si=0;
+ function gold(m){return Math.round((15+rint(r,2,20))*cfg.lvl*m/5)*5;}
+ function item(){return items[(ii++)%items.length];}
+ rooms[0].kind='entry';rooms[0].name=ENTRY.n;rooms[0].text=ENTRY.t;
+ boss.kind='boss';boss.name=BOSS.n;boss.text=BOSS.t;boss.loot={gold:gold(3),item:BOSSITEM};
+ others.forEach(function(o,i){var id=idents[i%idents.length];o.kind=kinds[i];o.name=id.n;o.text=id.t;o.f=id.f;
+  if(o.kind==='combat'){o.tpl=o.depth<=1?easy.shift()||hard.shift():hard.shift()||'equipe';o.loot=r()<0.6?{gold:gold(1),item:r()<0.5?item():null}:null;}
+  if(o.kind==='social'){o.soc={id:socs[si++%2],stage:'meet'};}
+  if(o.kind==='trap'){o.trap={id:traps[0],stage:'ask'};}
+  o.stash=r()<0.6?{dc:rpick(r,[10,13,16]),gold:gold(0.6),item:r()<0.45?item():null}:null;});
+ var locks=0;
+ rooms.forEach(function(o){
+  if(o.kind==='boss'){o.w=10;o.h=9;}else{o.w=rint(r,6,10);o.h=rint(r,5,8);}
+  Object.keys(o.doors).forEach(function(k){var dr=o.doors[k];dr.pos=(k==='N'||k==='S')?rint(r,1,o.w-2):rint(r,1,o.h-2);
+   var t=rooms[dr.to];if(o.id<t.id&&o.id!==0&&locks<2&&r()<0.22){dr.locked=true;t.doors[DIRS[k].o].locked=true;locks++;}});
+  if(o.id===0){var free=['S','O','E','N'].filter(function(k){return!o.doors[k];})[0]||'S';o.entry={dir:free,pos:(free==='N'||free==='S')?rint(r,1,o.w-2):rint(r,1,o.h-2)};}
+  o.feats=makeFeats(r,o);o.explored=false;o.done=false;});
+ return rooms;
+}
+function doorCell(o,dir,pos){return dir==='N'?[pos,0]:dir==='S'?[pos,o.h-1]:dir==='O'?[0,pos]:[o.w-1,pos];}
+function makeFeats(r,o){
+ var occ={},out=[],doors=Object.keys(o.doors).map(function(k){return doorCell(o,k,o.doors[k].pos);});
+ if(o.entry)doors.push(doorCell(o,o.entry.dir,o.entry.pos));
+ function ok(x,y){if(x<0||y<0||x>=o.w||y>=o.h||occ[x+','+y])return false;for(var i=0;i<doors.length;i++)if(Math.max(Math.abs(doors[i][0]-x),Math.abs(doors[i][1]-y))<=1)return false;return true;}
+ function put(t,x,y){occ[x+','+y]=1;out.push({t:t,x:x,y:y});}
+ function cluster(t,n){var x=rint(r,1,o.w-2),y=rint(r,1,o.h-2),tries=0;while(n>0&&tries++<40){if(ok(x,y)){put(t,x,y);n--;}var k=rpick(r,['N','E','S','O']);x=Math.min(o.w-1,Math.max(0,x+DIRS[k].dx));y=Math.min(o.h-1,Math.max(0,y+DIRS[k].dy));}}
+ function scatter(t,n){var tries=0;while(n>0&&tries++<40){var x=rint(r,1,o.w-2),y=rint(r,1,o.h-2);if(ok(x,y)){put(t,x,y);n--;}}}
+ var types=[o.f||rpick(r,['pilier','eboulis','bassin','wagon'])];
+ var second=rpick(r,['pilier','eboulis','bassin','wagon']);if(second!==types[0])types.push(second);
+ if(o.kind==='boss')types=['bassin','pilier','bassin'];
+ types.forEach(function(t){if(t==='pilier')scatter(t,rint(r,2,4));else if(t==='wagon')scatter(t,rint(r,1,2));else cluster(t,rint(r,3,6));});
+ return out;
+}
+function compose(o){
+ var c=S.cfg,b=c.n*DIFF[c.diff].b*Math.min(1.25,0.85+0.1*o.depth)*(c.lvl<=2?0.75:1)*(1+Math.max(0,c.lvl-5)*0.07);
+ var parts=TPL[o.tpl].map(function(p){return{type:p[0],n:Math.max(1,Math.round(b*p[1]/DEFS[p[0]].w))};});
+ function tot(){return parts.reduce(function(s,p){return s+p.n;},0);}
+ while(tot()>9){parts.sort(function(a,b){return b.n-a.n;});parts[0].n--;}
+ var w=parts.reduce(function(s,p){return s+p.n*DEFS[p.type].w;},0);
+ o.hpScale=b/w>1.1?Math.min(2,b/w):1;
+ return parts;
+}
+
+/* ---------- combat ---------- */
+function freeCell(o){
+ var taken={},e;o.feats.forEach(function(f){taken[f.x+','+f.y]=1;});(o.fight?o.fight.mons:[]).forEach(function(m){if(m.pos)taken[m.pos[0]+','+m.pos[1]]=1;});
+ if(S.from&&o.doors[S.from])e=doorCell(o,S.from,o.doors[S.from].pos);else if(o.entry)e=doorCell(o,o.entry.dir,o.entry.pos);else e=[0,0];
+ var cells=[];for(var x=0;x<o.w;x++)for(var y=0;y<o.h;y++)if(!taken[x+','+y])cells.push([x,y,Math.max(Math.abs(e[0]-x),Math.abs(e[1]-y))]);
+ cells.sort(function(a,b){return b[2]-a[2];});cells=cells.slice(0,Math.max(1,Math.ceil(cells.length/2)));
+ var c=cells[Math.floor(Math.random()*cells.length)];return c?[c[0],c[1]]:null;
+}
+function startFight(o,parts){o.fight={round:1,mons:[],inits:{},letters:{},counts:{},seq:0,over:false};parts.forEach(function(p){addMons(o,p.type,p.n,false);});}
+function addMons(o,type,n,late){
+ var f=o.fight,def=DEFS[type],B=base(S.cfg.lvl);
+ if(!(type in f.inits)){f.inits[type]=d(20)+def.init;f.letters[type]=String.fromCharCode(65+Object.keys(f.letters).length);f.counts[type]=0;}
+ for(var i=0;i<n;i++){var hp=Math.max(1,Math.round(B.hp*def.hpM*(def.solo?def.solo*S.cfg.n*DIFF[S.cfg.diff].hp:(o.hpScale||1))*(0.9+Math.random()*0.2)));
+  f.mons.push({id:'m'+(f.seq++),type:type,label:f.letters[type]+(++f.counts[type]),hp:hp,hpMax:hp,turn:0,acted:late?(def.tpr||1):0,last:null,msg:late?'Vient de surgir : il agira au prochain round.':'',note:'',pos:late?null:freeCell(o)});}
+}
+function alive(m){return!m.dead&&!m.fled;}
+function acOf(m){var def=DEFS[m.type];return base(S.cfg.lvl).ac+def.acM-((def.bloodAc&&m.hp<=m.hpMax/2)?def.bloodAc:0);}
+function playTurn(o,m){
+ var def=DEFS[m.type],B=base(S.cfg.lvl),out=[];
+ var T={n:m.turn,blood:m.hp<=m.hpMax/2,L:S.cfg.lvl,np:S.cfg.n,B:B,
+  move:function(t){out.push({k:'move',t:t});},info:function(t){out.push({k:'info',t:t});},sign:function(t){out.push({k:'sign',t:t});},cond:function(t){out.push({k:'if',t:t});},
+  atk:function(name,mult,type,note){var dm=rollDmg(B.dmg*def.dmgM*mult);out.push({k:'atk',name:name,d1:d(20),d2:d(20),bonus:B.atk,dmg:dm.total,crit:dm.total+dm.extra,type:type,note:note||''});},
+  save:function(name,area,ab,dcm,mult,type,fail,half){var dm=rollDmg(B.dmg*def.dmgM*mult);out.push({k:'save',name:name,area:area,ab:ab,dc:B.dc+dcm,dmg:dm.total,type:type,fail:fail,half:half});},
+  spawn:function(type,n){addMons(o,type,n,true);out.push({k:'info',t:n+' '+DEFS[type].plur.toLowerCase()+" se détachent d'elle. Placez "+n+' pions adjacents à elle : ils agiront au prochain round.'});}};
+ def.turn(T,m);m.turn++;m.acted++;m.last=out;m.msg='';
+}
+function applyDmg(o,m,amt,type){
+ var def=DEFS[m.type],x=amt,txt='';
+ if(type){var k=S.known[m.type]||(S.known[m.type]={});
+  if(def.imm.indexOf(type)>=0){x=0;txt='Aucun effet : cela ne lui fait rien.';k[type]='imm';}
+  else if(def.res.indexOf(type)>=0){x=Math.floor(amt/2);txt='Il résiste : '+x+' dégâts seulement.';k[type]='res';}
+  else if(def.vul.indexOf(type)>=0){x=amt*2;txt='Point faible ! '+x+' dégâts.';k[type]='vul';}}
+ var before=m.hp;m.hp=Math.max(0,m.hp-x);
+ if(!txt)txt=x+' dégâts encaissés.';
+ if(before>m.hpMax/2&&m.hp<=m.hpMax/2&&m.hp>0&&def.cue)txt+=' '+def.cue;
+ if(m.hp===0){m.dead=true;txt+=' '+def.death;}
+ m.msg=txt;checkEnd(o);
+}
+function checkEnd(o){if(o.fight&&!o.fight.over&&!o.fight.mons.some(alive))endFight(o,false);}
+function gain(o,l){S.gold+=l.gold;S.loot.push({n:l.gold+' po',t:'',room:o.name});if(l.item)S.loot.push({n:l.item.n,t:l.item.t,room:o.name});}
+function lootText(l){return l.gold+' po'+(l.item?' et « '+l.item.n+' »':'');}
+function endFight(o,forced){
+ var f=o.fight;f.over=true;o.done=true;
+ var t=forced?'Combat clos sur décision de la table.':'Plus aucun ennemi debout.';
+ if(o.loot&&!o.loot.taken){o.loot.taken=true;gain(o,o.loot);t+=' Butin : '+lootText(o.loot)+'.';}
+ if(o.kind==='boss')S.won=true;
+ S.flash=t;
+}
+
+/* ---------- état ---------- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function load(){try{var s=localStorage.getItem(KEY);if(s){var o=JSON.parse(s);if(o&&o.v===1)return o;}}catch(e){}return null;}
+function snap(){HIST.push(JSON.stringify(S));if(HIST.length>20)HIST.shift();}
+function cur(){return S.rooms[S.cur];}
+function newGame(cfg){
+ S={v:1,cfg:cfg,rooms:null,cur:0,from:null,gold:0,loot:[],key:false,plan:false,known:{},won:false,flash:'',order:1};
+ S.rooms=generate(cfg);S.rooms[0].explored=true;S.rooms[0].done=true;S.rooms[0].ord=1;HIST=[];
+}
+function enter(o,from){
+ S.cur=o.id;S.from=from;
+ if(!o.explored){o.explored=true;o.ord=++S.order;
+  if(o.kind==='combat')startFight(o,compose(o));
+  if(o.kind==='boss')startFight(o,[{type:'mere',n:1},{type:'rampe',n:Math.max(1,Math.round(S.cfg.n/3))}]);}
+}
+
+/* ---------- actions ---------- */
+var ACT={
+ undo:function(){if(HIST.length){S=JSON.parse(HIST.pop());}},
+ arb:function(){S.arb=!S.arb;},
+ loot:function(){UI.loot=!UI.loot;},
+ map:function(){UI.map=!UI.map;},
+ newask:function(){UI.newAsk=true;},newno:function(){UI.newAsk=false;},
+ newyes:function(){UI.newAsk=false;S=null;try{localStorage.removeItem(KEY);}catch(e){}},
+ go:function(dir){var o=cur(),dr=o.doors[dir];if(!dr)return;
+  if(dr.locked){if(S.key){unlock(o,dir);S.flash='La clef du contremaître ouvre la porte.';}else{UI.lock=dir;return;}}
+  enter(S.rooms[dr.to],DIRS[dir].o);},
+ lockopen:function(){var o=cur(),dir=UI.lock;UI.lock=null;if(!dir)return;unlock(o,dir);enter(S.rooms[o.doors[dir].to],DIRS[dir].o);},
+ lockno:function(){UI.lock=null;},
+ round:function(){var f=cur().fight;f.round++;f.mons.forEach(function(m){m.acted=0;if(m.last){m.last=m.last.filter(function(l){return l.k==='sign';});if(!m.last.length)m.last=null;}});},
+ turn:function(id){var m=mon(id);if(m)playTurn(cur(),m);},
+ dmg:function(id){var m=mon(id),v=num('dmg-'+id);if(m&&v>0)applyDmg(cur(),m,v,val('typ-'+id));},
+ heal:function(id){var m=mon(id),v=num('dmg-'+id);if(m&&v>0){m.hp=Math.min(m.hpMax,m.hp+v);m.msg='Récupère '+v+' PV.';}},
+ hit:function(id){var m=mon(id),v=num('atk-'+id);if(m&&v>0)m.msg=v>=acOf(m)?'Un '+v+' le touche.':'Un '+v+' ne le touche pas.';},
+ sv:function(id,b){var m=mon(id),k=b.dataset.ab,def=DEFS[m.type],B=base(S.cfg.lvl),mod=B[def.sv[k]||'lo'],r=d(20);var nm=ABIL.filter(function(a){return a[0]===k;})[0][2];m.msg='Sauvegarde de '+nm+' : '+(r+mod)+(r===20?' (20 naturel)':r===1?' (1 naturel)':'')+'.';},
+ kill:function(id){var m=mon(id);if(m){m.hp=0;m.dead=true;m.msg='Mis hors de combat par la table.';checkEnd(cur());}},
+ flee:function(id){var m=mon(id);if(m){m.fled=true;m.msg='Retiré du combat.';checkEnd(cur());}},
+ endfight:function(){var o=cur();o.fight.mons.forEach(function(m){if(alive(m))m.fled=true;});endFight(o,true);},
+ addmon:function(){var t=val('add-type');if(DEFS[t])addMons(cur(),t,1,false);},
+ trapcheck:function(){var o=cur(),v=num('trap-pp'),dc=12+Math.floor(S.cfg.lvl/3);if(!(v>0))return;if(v>=dc)o.trap.stage='seen';else spring(o);},
+ trapavoid:function(){var o=cur();o.trap.stage='done';o.done=true;S.flash='Le groupe passe sans rien déclencher.';},
+ trapok:function(){var o=cur();o.trap.stage='done';o.done=true;S.flash='Le danger est écarté.';},
+ trapfail:function(){spring(cur());},
+ trapdone:function(){var o=cur();o.trap.stage='done';o.done=true;},
+ soc:function(id,b){social(cur(),b.dataset.opt);},
+ search:function(){var o=cur(),v=num('search-v');if(!(v>0))return;o.searched=true;
+  if(o.stash&&v>=o.stash.dc){gain(o,o.stash);o.found=lootText(o.stash);}else o.found='';},
+ searchall:function(){var o=cur();o.searched=true;if(o.stash&&!o.found){gain(o,o.stash);o.found=lootText(o.stash);}},
+ gold:function(id,b){var v=num('gold-v');if(v>0)S.gold=Math.max(0,S.gold+(b.dataset.sign==='-'?-v:v));}
+};
+function unlock(o,dir){o.doors[dir].locked=false;S.rooms[o.doors[dir].to].doors[DIRS[dir].o].locked=false;}
+function mon(id){var f=cur().fight;return f?f.mons.filter(function(m){return m.id===id;})[0]:null;}
+function num(id){var e=document.getElementById(id);return e?parseInt(e.value,10):NaN;}
+function val(id){var e=document.getElementById(id);return e?e.value:'';}
+function spring(o){var t=TRAPS[o.trap.id],B=base(S.cfg.lvl),dm=rollDmg(B.dmg*t.mult);o.trap.stage='sprung';o.trap.dmg=dm.total;o.trap.dc=B.dc;}
+function social(o,opt){
+ var s=o.soc,L=S.cfg.lvl,B=base(L);
+ if(s.id==='odran'){
+  if(opt==='ok'||opt==='gift'){s.stage='done';o.done=true;S.key=true;S.plan=true;(S.known.rampe||(S.known.rampe={})).contondant='vul';S.loot.push({n:'Clef du contremaître',t:'Ouvre les portes verrouillées de la saline.',room:o.name});
+   s.out="Odran baisse son arbalète et s'effondre contre le wagonnet. Il vous tend la clef du contremaître, puis griffonne un plan des galeries sur une planche : la carte montre désormais ce qui vous attend. « Les crabes, tapez-les à la masse. Ça casse comme du verre. »";}
+  else if(opt==='intim'){s.stage='done';o.done=true;S.key=true;S.loot.push({n:'Clef du contremaître',t:'Ouvre les portes verrouillées de la saline.',room:o.name});s.out="Odran jette la clef du contremaître à vos pieds et recule dans l'ombre sans un mot de plus. Vous n'en tirerez rien d'autre.";}
+  else if(opt==='fail'){s.stage='done';o.done=true;var dm=rollDmg(B.dmg);s.out="Le carreau part. Attaque à "+(d(20)+B.atk)+" contre le PJ le plus proche : "+dm.total+" dégâts perforants si elle touche. Puis Odran se glisse dans une faille trop étroite pour le suivre.";}
+  else{s.stage='done';o.done=true;s.out='Vous le laissez à sa barricade. Il vous suit du regard, arbalète levée.';}
+ }else{
+  var toll=25*L*(s.dbl?2:1);
+  if(opt==='pay'||opt==='ok'){if(opt==='pay')S.gold=Math.max(0,S.gold-toll);s.stage='done';o.done=true;(S.known.mere||(S.known.mere={})).tonnerre='vul';
+   s.out="Le Peseur hoche la tête et ajuste un poids. Chaque PJ gagne "+(2*L)+" PV temporaires. « Ce qui dort en bas est né d'un silence trop long. Le fracas la fend : le tonnerre est votre ami. »";}
+  else if(opt==='fail'){s.dbl=true;s.tried=true;s.note="« On ne triche pas avec la balance. » Le prix vient de doubler.";}
+  else if(opt==='fight'){s.stage='fight';o.loot={gold:50*L,item:null};startFight(o,[{type:'peseur',n:1}]);}
+  else{s.stage='done';o.done=true;s.out="Le Peseur s'incline et vous regarde partir. « Vous repasserez. Tout le monde repasse. »";}
+ }
+}
+
+/* ---------- rendu ---------- */
+function roomSvg(o){
+ var c=24,p=20,W=o.w*c+p*2,H=o.h*c+p*2,s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Plan de la salle, '+o.w+' cases sur '+o.h+'">';
+ s+='<rect class="fl" x="'+p+'" y="'+p+'" width="'+o.w*c+'" height="'+o.h*c+'"/>';
+ o.feats.forEach(function(f){var x=p+f.x*c,y=p+f.y*c;
+  if(f.t==='pilier')s+='<rect class="fp" x="'+(x+2)+'" y="'+(y+2)+'" width="'+(c-4)+'" height="'+(c-4)+'" rx="5"/>';
+  else if(f.t==='wagon')s+='<rect class="fw" x="'+(x+3)+'" y="'+(y+6)+'" width="'+(c-6)+'" height="'+(c-12)+'" rx="2"/>';
+  else s+='<rect class="'+(f.t==='bassin'?'fb':'fe')+'" x="'+x+'" y="'+y+'" width="'+c+'" height="'+c+'"/>';});
+ var i;
+ for(i=1;i<o.w;i++)s+='<line class="gl" x1="'+(p+i*c)+'" y1="'+p+'" x2="'+(p+i*c)+'" y2="'+(p+o.h*c)+'"/>';
+ for(i=1;i<o.h;i++)s+='<line class="gl" x1="'+p+'" y1="'+(p+i*c)+'" x2="'+(p+o.w*c)+'" y2="'+(p+i*c)+'"/>';
+ s+='<rect class="wl" x="'+p+'" y="'+p+'" width="'+o.w*c+'" height="'+o.h*c+'"/>';
+ for(i=0;i<o.w;i++)s+='<text class="ct" x="'+(p+i*c+c/2)+'" y="'+(H-6)+'">'+String.fromCharCode(65+i)+'</text>';
+ for(i=0;i<o.h;i++)s+='<text class="ct" x="'+(p/2)+'" y="'+(p+i*c+c/2+3)+'">'+(i+1)+'</text>';
+ function door(dir,pos,cls,lab){var x,y,w,h;
+  if(dir==='N'){x=p+pos*c;y=p-7;w=c;h=14;}else if(dir==='S'){x=p+pos*c;y=p+o.h*c-7;w=c;h=14;}else if(dir==='O'){x=p-7;y=p+pos*c;w=14;h=c;}else{x=p+o.w*c-7;y=p+pos*c;w=14;h=c;}
+  s+='<rect class="'+cls+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2"/><text class="dt" x="'+(x+w/2)+'" y="'+(y+h/2+3.5)+'">'+lab+'</text>';}
+ Object.keys(o.doors).forEach(function(k){door(k,o.doors[k].pos,(S.from===k)?'de':'dr',k);});
+ if(o.entry)door(o.entry.dir,o.entry.pos,S.from?'dr':'de','↓');
+ if(o.fight&&!o.fight.over&&o.fight.round===1)o.fight.mons.forEach(function(m){if(m.pos&&alive(m)){var x=p+m.pos[0]*c+c/2,y=p+m.pos[1]*c+c/2;s+='<circle class="mk" cx="'+x+'" cy="'+y+'" r="9.5"/><text class="mt" x="'+x+'" y="'+(y+3)+'">'+m.label+'</text>';}});
+ return s+'</svg>';
+}
+function legend(o){
+ var have={};o.feats.forEach(function(f){have[f.t]=1;});
+ var s='<span><i style="background:var(--lamp)"></i>Votre entrée</span><span><i style="background:var(--brine)"></i>Porte</span>';
+ if(have.pilier)s+='<span><i style="background:var(--ink)"></i>Pilier de sel, infranchissable</span>';
+ if(have.eboulis)s+='<span><i style="background:var(--muted);opacity:.5"></i>Éboulis, terrain difficile</span>';
+ if(have.bassin)s+='<span><i style="background:var(--brine);opacity:.45"></i>Bassin de saumure, terrain difficile</span>';
+ if(have.wagon)s+='<span><i style="background:var(--lamp);opacity:.7"></i>Wagonnet, abri partiel</span>';
+ if(o.fight&&!o.fight.over&&o.fight.round===1)s+='<span><i style="background:var(--bad);border-radius:50%"></i>Ennemis, positions de départ</span>';
+ return s;
+}
+function miniSvg(){
+ var cw=64,ch=40,g=16,W=4*cw+5*g,H=3*ch+4*g,s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Carte des salles découvertes">';
+ function cx(o){return g+o.x*(cw+g)+cw/2;}function cy(o){return g+o.y*(ch+g)+ch/2;}
+ var show={};
+ S.rooms.forEach(function(o){if(o.explored){show[o.id]=1;Object.keys(o.doors).forEach(function(k){show[o.doors[k].to]=show[o.doors[k].to]||2;});}else if(S.plan)show[o.id]=show[o.id]||2;});
+ S.rooms.forEach(function(o){Object.keys(o.doors).forEach(function(k){var t=S.rooms[o.doors[k].to];if(o.id<t.id&&(o.explored||t.explored||S.plan))s+='<line class="'+(o.doors[k].locked?'mlk':'ml')+'" x1="'+cx(o)+'" y1="'+cy(o)+'" x2="'+cx(t)+'" y2="'+cy(t)+'"/>';});});
+ S.rooms.forEach(function(o){if(!show[o.id])return;var x=cx(o)-cw/2,y=cy(o)-ch/2,ex=o.explored;
+  s+='<rect class="'+(o.id===S.cur?'mc':ex?'mr':'mu')+'" x="'+x+'" y="'+y+'" width="'+cw+'" height="'+ch+'" rx="5"'+(ex?'':' fill="var(--bg)"')+'/>';
+  if(!ex)s+='<rect x="'+x+'" y="'+y+'" width="'+cw+'" height="'+ch+'" rx="5" fill="var(--bg)" stroke="none"/><rect class="mu" x="'+x+'" y="'+y+'" width="'+cw+'" height="'+ch+'" rx="5"/>';
+  s+='<text class="'+(ex?'mx':'mxu')+'" x="'+cx(o)+'" y="'+(cy(o)+3)+'">'+(ex?(o.id===S.cur?'ici':'salle '+o.ord):(S.plan?KINDLAB[o.kind]:'?'))+'</text>';});
+ return s+'</svg>';
+}
+function lineHtml(l){
+ if(l.k==='move')return'<li><b>Déplacement.</b> '+esc(l.t)+'</li>';
+ if(l.k==='info')return'<li>'+esc(l.t)+'</li>';
+ if(l.k==='if')return'<li class="l-if">'+esc(l.t)+'</li>';
+ if(l.k==='sign')return'<li class="l-sign"><b>Ce que vous voyez.</b> '+esc(l.t)+'</li>';
+ if(l.k==='atk'){var hi=Math.max(l.d1,l.d2),lo=Math.min(l.d1,l.d2);
+  var nat=l.d1===20?' 20 naturel : coup critique, '+l.crit+' dégâts.':l.d1===1?' 1 naturel : raté.':'';
+  return'<li><b>'+esc(l.name)+'.</b> <span class="big">'+(l.d1+l.bonus)+'</span> pour toucher, <span class="big">'+l.dmg+'</span> dégâts '+l.type+'s.'+nat+
+   '<small>Avec avantage : '+(hi+l.bonus)+(hi===20&&l.d1!==20?' (20 naturel, '+l.crit+' dégâts)':'')+' · avec désavantage : '+(lo+l.bonus)+(lo===1&&l.d1!==1?' (1 naturel)':'')+'</small>'+(l.note?'<small>'+esc(l.note)+'</small>':'')+'</li>';}
+ if(l.k==='save')return'<li><b>'+esc(l.name)+'.</b> Zone : '+esc(l.area)+'. Sauvegarde de '+l.ab+' <span class="big">DD '+l.dc+'</span>. Échec : <span class="big">'+l.dmg+'</span> dégâts '+plur(l.type)+(l.fail?', et '+esc(l.fail):'')+'. Réussite : '+(l.half?'moitié des dégâts':'aucun effet')+'.</li>';
+ return'';
+}
+function plur(t){return/s$/.test(t)?t:(t==='feu'||t==='froid'||t==='foudre'||t==='tonnerre'||t==='poison'||t==='force'||t==='acide'?"de "+t:t+'s');}
+function hpState(m){if(m.fled)return[5,'Parti'];if(m.dead)return[5,'Hors de combat'];var r=m.hp/m.hpMax;return r>=1?[0,'Indemne']:r>0.75?[1,'Égratigné']:r>0.5?[2,'Blessé']:r>0.25?[3,'Mal en point']:[4,'Presque à terre'];}
+function knownChips(type){var k=S.known[type];if(!k)return'';return Object.keys(k).map(function(t){return k[t]==='vul'?'<span class="chip v">Point faible : '+t+'</span>':'<span class="chip r">'+(k[t]==='imm'?'Insensible : ':'Résiste : ')+t+'</span>';}).join('');}
+function monHtml(m){
+ var def=DEFS[m.type],st=hpState(m),out=!alive(m),tpr=def.tpr||1,B=base(S.cfg.lvl);
+ var s='<article class="mon h'+st[0]+(out?' out':'')+'"><header><span class="tok">'+m.label+'</span><h4>'+esc(def.name)+'</h4><span class="pill">'+st[1]+'</span></header>';
+ var ch=knownChips(m.type);if(ch)s+='<div class="chips">'+ch+'</div>';
+ if(S.arb)s+='<div class="arb">Arbitre : '+m.hp+' / '+m.hpMax+' PV · CA '+acOf(m)+' · attaque +'+B.atk+' · résiste '+(def.res.join(', ')||'rien')+' · faible '+(def.vul.join(', ')||'rien')+' · insensible '+(def.imm.join(', ')||'rien')+'</div>';
+ if(m.msg)s+='<div class="msg">'+esc(m.msg)+'</div>';
+ if(out)return s+'</article>';
+ var done=m.acted>=tpr;
+ s+='<div class="row"><button class="btn '+(done?'':'l')+' grow" data-act="turn" data-id="'+m.id+'">'+(done?'Rejouer un tour':'Jouer son tour')+'</button><span class="meta">'+(tpr>1?m.acted+' / '+tpr+' tours ce round':(done?'A joué ce round':'Pas encore joué'))+'</span></div>';
+ if(m.last)s+='<ul class="lines">'+m.last.map(lineHtml).join('')+'</ul>';
+ s+='<div class="row"><input class="grow" id="dmg-'+m.id+'" type="number" inputmode="numeric" min="0" placeholder="Dégâts" aria-label="Dégâts infligés à '+m.label+'">'+
+  '<select class="grow" id="typ-'+m.id+'" aria-label="Type de dégâts"><option value="">Type (facultatif)</option>'+TYPES.map(function(t){return'<option>'+t+'</option>';}).join('')+'</select>'+
+  '<button class="btn p" data-act="dmg" data-id="'+m.id+'">Infliger</button></div>';
+ s+='<details data-id="'+m.id+'"'+(UI.open[m.id]?' open':'')+'><summary>Toucher, sauvegardes, options</summary><div class="in">'+
+  '<div class="row"><input class="grow" id="atk-'+m.id+'" type="number" inputmode="numeric" placeholder="Votre jet d\'attaque" aria-label="Jet d\'attaque contre '+m.label+'"><button class="btn" data-act="hit" data-id="'+m.id+'">Ça touche ?</button></div>'+
+  '<div><div class="lab">Il fait une sauvegarde</div><div class="sv">'+ABIL.map(function(a){return'<button class="btn s" data-act="sv" data-id="'+m.id+'" data-ab="'+a[0]+'">'+a[1]+'</button>';}).join('')+'</div></div>'+
+  '<input data-note="'+m.id+'" id="note-'+m.id+'" value="'+esc(m.note||'')+'" placeholder="Note : à terre, concentré sur lui, marqué…" aria-label="Note sur '+m.label+'">'+
+  '<div class="row"><button class="btn s" data-act="heal" data-id="'+m.id+'">Soigner du montant saisi</button><button class="btn s d" data-act="kill" data-id="'+m.id+'">Mettre hors de combat</button><button class="btn s" data-act="flee" data-id="'+m.id+'">Retirer du combat</button></div>'+
+  '</div></details>';
+ return s+'</article>';
+}
+function fightHtml(o){
+ var f=o.fight,s='<section class="card"><div class="fight-h"><h3>Combat, round '+f.round+'</h3>';
+ if(!f.over)s+='<button class="btn" data-act="round">Round suivant</button>';
+ s+='</div>';
+ var types=Object.keys(f.inits).sort(function(a,b){return f.inits[b]-f.inits[a];});
+ s+='<div><div class="lab">Initiative des ennemis</div><div class="chips">'+types.map(function(t){var def=DEFS[t],v=f.inits[t];return'<span class="chip"><b>'+v+(def.tpr===2?' et '+Math.max(1,v-10):'')+'</b> · '+f.letters[t]+' · '+esc(def.plur)+'</span>';}).join('')+'</div></div>';
+ s+='<ul class="see">'+types.map(function(t){var def=DEFS[t];return'<li><b>Pions '+f.letters[t]+', '+esc(def.plur)+'.</b> '+esc(def.look)+' <span class="meta">'+def.size+'.</span></li>';}).join('')+'</ul>';
+ s+=f.mons.map(monHtml).join('');
+ if(!f.over)s+='<details data-id="arbfight"'+(UI.open.arbfight?' open':'')+'><summary>Décisions de la table</summary><div class="in"><div class="row"><button class="btn d" data-act="endfight">Clore le combat maintenant</button></div>'+
+  '<div class="row"><select class="grow" id="add-type" aria-label="Type d\'ennemi à ajouter">'+Object.keys(DEFS).map(function(t){return'<option value="'+t+'">'+esc(DEFS[t].name)+'</option>';}).join('')+'</select><button class="btn" data-act="addmon">Ajouter un ennemi</button></div></div></details>';
+ return s+'</section>';
+}
+function trapHtml(o){
+ var t=TRAPS[o.trap.id],st=o.trap.stage,L=S.cfg.lvl,s='<section class="card">';
+ if(st==='ask')s+='<h3>Avant d\'avancer</h3><p>Quelque chose cloche dans cette salle. Quelle est la meilleure Perception passive du groupe ?</p><div class="row"><input class="grow" id="trap-pp" type="number" inputmode="numeric" placeholder="Perception passive" aria-label="Meilleure Perception passive"><button class="btn p" data-act="trapcheck">Valider</button><button class="btn" data-act="trapavoid">Ignorer ce danger</button></div>';
+ else if(st==='seen')s+='<h3>'+esc(t.n)+'</h3><p class="read">'+esc(t.seen)+'</p><p>Vous pouvez contourner le danger, ou le neutraliser : '+esc(t.fix)+', DD '+(11+Math.floor(L/2))+'.</p><div class="row"><button class="btn" data-act="trapavoid">On contourne</button><button class="btn p" data-act="trapok">Neutralisé</button><button class="btn d" data-act="trapfail">Raté, ça se déclenche</button></div>';
+ else if(st==='sprung')s+='<h3>'+esc(t.n)+'</h3><p class="read">'+esc(t.sprung)+'</p><ul class="lines"><li>Cible : '+esc(t.who)+'. Sauvegarde de '+t.ab+' <span class="big">DD '+o.trap.dc+'</span>. Échec : <span class="big">'+o.trap.dmg+'</span> dégâts '+plur(t.type)+(t.fail?', et '+esc(t.fail):'')+'. Réussite : '+(t.half?'moitié des dégâts':'aucun effet')+'.</li></ul><div class="row"><button class="btn p" data-act="trapdone">C\'est réglé</button></div>';
+ else return'';
+ return s+'</section>';
+}
+function socHtml(o){
+ var s=o.soc,L=S.cfg.lvl,h='<section class="card">';
+ if(s.stage==='fight')return'';
+ if(s.id==='odran'){h+='<h3>Odran, saunier</h3>';
+  if(s.stage==='done')return h+'<p class="read">'+esc(s.out)+'</p></section>';
+  var dc=11+Math.floor(L/3);
+  h+='<p class="read">Derrière un wagonnet renversé, un homme hirsute braque sur vous une arbalète qui tremble. « N\'approchez pas ! Vous êtes… vous êtes des vrais ? Parlez ! Les creux, ça ne parle pas. »</p>'+
+   '<div class="opt"><div class="lab">Le rassurer : Persuasion DD '+dc+'</div><div class="row"><button class="btn p" data-act="soc" data-opt="ok">Réussi</button><button class="btn" data-act="soc" data-opt="fail">Raté</button></div></div>'+
+   '<div class="opt"><div class="lab">Le faire plier : Intimidation DD '+(dc+3)+'</div><div class="row"><button class="btn p" data-act="soc" data-opt="intim">Réussi</button><button class="btn" data-act="soc" data-opt="fail">Raté</button></div></div>'+
+   '<div class="opt"><div class="row"><button class="btn" data-act="soc" data-opt="gift">Lui donner à boire, à manger ou un soin</button><button class="btn" data-act="soc" data-opt="leave">Le laisser là</button></div></div>';
+ }else{h+='<h3>Le Peseur</h3>';
+  if(s.stage==='done')return h+'<p class="read">'+esc(s.out)+'</p></section>';
+  var toll=25*L*(s.dbl?2:1);
+  h+='<p class="read">Un vieil homme à la peau de sel se tient près d\'une balance de bronze plus grande que lui. « Tout ce qui sort de la mine est pesé. Tout ce qui y entre aussi. Laissez votre part, et je vous dirai ce que pèse ce qui dort en bas. »</p>';
+  if(s.note)h+='<p class="msg">'+esc(s.note)+'</p>';
+  h+='<div class="opt"><div class="row"><button class="btn p" data-act="soc" data-opt="pay">Payer '+toll+' po</button><span class="meta">Le groupe a noté '+S.gold+' po de butin.</span></div></div>';
+  if(!s.tried)h+='<div class="opt"><div class="lab">Marchander : Persuasion ou Tromperie DD '+(13+Math.floor(L/3))+'</div><div class="row"><button class="btn p" data-act="soc" data-opt="ok">Réussi</button><button class="btn" data-act="soc" data-opt="fail">Raté</button></div></div>';
+  h+='<div class="opt"><div class="row"><button class="btn d" data-act="soc" data-opt="fight">Refuser et l\'attaquer</button><button class="btn" data-act="soc" data-opt="leave">Passer son chemin</button></div></div>';
+ }
+ return h+'</section>';
+}
+function searchHtml(o){
+ if(o.kind==='entry'||o.kind==='boss'||(o.fight&&!o.fight.over)||(o.kind==='trap'&&o.trap.stage!=='done')||(o.kind==='social'&&o.soc.stage==='meet'))return'';
+ var s='<section class="card"><h3>Fouiller la salle</h3>';
+ if(o.searched)s+='<p>'+(o.found?'Vous trouvez '+esc(o.found)+', ajoutés au butin.':'Vous ne trouvez rien de plus ici.')+'</p>'+(S.arb&&!o.found&&o.stash?'<div class="row"><button class="btn s" data-act="searchall">Arbitre : révéler ce qui restait caché</button></div>':'');
+ else s+='<p class="meta">Un PJ fouille : Investigation ou Perception. Saisissez son résultat.</p><div class="row"><input class="grow" id="search-v" type="number" inputmode="numeric" placeholder="Résultat du jet" aria-label="Résultat de la fouille"><button class="btn p" data-act="search">Fouiller</button></div>';
+ return s+'</section>';
+}
+function exitsHtml(o){
+ var L=S.cfg.lvl,s='<section class="card"><h3>Sorties</h3>';
+ if(UI.lock&&o.doors[UI.lock])s+='<div class="flash">La porte '+DIRS[UI.lock].nom+' est verrouillée. Crochetage (outils de voleur) DD '+(12+Math.floor(L/3))+', ou la forcer (Force) DD '+(15+Math.floor(L/3))+'.<div class="row" style="margin-top:8px"><button class="btn p" data-act="lockopen">Elle est ouverte, on passe</button><button class="btn" data-act="lockno">On la laisse</button></div></div>';
+ s+='<div class="exits">';
+ ['N','E','S','O'].forEach(function(k){var dr=o.doors[k];if(!dr)return;var t=S.rooms[dr.to];
+  s+='<button class="btn" data-act="go" data-id="'+k+'">Porte '+DIRS[k].nom+(dr.locked?' · verrouillée':'')+'<small>'+(t.explored?'Retour : '+esc(t.name):(S.plan?'Inconnu, le plan indique : '+KINDLAB[t.kind]:'Inconnu'))+'</small></button>';});
+ s+='</div>';
+ if(o.fight&&!o.fight.over)s+='<p class="meta">Le combat n\'est pas fini. Sortir revient à fuir : les ennemis vous attendront ici.</p>';
+ return s+'</section>';
+}
+function lootHtml(){
+ var s='<section class="card"><h3>Butin du groupe : '+S.gold+' po</h3>';
+ s+=S.loot.length?'<ul class="loot">'+S.loot.map(function(l){return'<li><b>'+esc(l.n)+'</b>'+(l.t?' : '+esc(l.t):'')+' <span class="meta">('+esc(l.room)+')</span></li>';}).join('')+'</ul>':'<p class="meta">Rien pour l\'instant.</p>';
+ s+='<div class="row"><input class="grow" id="gold-v" type="number" inputmode="numeric" min="0" placeholder="Montant en po" aria-label="Montant en pièces d\'or"><button class="btn" data-act="gold" data-sign="+">Ajouter</button><button class="btn" data-act="gold" data-sign="-">Retirer</button></div>';
+ return s+'</section>';
+}
+function render(){
+ var g=$('#game'),setup=$('#setup'),top=$('#top');
+ if(!S){g.hidden=true;setup.hidden=false;top.hidden=false;return;}
+ setup.hidden=true;top.hidden=true;g.hidden=false;
+ var o=cur(),c=S.cfg,h='';
+ h+='<div class="bar"><span class="name">La Saline noyée</span><button class="btn s" data-act="undo"'+(HIST.length?'':' disabled')+'>Annuler</button><button class="btn s" data-act="loot">Butin · '+S.gold+' po</button><button class="btn s" data-act="arb" aria-pressed="'+(S.arb?'true':'false')+'">Vue arbitre : '+(S.arb?'oui':'non')+'</button><button class="btn s" data-act="newask">Quitter</button></div>';
+ if(UI.newAsk)h+='<div class="flash">Abandonner ce donjon et revenir à la préparation ?<div class="row" style="margin-top:8px"><button class="btn d" data-act="newyes">Oui, abandonner</button><button class="btn" data-act="newno">Non, continuer</button></div></div>';
+ if(S.flash)h+='<div class="flash">'+esc(S.flash)+'</div>';
+ if(UI.loot)h+=lootHtml();
+ if(S.won)h+='<section class="card"><h2>La saline est libérée</h2><p class="read">'+esc(OUTRO)+'</p></section>';
+ h+='<section class="card"><div class="row"><h2 style="margin-right:auto">'+esc(o.name)+'</h2><span class="meta">'+o.w+' × '+o.h+' cases, soit '+(o.w*1.5).toString().replace('.',',')+' m × '+(o.h*1.5).toString().replace('.',',')+' m</span></div>';
+ if(o.kind==='entry')h+='<p>'+esc(INTRO)+'</p>';
+ h+='<p class="read">'+esc(o.text)+'</p><div class="plan">'+roomSvg(o)+'</div><div class="legend">'+legend(o)+'</div></section>';
+ if(o.kind==='trap')h+=trapHtml(o);
+ if(o.kind==='social')h+=socHtml(o);
+ if(o.fight)h+=fightHtml(o);
+ h+=searchHtml(o);
+ h+=exitsHtml(o);
+ h+='<section class="card mini"><div class="row"><h3 style="margin-right:auto">Carte</h3><span class="meta">'+c.n+' PJ niveau '+c.lvl+' · '+DIFF[c.diff].nom+' · graine '+esc(c.seed)+'</span></div>'+miniSvg()+'<div class="legend"><span><i style="background:var(--lamp)"></i>Vous êtes ici</span><span><i style="border:1.5px dashed var(--muted)"></i>Pas encore visitée</span><span><i style="border-top:2px dashed var(--bad);height:0;border-radius:0"></i>Passage verrouillé</span></div></section>';
+ g.innerHTML=h;
+}
+
+/* ---------- événements ---------- */
+document.addEventListener('click',function(e){
+ var b=e.target.closest('[data-act]');if(!b||!S)return;
+ var a=b.dataset.act;if(!ACT[a])return;
+ var uiOnly={undo:1,loot:1,map:1,newask:1,newno:1,newyes:1,lockno:1};
+ if(!uiOnly[a])snap();
+ if(a!=='loot'&&a!=='newask'&&S)S.flash='';
+ ACT[a](b.dataset.id,b);
+ if(S)save();
+ render();
+ if(a==='go'||a==='lockopen'||a==='newyes')window.scrollTo(0,0);
+});
+document.addEventListener('toggle',function(e){var t=e.target;if(t.tagName==='DETAILS'&&t.dataset.id)UI.open[t.dataset.id]=t.open;},true);
+document.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.note&&S){var m=mon(t.dataset.note);if(m){m.note=t.value;save();}}});
+function newSeed(){var w=['SEL','GEMME','SAUMURE','CRISTAL','GALERIE','PUITS'];return w[Math.floor(Math.random()*w.length)]+'-'+String(1000+Math.floor(Math.random()*9000));}
+$('#b-seed').addEventListener('click',function(){$('#c-seed').value=newSeed();});
+$('#f-setup').addEventListener('submit',function(e){
+ e.preventDefault();
+ var seed=($('#c-seed').value||'').trim().toUpperCase()||newSeed();
+ newGame({n:parseInt($('#c-n').value,10),lvl:parseInt($('#c-lvl').value,10),diff:$('#c-diff').value,size:$('#c-size').value,seed:seed});
+ save();render();window.scrollTo(0,0);
+});
+$('#c-seed').value=newSeed();
+S=load();
+render();
+window.__saline={generate:generate,DEFS:DEFS,get:function(){return S;}};
+})();
+</script>
+</body>
+</html>

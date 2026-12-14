@@ -1,0 +1,98 @@
+<script lang="ts">
+  import { DEFS } from '../contenu';
+  import { CARACS, etatPv, positif, TYPES_DEGATS } from '../lib/format';
+  import { agir } from '../lib/partie.svelte';
+  import { caDe, vivant } from '../moteur/combat';
+  import { base } from '../moteur/echelle';
+  import * as A from '../moteur/partie';
+  import type { Monstre, Partie } from '../moteur/types';
+  import Lignes from './Lignes.svelte';
+
+  let { p, m }: { p: Partie; m: Monstre } = $props();
+
+  let montant = $state<number | null>(null);
+  let type = $state('');
+  let attaque = $state<number | null>(null);
+
+  const def = $derived(DEFS[m.type]);
+  const etat = $derived(etatPv(m));
+  const tpr = $derived(def.tpr ?? 1);
+  const aJoue = $derived(m.joue >= tpr);
+  const connu = $derived(Object.entries(p.connu[m.type] ?? {}));
+
+  function infliger() {
+    if (!positif(montant)) return;
+    const v = montant;
+    agir((q) => A.degats(q, m.id, v, type));
+    montant = null;
+  }
+  function soigner() {
+    if (!positif(montant)) return;
+    const v = montant;
+    agir((q) => A.soin(q, m.id, v));
+    montant = null;
+  }
+  function toucher() {
+    if (!positif(attaque)) return;
+    const v = attaque;
+    agir((q) => A.touche(q, m.id, v));
+  }
+</script>
+
+<article class="mon h{etat[0]}" class:out={!vivant(m)}>
+  <header>
+    <span class="tok">{m.label}</span>
+    <h4>{def.nom}</h4>
+    <span class="pill">{etat[1]}</span>
+  </header>
+  {#if connu.length}
+    <div class="chips">
+      {#each connu as [t, s]}
+        <span class="chip" class:v={s === 'vul'} class:r={s !== 'vul'}>{s === 'vul' ? 'Point faible' : s === 'imm' ? 'Insensible' : 'Résiste'} : {t}</span>
+      {/each}
+    </div>
+  {/if}
+  {#if p.arbitre}
+    <div class="arb">
+      Arbitre : {m.pv} / {m.pvMax} PV · CA {caDe(p, m)} · attaque +{base(p.reglages.niveau).atk} · résiste {def.res.join(', ') || 'rien'} · faible {def.vul.join(', ') || 'rien'} · insensible {def.imm.join(', ') || 'rien'}
+    </div>
+  {/if}
+  {#if m.msg}<div class="msg">{m.msg}</div>{/if}
+
+  {#if vivant(m)}
+    <div class="row">
+      <button class="btn grow" class:l={!aJoue} onclick={() => agir((q) => A.tourMonstre(q, m.id))}>{aJoue ? 'Rejouer un tour' : 'Jouer son tour'}</button>
+      <span class="meta">{tpr > 1 ? `${m.joue} / ${tpr} tours ce round` : aJoue ? 'A joué ce round' : 'Pas encore joué'}</span>
+    </div>
+    {#if m.dernier}<Lignes lignes={m.dernier} />{/if}
+    <div class="row">
+      <input class="grow" type="number" inputmode="numeric" min="0" placeholder="Dégâts" aria-label="Dégâts infligés à {m.label}" bind:value={montant} />
+      <select class="grow" aria-label="Type de dégâts" bind:value={type}>
+        <option value="">Type (facultatif)</option>
+        {#each TYPES_DEGATS as t}<option>{t}</option>{/each}
+      </select>
+      <button class="btn p" onclick={infliger}>Infliger</button>
+    </div>
+    <details>
+      <summary>Toucher, sauvegardes, options</summary>
+      <div class="in">
+        <div class="row">
+          <input class="grow" type="number" inputmode="numeric" placeholder="Votre jet d'attaque" aria-label="Jet d'attaque contre {m.label}" bind:value={attaque} />
+          <button class="btn" onclick={toucher}>Ça touche ?</button>
+        </div>
+        <div>
+          <div class="lab">Il fait une sauvegarde</div>
+          <div class="sv">
+            {#each CARACS as [c, nom]}<button class="btn s" onclick={() => agir((q) => A.jetSauvegarde(q, m.id, c))}>{nom}</button>{/each}
+          </div>
+        </div>
+        <input value={m.note} placeholder="Note : à terre, concentré sur lui, marqué…" aria-label="Note sur {m.label}" onchange={(e) => agir((q) => A.noter(q, m.id, e.currentTarget.value))} />
+        <div class="row">
+          <button class="btn s" onclick={soigner}>Soigner du montant saisi</button>
+          <button class="btn s d" onclick={() => agir((q) => A.horsCombat(q, m.id))}>Mettre hors de combat</button>
+          <button class="btn s" onclick={() => agir((q) => A.retirer(q, m.id))}>Retirer du combat</button>
+        </div>
+      </div>
+    </details>
+  {/if}
+</article>
