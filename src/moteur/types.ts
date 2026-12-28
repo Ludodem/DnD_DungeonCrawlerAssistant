@@ -56,8 +56,8 @@ export interface Lot {
 /** Une ligne de ce que fait un monstre à son tour, jets déjà lancés. */
 export type Ligne =
   | { k: 'move' | 'info' | 'sign' | 'if'; t: string }
-  | { k: 'atk'; nom: string; d1: number; d2: number; bonus: number; degats: number; critique: number; type: string; note: string; plus?: { degats: number; critique: number; type: string } }
-  | { k: 'save'; nom: string; zone: string; carac: string; dd: number; degats: number; type: string; echec: string; moitie: boolean };
+  | { k: 'atk'; nom: string; d1: number; d2: number; bonus: number; degats: number; critique: number; type: string; note: string; plus?: { degats: number; critique: number; type: string }; sort?: boolean }
+  | { k: 'save'; nom: string; zone: string; carac: string; dd: number; degats: number; type: string; echec: string; moitie: boolean; sort?: boolean };
 
 export interface Monstre {
   id: string;
@@ -215,8 +215,8 @@ export interface CtxTour {
   allieBlesse: boolean;
   /** Une attaque à bonus et dés explicites : jusqu'à deux lots de dégâts [dés, type]. */
   frappe(nom: string, bonus: number, degats: [string, string][], note?: string): void;
-  /** Une sauvegarde à DD explicite ; `des` nul pour un effet sans dégâts. */
-  jet(nom: string, zone: string, carac: string, dd: number, des: string | null, type: string, echec: string, moitie: boolean): void;
+  /** Une sauvegarde à DD explicite ; `des` nul pour un effet sans dégâts ; `cibles` comme pour save(). */
+  jet(nom: string, zone: string, carac: string, dd: number, des: string | null, type: string, echec: string, moitie: boolean, cibles?: number): void;
   /** Commence à se concentrer sur un sort (et lâche le précédent). */
   concentrer(nom: string): void;
   /** Bénit jusqu'à trois créatures : lui et deux alliés. L'outil ajoute ensuite 1d4 à leurs jets. */
@@ -302,6 +302,8 @@ export interface Peau {
   dep?: string;
   /** Ce qu'on voit quand il fait surgir des renforts. */
   ponte?: string;
+  /** Pour un lanceur de sorts : l'école où il puise (voir traditions.ts). */
+  tradition?: string;
   res?: string[];
   vul?: string[];
   imm?: string[];

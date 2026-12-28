@@ -5,6 +5,7 @@ export const CARACS: [Carac, string][] = [['for', 'FOR'], ['dex', 'DEX'], ['con'
 
 /** « dégâts contondants », « dégâts de feu », « dégâts d'acide ». */
 export function degatsDe(type: string): string {
+  if (type.includes(' ')) return `dégâts ${type}`;
   if (type === 'acide') return "dégâts d'acide";
   if (['feu', 'froid', 'foudre', 'tonnerre', 'poison', 'force'].includes(type)) return `dégâts de ${type}`;
   return `dégâts ${type}s`;

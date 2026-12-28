@@ -1,5 +1,5 @@
 import { DEFS } from '../contenu';
-import { base } from './echelle';
+import { base, moyenne } from './echelle';
 import type { CtxTour, DefMonstre, Monstre, Partie } from './types';
 
 /*
@@ -61,8 +61,8 @@ export function degatsParRound(def: DefMonstre, L: number, np: number): number {
       spawn() {},
       mem: {},
       allieBlesse: false,
-      frappe() {},
-      jet() {},
+      frappe: (_nom, _bonus, degats) => plus(degats.reduce((a, [des]) => a + moyenne(des), 0)),
+      jet: (_nom, _zone, _carac, _dd, des, _type, _echec, _moitie, cibles = 2) => plus(des ? moyenne(des) * cibles : 0),
       concentrer() {},
       benir() {},
       soigner() {},

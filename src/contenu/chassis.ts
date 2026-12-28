@@ -3,6 +3,7 @@
  * sans son apparence. Chaque thème les habille d'une « peau » différente.
  */
 import type { DefMonstre, Peau } from '../moteur/types';
+import { rangDeSort, TRADITIONS } from './traditions';
 
 const PROCHE = 'le PJ le plus proche (égalité : celui qui a le moins de PV)';
 const DERNIER = `le dernier PJ qui lui a infligé des dégâts (à défaut, ${PROCHE})`;
@@ -123,6 +124,31 @@ export const CHASSIS: Record<string, (p: Peau) => DefMonstre> = {
         T.move(`Se déplace de ${vitesse} cases vers le PJ le plus éloigné à sa portée.`);
         T.atk(p.a[2], 1.1, p.types[2], `Allonge 3 cases. Si l'attaque touche : la cible est Agrippée (évasion DD ${T.B.dd}) et tirée de 2 cases vers lui.`);
       }
+    },
+  }),
+  /*
+   * Le lanceur de sorts : fragile, à distance, il alterne contrôle, dégâts et sort mineur.
+   * Ses sorts sont des sorts officiels, choisis selon le niveau du groupe (traditions.ts).
+   */
+  lanceur: (p) => ({
+    ...commun(p), taille: p.taille ?? 'Moyenne, 1 case', poids: 2, pvM: 0.75, caM: 0, degatsM: 1, init: 2, distance: true, js: { int: 'hi', sag: 'hi', con: 'mid' },
+    tour(T) {
+      const tradition = TRADITIONS[p.tradition ?? 'evocation'];
+      const rang = rangDeSort(T.L);
+      const reste = (cle: string, max: number) => (T.mem[cle] ?? 0) < max;
+      const depenser = (cle: string) => void (T.mem[cle] = (T.mem[cle] ?? 0) + 1);
+      T.move("Se tient à 6 cases ou plus des PJ, derrière ses alliés. Si un PJ est à 1 case de lui, il s'en éloigne d'abord de 6 cases (provoque des attaques d'opportunité).");
+      const temps = T.n % 4;
+      // Deux sorts de contrôle et trois sorts de dégâts par combat ; ensuite, le sort mineur.
+      if (temps === 0 && !T.conc && reste('controle', 2)) {
+        depenser('controle');
+        tradition.controle[rang](T);
+      } else if (temps !== 2 && reste('degats', 3)) {
+        depenser('degats');
+        tradition.degats[rang](T);
+      } else tradition.mineur(T);
+      // Le tour suivant sera un sort de dégâts : on le voit venir.
+      if ((temps === 0 || temps === 2) && reste('degats', 3)) T.sign(signe(p, 0));
     },
   }),
   /* Celui qui fait payer le passage, si on le force à se battre. */

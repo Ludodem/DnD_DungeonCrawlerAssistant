@@ -42,15 +42,28 @@ export function regleDanger(niveau: number): { des: number; dd: number } {
   return { des: Math.max(1, Math.round((B.degats * 0.6) / 3.5)), dd: B.dd };
 }
 
-/** Lance des dés écrits « 2d6+3 ». `extra` : les mêmes dés relancés, pour un coup critique. */
+const termes = (des: string): { n: number; faces: number }[] =>
+  des
+    .replace(/\s/g, '')
+    .split('+')
+    .map((t) => {
+      const m = /^(\d+)d(\d+)$/.exec(t);
+      return m ? { n: Number(m[1]), faces: Number(m[2]) } : { n: Number(t) || 0, faces: 1 };
+    });
+
+/** Lance des dés écrits « 2d6+3 » ou « 2d10+4d6 ». `extra` : les mêmes dés relancés, pour un coup critique. */
 export function lancer(des: string): { total: number; extra: number } {
-  const m = /^(\d+)d(\d+)([+-]\d+)?$/.exec(des.replace(/\s/g, ''));
-  if (!m) return { total: 0, extra: 0 };
-  let total = Number(m[3] ?? 0);
+  let total = 0;
   let extra = 0;
-  for (let i = 0; i < Number(m[1]); i++) {
-    total += de(Number(m[2]));
-    extra += de(Number(m[2]));
+  for (const t of termes(des)) {
+    if (t.faces === 1) total += t.n;
+    else
+      for (let i = 0; i < t.n; i++) {
+        total += de(t.faces);
+        extra += de(t.faces);
+      }
   }
   return { total: Math.max(1, total), extra };
 }
+/** La moyenne de dés écrits. */
+export const moyenne = (des: string): number => termes(des).reduce((a, t) => a + (t.n * (t.faces + 1)) / 2, 0);

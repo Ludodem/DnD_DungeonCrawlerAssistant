@@ -2,6 +2,7 @@ import { DEFS } from '../contenu';
 import { base, DIFF, lancer, lancerDegats } from './echelle';
 import { caseDePorte, zoneEn } from './generation';
 import { de } from './hasard';
+import { lireNom } from './sorts';
 import type { Carac, CtxTour, Ligne, Lot, Monstre, Partie, Salle } from './types';
 import { valeurType } from './xp';
 
@@ -136,19 +137,21 @@ export function jouerTour(p: Partie, s: Salle, m: Monstre): void {
       ajouterMonstres(p, s, type, n, true);
       out.push({ k: 'info', t: `Renforts : ${n} × ${DEFS[type].nom}. Placez leurs pions à côté de lui : ils agiront au prochain round.` });
     },
-    frappe(nom, bonus, degats, note = '') {
+    frappe(brut, bonus, degats, note = '') {
+      const { nom, sort } = lireNom(brut);
       const [premier, second] = degats;
       const d = lancer(premier[0]);
       const b = benediction();
-      const ligne: Ligne = { k: 'atk', nom, d1: de(20), d2: de(20), bonus: bonus + b, degats: d.total, critique: d.total + d.extra, type: premier[1], note: avecBenediction(note, b) };
+      const ligne: Ligne = { k: 'atk', nom, d1: de(20), d2: de(20), bonus: bonus + b, degats: d.total, critique: d.total + d.extra, type: premier[1], note: avecBenediction(note, b), sort };
       if (second) {
         const e = lancer(second[0]);
         ligne.plus = { degats: e.total, critique: e.total + e.extra, type: second[1] };
       }
       out.push(ligne);
     },
-    jet(nom, zone, carac, dd, des, type, echec, moitie) {
-      out.push({ k: 'save', nom, zone, carac, dd, degats: des ? lancer(des).total : 0, type, echec, moitie });
+    jet(brut, zone, carac, dd, des, type, echec, moitie) {
+      const { nom, sort } = lireNom(brut);
+      out.push({ k: 'save', nom, zone, carac, dd, degats: des ? lancer(des).total : 0, type, echec, moitie, sort });
     },
     concentrer(nom) {
       const avant = finirConcentration(s, m);
@@ -159,7 +162,7 @@ export function jouerTour(p: Partie, s: Salle, m: Monstre): void {
     benir() {
       const cibles = [m, ...allies.slice(0, 2)];
       f.benis = { par: m.id, ids: cibles.map((x) => x.id) };
-      out.push({ k: 'info', t: `Action bonus, Bénédiction sur ${cibles.map((x) => x.label).join(', ')} : +1d4 à leurs jets d'attaque et de sauvegarde. L'outil l'ajoute tout seul.` });
+      out.push({ k: 'info', t: `Sort, en action bonus : Bénédiction sur ${cibles.map((x) => x.label).join(', ')} : +1d4 à leurs jets d'attaque et de sauvegarde. L'outil l'ajoute tout seul.` });
     },
     soigner(nom, des) {
       const cible = [m, ...allies].filter((x) => x.pv < x.pvMax).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0];

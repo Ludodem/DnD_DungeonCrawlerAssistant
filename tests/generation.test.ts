@@ -19,7 +19,7 @@ describe('génération du donjon', () => {
     expect(THEMES_IDS).toHaveLength(4);
     for (const t of Object.values(THEMES)) {
       expect(t.salles.length).toBeGreaterThanOrEqual(8);
-      expect(Object.keys(t.defs).sort()).toEqual(['boss', 'brute', 'essaim', 'gardien', 'leurre', 'lourd', 'meute', 'tireur']);
+      expect(Object.keys(t.defs).sort()).toEqual(['boss', 'brute', 'essaim', 'gardien', 'lanceur', 'leurre', 'lourd', 'meute', 'tireur']);
       expect(Object.keys(t.pieges)).toHaveLength(3);
       // Chaque relief, de la salle nue à la salle très construite, a au moins deux types de salle qui l'acceptent.
       for (const relief of [0, 1, 2, 3]) expect(t.salles.filter((s) => s.plans.some((pl) => PLANS[pl] === relief)).length).toBeGreaterThanOrEqual(2);

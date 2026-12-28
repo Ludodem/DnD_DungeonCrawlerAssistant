@@ -424,8 +424,12 @@ const valeurCr = (cr: string): number => (cr.includes('/') ? 1 / Number(cr.split
 export function choisirSpecial(p: Partie, role: string): { type: string; n: number; escorte: number } | null {
   const c = p.reglages;
   const theme = themeDe(p);
+  const echelle = theme.speciaux[role] ?? [];
+  // Un monstre inventé suit le niveau du groupe : toujours à sa portée, sauf au niveau 1, trop fragile pour ses sorts.
+  const invente = echelle.find((id) => theme.defs[id]);
+  if (invente) return c.niveau < 2 ? null : { type: `${c.theme}.${invente}`, n: c.n >= 6 ? 2 : 1, escorte: 0.5 };
   const plafond = Math.max(c.niveau / 2 + 0.5, c.niveau - 2.5);
-  const bloc = [...(theme.speciaux[role] ?? [])].reverse().find((id) => valeurCr(theme.blocs[id].fixe!.cr) <= plafond);
+  const bloc = [...echelle].reverse().find((id) => valeurCr(theme.blocs[id].fixe!.cr) <= plafond);
   if (!bloc) return null;
   const cr = valeurCr(theme.blocs[bloc].fixe!.cr);
   // Un de plus pour un grand groupe, et le double s'il est nettement plus faible que le groupe.

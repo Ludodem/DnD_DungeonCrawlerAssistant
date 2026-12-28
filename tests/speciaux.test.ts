@@ -27,12 +27,14 @@ describe('monstres repris du SRD', () => {
     }
   });
 
-  it('chaque thème en a cinq, rangés en trois rôles du plus faible au plus fort', () => {
+  it('chaque thème en a cinq, rangés en trois rôles du plus faible au plus fort, plus un rôle inventé', () => {
     for (const t of Object.values(THEMES)) {
       expect(Object.keys(t.blocs)).toHaveLength(5);
-      expect(Object.keys(t.speciaux)).toHaveLength(3);
+      expect(Object.keys(t.speciaux)).toHaveLength(4);
+      expect(t.speciaux.sorcier).toEqual(['lanceur']);
       const cr = (id: string) => t.blocs[id].fixe!.xp;
-      for (const echelle of Object.values(t.speciaux)) {
+      for (const [role, echelle] of Object.entries(t.speciaux)) {
+        if (role === 'sorcier') continue;
         for (const id of echelle) expect(t.blocs[id]).toBeDefined();
         for (let i = 1; i < echelle.length; i++) expect(cr(echelle[i])).toBeGreaterThan(cr(echelle[i - 1]));
       }
@@ -195,7 +197,13 @@ describe('combats surprenants', () => {
             expect(avant).toBe(0);
             continue;
           }
-          const fixe = DEFS[choix.type].fixe!;
+          const fixe = DEFS[choix.type].fixe;
+          if (!fixe) {
+            // Un monstre inventé suit le niveau du groupe ; il n'apparaît qu'à partir du niveau 2.
+            expect(niveau).toBeGreaterThanOrEqual(2);
+            expect(choix.n).toBe(1);
+            continue;
+          }
           const cr = fixe.cr.includes('/') ? 0.25 : Number(fixe.cr);
           expect(cr).toBeLessThanOrEqual(Math.max(niveau / 2 + 0.5, niveau - 2.5));
           expect(choix.n).toBeGreaterThanOrEqual(1);
@@ -213,7 +221,7 @@ describe('combats surprenants', () => {
       const p = A.nouvellePartie(reglages(theme, 6));
       for (const s of p.salles.filter((x) => x.special)) {
         const avec = composer(p, s);
-        expect(DEFS[avec[0].type].fixe).toBeDefined();
+        expect(avec[0].type).toMatch(new RegExp(`^${theme}\\.(${[...Object.keys(THEMES[theme].blocs), 'lanceur'].join('|')})$`));
         expect(avec.reduce((a, x) => a + x.n, 0)).toBeLessThanOrEqual(9);
         const escorte = avec.slice(1).reduce((a, x) => a + x.n * DEFS[x.type].poids, 0);
         const sans = composer(p, { ...s, special: undefined }).reduce((a, x) => a + x.n * DEFS[x.type].poids, 0);

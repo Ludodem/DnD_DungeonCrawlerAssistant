@@ -11,6 +11,7 @@
  * suivent une cadence fixe d'un tour sur trois, parce que les monstres de l'outil sont réguliers ;
  * les usages « par jour » valent pour le combat.
  */
+import { sort } from '../moteur/sorts';
 import type { Carac, CtxTour, DefMonstre, Fixe, Monstre, PeauBloc } from '../moteur/types';
 
 const PROCHE = 'le PJ le plus proche (égalité : celui qui a le moins de PV)';
@@ -37,18 +38,18 @@ export const BLOCS: Record<string, (p: PeauBloc) => DefMonstre> = {
     bloc(p, 'Moyenne, 1 case', { pv: 44, ca: 13, cr: '2', xp: 450, init: 2, js: js(0, 2, 1, 0, 4, 1) }, (T) => {
       if (T.n === 0) {
         T.move('Reste derrière ses alliés, à 12 cases ou moins de sa cible.');
-        T.jet('Immobilisation de personne', `le PJ humanoïde le plus proche en vue, à 12 cases ou moins`, 'Sagesse', 12, null, '', 'Paralysé ; nouvelle sauvegarde à la fin de chacun de ses tours', false);
+        T.jet(sort('Immobilisation de personne'), `le PJ humanoïde le plus proche en vue, à 12 cases ou moins`, 'Sagesse', 12, null, '', 'Paralysé ; nouvelle sauvegarde à la fin de chacun de ses tours', false);
         T.concentrer('Immobilisation de personne');
         return;
       }
       if (T.conc === 'Arme spirituelle') {
-        T.frappe('Arme spirituelle, action bonus', 4, [['1d8+2', 'force']], "L'arme flotte de 4 cases vers le PJ le plus proche d'elle, puis frappe.");
+        T.frappe(sort('Arme spirituelle, action bonus'), 4, [['1d8+2', 'force']], "L'arme flotte de 4 cases vers le PJ le plus proche d'elle, puis frappe.");
       } else if (!T.conc && user(T, 'arme', 2)) {
         T.concentrer('Arme spirituelle');
-        T.frappe('Arme spirituelle, action bonus', 4, [['1d8+2', 'force']], 'Une arme spectrale apparaît à côté du PJ le plus éloigné en vue, à 12 cases ou moins, et le frappe.');
+        T.frappe(sort('Arme spirituelle, action bonus'), 4, [['1d8+2', 'force']], 'Une arme spectrale apparaît à côté du PJ le plus éloigné en vue, à 12 cases ou moins, et le frappe.');
       }
       if (T.n % 2 === 1 && user(T, 'injonction', 2)) {
-        T.jet('Injonction : « À genoux ! »', `${PROCHE}, en vue à 12 cases ou moins`, 'Sagesse', 12, null, '', 'à son prochain tour, la cible se met À terre puis termine son tour', false);
+        T.jet(sort('Injonction : « À genoux ! »'), `${PROCHE}, en vue à 12 cases ou moins`, 'Sagesse', 12, null, '', 'à son prochain tour, la cible se met À terre puis termine son tour', false);
       } else {
         T.move(`Avance de 6 cases vers un PJ Paralysé ; à défaut, vers ${PROCHE}.`);
         T.frappe('Lame du pacte', 4, [['1d8+2', 'tranchant'], ['2d6', 'nécrotique']], SUR_PARALYSE);
@@ -62,7 +63,7 @@ export const BLOCS: Record<string, (p: PeauBloc) => DefMonstre> = {
       'Moyenne, 1 case',
       { pv: 81, ca: 15, cr: '6', xp: 2300, init: 2, js: js(-1, 2, 0, 6, 4, 0) },
       (T) => {
-        T.info("Si un PJ est à 1 case de lui au début de son tour : action bonus, Foulée brumeuse (3 fois au plus). Il se téléporte de 6 cases, à l'écart.");
+        T.info("Si un PJ est à 1 case de lui au début de son tour : action bonus, il lance le sort Foulée brumeuse (3 fois au plus) et se téléporte de 6 cases, à l'écart.");
         const temps = T.n % 5;
         const decharges = () => {
           T.frappe('Décharge arcanique', 6, [['3d8+3', 'force']], `Portée 24 cases. Cible : ${DERNIER}.`);
@@ -70,23 +71,23 @@ export const BLOCS: Record<string, (p: PeauBloc) => DefMonstre> = {
           T.frappe('Décharge arcanique', 6, [['3d8+3', 'force']], 'Cible : un PJ qui se concentre sur un sort ; à défaut, la même.');
         };
         if (temps === 0 && user(T, 'boule', 2)) {
-          T.jet('Boule de feu', 'sphère de 4 cases de rayon, à 30 cases ou moins, placée pour toucher le plus de PJ sans toucher ses alliés', 'Dextérité', 14, '9d6', 'feu', '', true);
+          T.jet(sort('Boule de feu'), 'sphère de 4 cases de rayon, à 30 cases ou moins, de façon à toucher le plus de PJ sans toucher ses alliés', 'Dextérité', 14, '9d6', 'feu', '', true);
         } else if (temps === 2 && user(T, 'cone', 1)) {
-          T.jet('Cône de froid', 'cône de 12 cases partant de lui, orienté pour toucher le plus de PJ', 'Constitution', 14, '8d8', 'froid', '', true);
+          T.jet(sort('Cône de froid'), 'cône de 12 cases partant de lui, orienté pour toucher le plus de PJ', 'Constitution', 14, '8d8', 'froid', '', true);
         } else decharges();
         if (temps === 1 && (T.mem.cone ?? 0) < 1) T.sign("L'air se givre autour de ses doigts.");
         if (temps === 4 && (T.mem.boule ?? 0) < 2) T.sign('Une bille de feu grossit au bout de sa baguette.');
       },
       {
         bouclier: 3,
-        traits: ["Réaction, 3 fois par combat : Bouclier (+5 à la CA jusqu'à son prochain tour), que l'outil déclenche quand vous vérifiez « Ça touche ? ». À la place, il peut contrer le premier sort qu'un PJ lance à 12 cases ou moins : le lanceur fait une sauvegarde de Constitution DD 14, sinon son sort est perdu."],
+        traits: ["Réaction, 3 fois par combat : le sort Bouclier (+5 à la CA jusqu'à son prochain tour), que l'outil déclenche quand vous vérifiez « Ça touche ? ». À la place, il peut lancer Contresort sur le premier sort qu'un PJ lance à 12 cases ou moins : le lanceur fait une sauvegarde de Constitution DD 14, sinon son sort est perdu."],
       },
     ),
 
   /* Priest Acolyte, CR 1/4. */
   acolyte: (p) =>
     bloc(p, 'Moyenne, 1 case', { pv: 11, ca: 13, cr: '1/4', xp: 50, init: 0, js: js(2, 0, 1, 0, 2, 0) }, (T) => {
-      if (T.allieBlesse && user(T, 'aide', 1)) T.soigner('Action bonus, Mot de guérison', '2d4+2');
+      if (T.allieBlesse && user(T, 'aide', 1)) T.soigner('Sort, en action bonus : Mot de guérison', '2d4+2');
       else if (T.n === 0 && user(T, 'aide', 1)) {
         T.concentrer('Bénédiction');
         T.benir();
@@ -102,12 +103,12 @@ export const BLOCS: Record<string, (p: PeauBloc) => DefMonstre> = {
   pretre: (p) =>
     bloc(p, 'Moyenne, 1 case', { pv: 38, ca: 13, cr: '2', xp: 450, init: 0, js: js(3, 0, 1, 1, 3, 1) }, (T) => {
       const type = p.sombre ? 'nécrotique' : 'radiant';
-      if (T.allieBlesse && user(T, 'aide', 3)) T.soigner('Action bonus, Mot de guérison', '2d4+3');
+      if (T.allieBlesse && user(T, 'aide', 3)) T.soigner('Sort, en action bonus : Mot de guérison', '2d4+3');
       else if (T.n === 0 && user(T, 'aide', 3)) {
         T.concentrer('Bénédiction');
         T.benir();
       }
-      const gardiens = () => T.jet('Esprits gardiens', "tout PJ qui entre dans l'émanation de 3 cases autour de lui, ou qui y finit son tour ; sa vitesse y est divisée par deux", 'Sagesse', 13, '3d8', type, '', true);
+      const gardiens = () => T.jet(sort('Esprits gardiens'), "tout PJ qui entre dans l'émanation de 3 cases autour de lui, ou qui y finit son tour ; sa vitesse y est divisée par deux", 'Sagesse', 13, '3d8', type, '', true);
       if (T.n === 1 && user(T, 'gardiens', 1)) {
         T.move('Avance de 6 cases pour avoir le plus de PJ possible à 3 cases de lui.');
         T.concentrer('Esprits gardiens');

@@ -26,6 +26,7 @@
       {/each}
     </div>
   </div>
+  <p class="meta"><span class="tag magie">Sort</span> un sort officiel : il se contre, et s'il demande de la concentration, blesser son lanceur peut le rompre. <span class="tag">Capacité</span> un pouvoir propre au monstre : rien de tout cela ne s'y applique.</p>
   <ul class="see">
     {#each types as t}
       <li><b>Pions {f.lettres[t]}, {DEFS[t].pluriel}.</b> {DEFS[t].allure} <span class="meta">{DEFS[t].taille}.</span></li>
