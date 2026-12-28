@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { PIEGES } from '../contenu';
+  import { themeDe } from '../contenu';
   import { degatsDe, positif } from '../lib/format';
   import { agir } from '../lib/partie.svelte';
   import * as A from '../moteur/partie';
@@ -7,7 +7,7 @@
 
   let { p, salle }: { p: Partie; salle: Salle } = $props();
   const piege = $derived(salle.piege!);
-  const t = $derived(PIEGES[piege.id]);
+  const t = $derived(themeDe(p).pieges[piege.id]);
   let perception = $state<number | null>(null);
 
   function valider() {

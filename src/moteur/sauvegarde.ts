@@ -9,7 +9,8 @@ export function lire(): Partie | null {
     const s = localStorage.getItem(CLEF);
     if (!s) return null;
     const o = JSON.parse(s) as Partie;
-    return o && o.v === 1 && Array.isArray(o.salles) ? o : null;
+    // Les parties d'avant les thèmes (v1) n'ont ni zones ni thème : on ne les reprend pas.
+    return o && o.v === 2 && Array.isArray(o.salles) ? o : null;
   } catch {
     return null;
   }

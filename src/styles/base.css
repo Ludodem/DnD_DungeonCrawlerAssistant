@@ -61,6 +61,19 @@ input, select { background: var(--bg); border: 1px solid var(--line); border-rad
 .dr { fill: var(--brine); } .de { fill: var(--lamp); } .dt { fill: var(--on); font: 700 10px var(--fb); text-anchor: middle; }
 .ct { fill: var(--muted); font: 400 9px var(--fb); text-anchor: middle; }
 .mk { fill: var(--bad); } .mt { fill: var(--on); font: 700 9px var(--fb); text-anchor: middle; }
+.fd { fill: var(--bad); opacity: 0.28; } .fdx { stroke: var(--bad); stroke-width: 1.5; fill: none; }
+.zh { fill: var(--brine); opacity: 0.16; } .zb { fill: var(--ink); opacity: 0.22; }
+.zhb { fill: none; stroke: var(--brine); stroke-width: 2; } .zbb { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 3; }
+.zt { fill: var(--ink); font: 700 8.5px var(--fb); } .es { stroke: var(--ink); stroke-width: 1.6; fill: none; }
+.regles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; }
+.regles li { display: flex; gap: 8px; align-items: baseline; }
+.regles b { font-family: var(--fd); }
+.pastille { flex: none; width: 13px; height: 13px; border-radius: 2px; transform: translateY(2px); }
+.pastille.entree { background: var(--lamp); } .pastille.porte { background: var(--brine); } .pastille.obstacle { background: var(--ink); border-radius: 4px; }
+.pastille.abri { background: var(--lamp); opacity: 0.7; height: 8px; } .pastille.difficile { background: var(--muted); opacity: 0.5; }
+.pastille.danger { background: var(--bad); opacity: 0.55; } .pastille.haut { border: 2px solid var(--brine); background: none; }
+.pastille.bas { border: 2px dashed var(--ink); background: none; } .pastille.escalier { border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); background: none; height: 8px; }
+.pastille.ennemis { background: var(--bad); border-radius: 50%; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; color: var(--muted); }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .mini svg { display: block; width: 100%; max-width: 340px; height: auto; }

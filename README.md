@@ -2,7 +2,7 @@
 
 Outil de table pour jouer un donjon de D&D 2024 sans maître du jeu. Il génère un donjon révélé salle par salle, dit ce que font les monstres à leur tour et suit leurs points de vie cachés. Le groupe joue sur sa propre grille avec ses pions, et la table peut toujours passer outre l'outil.
 
-Premier donjon : **La Saline noyée**.
+Quatre donjons : **La Saline noyée**, **Le Fort de Malepierre**, **La Tour d'Orlende** et **La Crypte des Veilleurs**.
 
 ## Lancer
 
@@ -18,7 +18,7 @@ Chaque `push` sur `main` teste, construit et publie le site sur GitHub Pages (`.
 ## Organisation
 
 - `src/moteur/` : les règles, sans interface. Génération du donjon, combat, actions de la table, bilan d'XP à la sortie, sauvegarde. Tout est testé dans `tests/`.
-- `src/contenu/` : le donjon lui-même (monstres et leurs scripts, salles, pièges, rencontres, trésors). **Ce dossier divulgâche tout** : qui compte jouer ne l'ouvre pas.
+- `src/contenu/` : les donjons (un fichier par thème : salles, ambiances, pièges, rencontres, apparence des monstres) et la mécanique commune des monstres. **Ce dossier divulgâche tout** : qui compte jouer ne l'ouvre pas.
 - `src/sections/` : l'interface, en Svelte.
 - `prototype/` : la première version en une seule page, gardée pour mémoire.
 

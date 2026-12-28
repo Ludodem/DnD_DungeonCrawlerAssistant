@@ -1,0 +1,68 @@
+/* ATTENTION, DIVULGÂCHAGE. Tout le donjon « La Tour d'Orlende ». Qui compte y jouer ne lit pas ce fichier. */
+import type { Theme } from '../moteur/types';
+import { habiller } from './chassis';
+import { EFFET_OBJET_BOSS } from './commun';
+
+export const tour: Theme = {
+  id: 'tour',
+  titre: "La Tour d'Orlende",
+  resume: "La tour d'un mage disparu, où ses expériences continuent sans lui.",
+  verbe: 'Monter dans la tour',
+  victoire: "La tour s'est éteinte",
+  intro: "Maître Orlende n'a pas quitté sa tour depuis trois hivers, et personne n'en est ressorti non plus. La nuit, ses fenêtres s'allument encore, une à une, dans le désordre. La guilde vous paie pour monter éteindre ce qui brûle là-haut.",
+  fin: "Le Creuset se fige et se fendille. Une à une, les lumières de la tour s'éteignent, et ce qui s'agitait dans les étages retombe, inerte. Il n'y a plus qu'à redescendre.",
+  entree: { n: 'Le vestibule', t: "La porte s'ouvre seule. Un escalier en colimaçon monte dans une pénombre bleutée ; des manteaux poussiéreux pendent encore aux patères." },
+  coeur: { n: 'Le grand laboratoire', t: "Sous une verrière fêlée, un creuset de fonte grand comme une chaumière bouillonne sans feu. Des bras articulés en sortent et tâtonnent sur les établis.", plan: 'fosse' },
+  salles: [
+    { n: 'Bibliothèque', t: "Des rayonnages montent jusqu'au plafond, reliés par des échelles à roulettes.", details: ['Un livre tombe au moment où vous entrez.', "Toutes les reliures d'un rayon ont été retournées, dos vers le mur.", 'Une échelle roule seule sur un mètre, puis s’arrête.'], plans: ['meuble', 'piliers', 'estrade'], haut: 'mezzanine', noms: { abri: 'pupitres et piles de livres' } },
+    { n: 'Salle des alambics', t: "Des cornues et des serpentins de verre courent d'une table à l'autre.", details: ['Un liquide violet monte et descend dans un tube, sans raison.', 'Plusieurs ballons ont éclaté de l’intérieur.', 'Une goutte tombe dans une coupelle, qui est toujours vide.'], plans: ['bassins', 'encombre'], noms: { abri: 'paillasses' } },
+    { n: 'Observatoire', t: 'Une coupole percée d’une fente, et au centre une lunette de cuivre pointée vers rien.', details: ['Des constellations inconnues sont peintes à la voûte.', 'La lunette pivote d’un cran quand vous entrez.', 'Un carnet d’observations s’arrête au milieu d’une phrase.'], plans: ['vide', 'estrade', 'fosse'], haut: 'plateforme de la lunette', bas: 'fosse du mécanisme' },
+    { n: 'Chambre du maître', t: 'Un lit à baldaquin défait, un bureau couvert de lettres jamais envoyées.', details: ['Le miroir de la coiffeuse a été voilé d’un drap.', 'Une robe de chambre est posée sur le fauteuil, encore pliée.', 'Toutes les lettres commencent par la même phrase.'], plans: ['vide', 'meuble'], noms: { abri: 'lit et fauteuils' } },
+    { n: 'Ménagerie', t: "Des cages de toutes tailles, portes ouvertes, tordues de l'intérieur.", details: ['Les écriteaux portent des noms d’animaux rayés, puis réécrits.', 'Une mangeoire est pleine de limaille de fer.', 'Quelque chose a laissé des traces de griffes au plafond.'], plans: ['encombre', 'fosse', 'faille'], noms: { abri: 'cages' }, bas: 'fosse aux bêtes' },
+    { n: 'Salle des cercles', t: "Le sol d'ardoise est couvert de cercles tracés à la craie, les uns dans les autres.", details: ['Un cercle est rompu, la craie étalée d’un coup de pied.', 'Des bougies fondues marquent encore les points cardinaux.', 'L’air crépite au-dessus du plus grand.'], plans: ['vide', 'bassins', 'faille'] },
+    { n: 'Réserve de composants', t: "Des centaines de bocaux étiquetés d'une écriture serrée s'alignent sur des étagères.", details: ['Un bocal contient quelque chose qui se retourne pour vous regarder.', 'Les étiquettes du bas ont été rongées.', 'Une liste de courses est épinglée, entièrement barrée.'], plans: ['vide', 'meuble', 'encombre'], noms: { abri: 'caisses et bonbonnes' } },
+    { n: 'Salle des automates', t: 'Une rangée de socles numérotés, la plupart vides.', details: ['Des traces de pas en cuivre vont des socles à la porte.', 'Un automate inachevé tient encore la clef qui devait le remonter.', 'Les numéros sautent du sept au douze.'], plans: ['piliers', 'estrade', 'bastion'], noms: { obstacle: 'socle de pierre' }, haut: 'galerie de montage' },
+  ],
+  ambiances: ["Une odeur d'ozone et de cire froide flotte ici.", "Quelque part, une horloge sonne une heure qui n'existe pas.", 'Les bougies s’allument une à une sur votre passage.', 'La poussière garde des traces de pas qui s’arrêtent au milieu de la pièce.', "Un courant d'air tourne les pages d'un livre ouvert.", 'On entend un bouillonnement sourd dans les murs.'],
+  noms: { obstacle: 'rayonnage massif', difficile: 'livres et verre brisé', abri: 'établi renversé', danger: "flaque d'arcane" },
+  haut: 'mezzanine',
+  bas: 'fosse',
+  danger: { type: 'force', carac: 'Dextérité' },
+  defs: habiller({
+    essaim: { nom: 'Grimoire vorace', pluriel: 'Grimoires voraces', allure: 'Des livres épais qui claquent de la reliure et se traînent sur leurs pages comme sur des pattes.', signe: '', mort: 'Il retombe ouvert, pages blanches.', a: ['Morsure de reliure'], types: ['tranchant'], dep: 'Volette par-dessus les obstacles.', vul: ['feu'] },
+    lourd: { nom: 'Automate à soufflet', pluriel: 'Automates à soufflet', allure: 'Une armure de cuivre sans tête, un soufflet de forge à la place du ventre. Elle avance par à-coups.', signe: 'Un jet de vapeur fuse par une soudure.', mort: 'Il se vide dans un long sifflement et se fige.', a: ['Poing de cuivre', 'Jet de vapeur'], types: ['contondant', 'feu'], signes: ['Son soufflet se gonfle à craquer et ses joints sifflent.'], res: ['feu'], vul: ['foudre'], imm: ['poison'] },
+    tireur: { nom: 'Œil en bocal', pluriel: 'Yeux en bocal', taille: 'Petite, 1 case, flotte', allure: 'Un bocal de verre qui flotte à hauteur de visage. Dedans, un œil gros comme le poing vous suit.', signe: 'Le bocal se fêle et goutte.', mort: 'Le bocal éclate ; l’œil roule sous un meuble.', a: ['Rayon pâle', 'Arc en chaîne'], types: ['force', 'foudre'], signes: ['Le liquide du bocal se met à bouillir.'], res: ['force'], vul: ['tonnerre'], imm: ['poison'] },
+    meute: { nom: "Chimère d'atelier", pluriel: "Chimères d'atelier", allure: 'Des bêtes recousues, moitié chien moitié autre chose, aux coutures encore fraîches.', signe: 'Une couture lâche ; elle boite.', mort: 'Elle se défait en morceaux qui ne vont pas ensemble.', a: ['Morsure', 'Plaquage'], types: ['perforant', 'perforant'] },
+    brute: { nom: 'Portefaix de bronze', pluriel: 'Portefaix de bronze', allure: 'Une statue de bronze massive aux bras trop longs, qui porte encore un harnais de déménageur.', signe: 'Une fêlure court sur tout son torse.', mort: 'Il s’immobilise au milieu d’un geste et bascule.', a: ['Charge', 'Poings de bronze'], types: ['contondant', 'contondant'], signes: ['Quelque chose se dérègle en lui. Ses gestes deviennent désordonnés et violents.'], res: ['tranchant'], imm: ['poison'] },
+    leurre: { nom: 'Étincelle errante', pluriel: 'Étincelles errantes', allure: "Une étincelle bleue grosse comme une noix, qui laisse une traînée dans l'air.", signe: 'Elle pâlit et grésille.', mort: 'Elle claque comme un fouet et disparaît.', a: ['Décharge', 'Fascination'], types: ['foudre', 'psychique'], signes: ["Elle ralentit, grossit, et prend un instant la forme d'un visage."], res: ['contondant', 'perforant', 'tranchant'], vul: ['froid'], imm: ['poison', 'foudre'] },
+    boss: { nom: 'Le Creuset', pluriel: 'Le Creuset', allure: 'Un creuset de fonte grand comme une chaumière, porté par des bras articulés. Ce qui bout dedans vous regarde.', signe: 'Sa cuve se fend ; du métal clair coule par la fissure.', mort: 'Il se fige d’un coup, du bord vers le cœur, et se fendille.', a: ['Bras de fonte', 'Débordement', 'Pince à creuset'], types: ['contondant', 'feu', 'contondant'], signes: ['Il arrache ses conduites et se dresse sur ses bras.', "Le métal en fusion monte jusqu'au bord. L'air se met à trembler."], ponte: "Des pages calcinées s'envolent de la cuve et se replient en livres.", res: ['feu'], vul: ['froid'], imm: ['poison'] },
+    gardien: { nom: 'Le Heurtoir', pluriel: 'Le Heurtoir', allure: 'Une tête de bronze grosse comme un tonneau, un anneau entre les dents, qui se déplace sur quatre pattes griffues.', signe: 'Son anneau se tord.', mort: 'Il retombe sur le flanc. L’anneau roule jusqu’à vos pieds.', a: ["Coup d'anneau", 'Estimation'], types: ['contondant', 'force'], res: ['psychique'], imm: ['poison'] },
+  }),
+  pieges: {
+    glyphe: { n: 'Glyphe de garde', vu: 'Un cercle de runes à demi effacé couvre le seuil. Les poils de vos bras se dressent quand vous approchez.', parade: 'Arcanes pour le désamorcer, ou Outils de voleur pour gratter une rune', declenche: 'Les runes s’allument toutes ensemble.', qui: 'le PJ en tête de marche et toute créature à 1 case de lui', carac: 'Dextérité', type: 'foudre', echec: '', moitie: true, mult: 1.4 },
+    marches: { n: 'Marches escamotables', vu: 'Les marches de cet escalier sont trop lisses, et une fente court le long du mur.', parade: 'Outils de voleur pour coincer le mécanisme, ou Acrobaties pour passer par la rampe', declenche: 'Les marches se rabattent. L’escalier devient un toboggan.', qui: 'le PJ en tête de marche', carac: 'Dextérité', type: 'contondant', echec: 'il dévale jusqu’en bas et se retrouve À terre', moitie: false, mult: 1.5 },
+    fioles: { n: 'Étagère piégée', vu: 'Un fil très fin relie la porte à une étagère chargée de fioles bouchées à la cire.', parade: 'Outils de voleur pour couper le fil sans le tendre', declenche: 'L’étagère bascule. Les fioles éclatent et une vapeur jaune emplit la pièce.', qui: 'tous les PJ dans la salle', carac: 'Constitution', type: 'poison', echec: 'la cible est Empoisonnée pendant 1 minute (nouvelle sauvegarde à la fin de chacun de ses tours)', moitie: true, mult: 1.3 },
+  },
+  rescape: {
+    titre: 'Brindille, apprentie',
+    accroche: "Au milieu d'un cercle de craie, une jeune femme en tablier brûlé lève une baguette cassée. « Restez où vous êtes ! Dites-moi quelque chose qu'un livre ne dirait pas. »",
+    gagne: "Brindille efface le cercle du pied et souffle enfin. Elle vous donne le passe du maître, puis dessine les étages sur votre parchemin : la carte montre désormais ce qui vous attend. « Les livres, brûlez-les. C'est tout ce qu'ils craignent. »",
+    plie: "Brindille pose le passe du maître au bord du cercle et vous tourne le dos. Vous n'en tirerez rien d'autre.",
+    laisse: 'Vous la laissez dans son cercle. Elle retrace la craie derrière vous.',
+    rate: "Sa baguette cassée crache une gerbe d'étincelles.",
+    rateType: 'de foudre',
+    fuite: 'Puis le cercle se met à luire, et Brindille ne vous entend plus.',
+    indice: { chassis: 'essaim', degats: 'feu' },
+  },
+  gardien: {
+    titre: 'Le Heurtoir',
+    accroche: "« Halte. Nul ne monte sans s'acquitter. C'est l'usage de la maison, et je suis l'usage. » La tête de bronze fait tinter son anneau contre ses dents.",
+    accepte: 'Le Heurtoir avale les pièces une à une et s’écarte.',
+    gagne: "« Ce qui bout là-haut déteste qu'on le refroidisse. Je dis ça, je ne dis rien. »",
+    triche: '« On ne marchande pas avec une porte. » Le prix vient de doubler.',
+    laisse: 'Le Heurtoir vous regarde partir en mâchonnant son anneau.',
+    indice: { chassis: 'boss', degats: 'froid' },
+  },
+  clef: { n: 'Passe du maître', t: 'Ouvre les portes verrouillées de la tour.' },
+  objetBoss: { n: 'Scorie du Creuset', t: `Une goutte de métal qui ne refroidit jamais. ${EFFET_OBJET_BOSS}` },
+};

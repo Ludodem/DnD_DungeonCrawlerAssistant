@@ -19,6 +19,13 @@ Outil de table pour jouer un donjon de D&D 2024 sans maître du jeu. Ludovic en 
 
 - Même base que `Ludodem/DnD_CharacterSheet` : Svelte 5, TypeScript, Vite, Vitest, noms en français.
 - `src/moteur/` ne dépend d'aucune interface et tout y est testé. Une règle nouvelle arrive avec son test.
-- `src/contenu/` décrit un donjon par des données et des scripts courts. Un nouveau donjon est un nouveau fichier de la même forme que `saline.ts`.
 - La partie est du JSON pur (c'est la sauvegarde) : pas de classes ni de fonctions dedans. Si sa forme change, convertir les parties déjà enregistrées ou changer `v`.
 - Avant de pousser : `npm test` et `npm run build`.
+
+## Contenu
+
+- Un donjon est un thème : un fichier de `src/contenu/` de la même forme que `saline.ts`, inscrit dans `index.ts`. Il fournit ses textes, sa banque de types de salle, ses ambiances, les noms de ses décors, ses pièges, ses deux rencontres et la « peau » de chaque monstre.
+- La mécanique des monstres est dans `chassis.ts` (chiffres et script), commune à tous les thèmes. Un thème n'en change que l'apparence, les noms d'attaque, les types de dégâts et les faiblesses. Un monstre s'appelle `thème.châssis`.
+- Une description de salle est assemblée : la phrase du type de salle, un détail tiré de ce type, et souvent une ambiance du thème. Pour plus de variété, ajouter des types et des détails, pas des descriptions entières.
+- Les plans de salle sont dans `generation.ts` (`PLANS`), chacun avec un relief de 0 à 3. Chaque type de salle liste les plans qui lui vont. Le dosage par donjon (`doser`) garantit une majorité de salles simples et une ou deux salles marquantes : ne pas le contourner en ajoutant du décor partout.
+- Toute salle générée doit rester praticable (`praticable`) : on circule partout à pied, les portes sont dégagées, une zone à 3 m a son escalier.

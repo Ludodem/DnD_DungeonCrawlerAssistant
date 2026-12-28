@@ -1,0 +1,68 @@
+/* ATTENTION, DIVULGÂCHAGE. Tout le donjon « Le Fort de Malepierre ». Qui compte y jouer ne lit pas ce fichier. */
+import type { Theme } from '../moteur/types';
+import { habiller } from './chassis';
+import { EFFET_OBJET_BOSS } from './commun';
+
+export const fort: Theme = {
+  id: 'fort',
+  titre: 'Le Fort de Malepierre',
+  resume: 'Une forteresse de col tenue par une compagnie de soudards.',
+  verbe: 'Entrer dans le fort',
+  victoire: 'Le fort est tombé',
+  intro: "Le fort de Malepierre gardait le col. Depuis l'automne, la Compagnie Grise s'y est installée et rançonne tout ce qui passe. Les marchands de la vallée vous paient pour y entrer et briser ce qui fait sa force.",
+  fin: "Sans sa bête, la Compagnie Grise n'est plus qu'une bande. Les derniers soudards jettent leurs armes ou filent par la poterne. Le col de Malepierre est rouvert.",
+  entree: { n: 'La barbacane', t: "La herse est restée coincée à mi-hauteur. Derrière, un passage voûté percé de meurtrières, et l'odeur d'un feu de cuisine." },
+  coeur: { n: 'La basse-cour', t: 'Une vaste cour de terre battue cernée de remparts. Enchaînée à quatre anneaux scellés, une bête caparaçonnée de fer tourne lentement la tête vers vous.', plan: 'bastion' },
+  salles: [
+    { n: 'Corps de garde', t: "Des râteliers d'armes à moitié vides, une table couverte de dés et de gamelles.", details: ['Un brasero fume encore.', "Quelqu'un a gravé un compte de jours sur le linteau.", 'Une paire de bottes sèche près de la porte.'], plans: ['meuble', 'encombre'], noms: { abri: 'table et bancs' } },
+    { n: 'Cour intérieure', t: 'Une cour pavée à ciel ouvert, dominée par de hauts murs.', details: ['Un puits au treuil brisé en occupe un coin.', 'Des corbeaux se disputent quelque chose sur le pavé.', "Un mannequin d'entraînement est criblé de carreaux."], plans: ['estrade', 'bastion', 'faille'] },
+    { n: 'Armurerie', t: 'Des rangées de piques, de pavois et de barils de carreaux.', details: ['Une meule tourne encore, lentement.', "Les lames ont été graissées il y a moins d'un jour.", 'Un casque cabossé sert de pot à clous.'], plans: ['meuble', 'piliers'], noms: { abri: 'râteliers et barils', obstacle: 'pilier de voûte' } },
+    { n: 'Écuries', t: 'Deux rangées de stalles, des selles sur leurs chevalets, une forte odeur de bête.', details: ['Aucun cheval, mais les mangeoires sont pleines.', 'Une longe a été tranchée net.', 'La paille remue dans la stalle du fond.'], plans: ['encombre', 'meuble'], noms: { difficile: 'paille et fumier', abri: 'stalles' } },
+    { n: 'Chapelle désaffectée', t: "Les bancs ont été brûlés pour se chauffer ; l'autel sert d'étal de boucher.", details: ["La fresque du mur a été grattée à hauteur d'homme.", 'Un vitrail manque, bouché par un bouclier.', 'Une cloche fêlée gît sur le flanc.'], plans: ['vide', 'piliers', 'estrade'], haut: 'chœur' },
+    { n: 'Grande salle', t: 'Une salle haute aux poutres noircies, traversée par une longue table.', details: ['Les restes d’un banquet attirent les mouches.', 'Un étendard gris pend au-dessus de la cheminée.', 'Des cartes du col sont clouées au mur, couvertes de croix.'], plans: ['piliers', 'estrade', 'bastion'], haut: 'tribune', noms: { abri: 'tables renversées' } },
+    { n: 'Réserve aux vivres', t: 'Des sacs de grain, des tonneaux et des jambons pendus aux solives.', details: ["Un tonneau percé laisse couler un filet de vin.", 'Des rats filent entre vos pieds.', 'Le butin de trois caravanes est entassé là, encore ficelé.'], plans: ['vide', 'meuble', 'encombre'], noms: { abri: 'tonneaux et sacs' } },
+    { n: 'Courtine effondrée', t: "Un pan de muraille s'est écroulé à l'intérieur du fort et personne ne l'a relevé.", details: ['Le vent du col entre par la brèche.', 'Des pieux ont été plantés à la hâte dans les gravats.', 'Une échelle de siège pourrit là depuis longtemps.'], plans: ['faille', 'fosse', 'bassins'], bas: 'fossé comblé' },
+  ],
+  ambiances: ['On entend des voix et des rires, loin derrière les murs.', 'Le vent siffle par les meurtrières.', 'Une odeur de poix chaude et de cuir mouillé flotte ici.', 'Des pas ferrés résonnent quelque part au-dessus.', "Le sol est jonché d'os de poulet et de tessons.", 'Une corne sonne deux fois, puis se tait.'],
+  noms: { obstacle: 'pilier maçonné', difficile: 'gravats', abri: 'barricade', danger: 'pieux et chausse-trapes' },
+  haut: 'chemin de ronde',
+  bas: 'fosse',
+  danger: { type: 'perforant', carac: 'Dextérité' },
+  defs: habiller({
+    essaim: { nom: 'Soudard', pluriel: 'Soudards', taille: 'Moyenne, 1 case', allure: 'Des hommes maigres en gambison gris, coutelas au poing, qui avancent en se couvrant les uns les autres.', signe: '', mort: "Il s'écroule en lâchant son arme.", a: ['Coutelas'], types: ['tranchant'], vul: ['feu'] },
+    lourd: { nom: 'Hallebardier gris', pluriel: 'Hallebardiers gris', allure: 'Un vétéran en demi-armure, hallebarde sur l’épaule, qui marche au pas sans jamais se presser.', signe: 'Son casque vole, il crache une dent.', mort: 'Il tombe à genoux, puis face contre terre.', a: ['Estoc de hallebarde', 'Grand fauchage'], types: ['perforant', 'tranchant'], jets: ['Dextérité'], signes: ['Il arme sa hallebarde loin derrière lui, à deux mains.'], res: ['perforant'], vul: ['foudre'] },
+    tireur: { nom: 'Arbalétrier de rempart', pluriel: 'Arbalétriers de rempart', allure: 'Un tireur en chapel de fer, une lourde arbalète à cric et une besace de pots de terre.', signe: 'Il se tient le flanc et recule en boitant.', mort: 'Son arbalète lui échappe et il bascule en arrière.', a: ['Carreau', 'Pot à feu'], types: ['perforant', 'feu'], signes: ["Il pose son arbalète et allume la mèche d'un pot de terre."], vul: ['froid'] },
+    meute: { nom: 'Mâtin de guerre', pluriel: 'Mâtins de guerre', allure: 'Des dogues énormes au collier hérissé de pointes, dressés à mordre aux jarrets.', signe: 'Il gémit et se lèche le flanc.', mort: 'Il roule sur le côté et ne se relève pas.', a: ['Morsure', 'Plaquage'], types: ['perforant', 'perforant'] },
+    brute: { nom: 'Brise-porte', pluriel: 'Brise-portes', allure: "Un colosse harnaché d'un pavois de madriers plus large que lui, qui sert de bélier vivant.", signe: 'Son pavois se fend en deux.', mort: "Il s'abat de tout son long ; le sol en tremble.", a: ['Charge au pavois', 'Masse'], types: ['contondant', 'contondant'], signes: ['Il jette les restes de son pavois et empoigne sa masse à deux mains.'], res: ['tranchant'] },
+    leurre: { nom: 'Corneille de guet', pluriel: 'Corneilles de guet', allure: "Un oiseau noir gros comme une oie, bagué de fer, qui tourne sous les voûtes sans jamais se poser à portée.", signe: 'Elle perd des plumes et vole de travers.', mort: 'Elle tombe comme une pierre.', a: ['Bec', 'Cri moqueur'], types: ['perforant', 'psychique'], signes: ['Elle se perche hors de portée, penche la tête et imite une voix que vous connaissez.'], vul: ['tonnerre'] },
+    boss: { nom: 'La Bête de siège', pluriel: 'La Bête de siège', allure: "Un monstre de bât caparaçonné de fer, haut comme une porte de ville, une nacelle d'osier sanglée sur le dos.", signe: 'Son caparaçon se détache par plaques entières.', mort: 'Elle plie les genoux, souffle une dernière fois et écrase sa nacelle en tombant.', a: ['Coup de boutoir', 'Piétinement', 'Chaîne à crochet'], types: ['contondant', 'tonnerre', 'perforant'], signes: ['Elle arrache ses anneaux du sol et traîne ses chaînes derrière elle.', 'Elle recule d’un pas, racle la terre et baisse la tête.'], ponte: 'Des soudards sautent de sa nacelle.', res: ['perforant'], vul: ['froid'] },
+    gardien: { nom: 'Le Fourrier', pluriel: 'Le Fourrier', allure: 'Un petit homme gras assis sur un coffre ferré, une balance romaine à la ceinture et un fléau posé en travers des genoux.', signe: 'Il saigne du nez et son sourire a disparu.', mort: 'Il glisse de son coffre, qui reste fermé.', a: ["Fléau d'armes", "Regard d'usurier"], types: ['contondant', 'psychique'], res: ['psychique'] },
+  }),
+  pieges: {
+    herse: { n: 'Herse à contrepoids', vu: 'Au-dessus du passage, des pointes de fer dépassent d’une rainure. Une dalle du seuil est légèrement plus haute que les autres.', parade: 'Outils de voleur pour bloquer le contrepoids, ou Force pour caler la herse', declenche: 'La dalle s’enfonce. La herse tombe d’un bloc.', qui: 'le PJ en tête de marche', carac: 'Dextérité', type: 'perforant', echec: 'il est Entravé sous la herse (Force DD 14 pour la soulever)', moitie: false, mult: 1.5 },
+    huile: { n: 'Assommoir', vu: 'Le plafond est percé de trous ronds, noircis sur les bords. Une odeur de graisse chaude en descend.', parade: 'Discrétion de groupe pour passer sans alerter le guetteur', declenche: 'Un cri au-dessus de vous, puis une nappe d’huile bouillante se déverse par les trous.', qui: 'tous les PJ dans la salle', carac: 'Dextérité', type: 'feu', echec: '', moitie: true, mult: 1.3 },
+    paille: { n: 'Chausse-trapes', vu: 'La paille qui couvre le sol est trop fraîche et trop bien étalée. Dessous, quelque chose brille.', parade: 'Balayer la paille avec une perche : Investigation', declenche: 'Des pointes de fer traversent les semelles.', qui: "les deux premiers PJ dans l'ordre de marche", carac: 'Dextérité', type: 'perforant', echec: "sa vitesse est réduite de 2 cases jusqu'à ce qu'il reçoive des soins", moitie: true, mult: 1.2 },
+  },
+  rescape: {
+    titre: 'Aubin, muletier',
+    accroche: "Dans une cage de fer pendue à une potence, un homme en haillons vous fait signe de vous taire. « Vous n'êtes pas des leurs. Prouvez-le, et vite : la ronde repasse. »",
+    gagne: "Aubin sort une clef de sa botte : celle du geôlier, volée il y a trois jours. Puis il trace le plan du fort dans la poussière de sa cage : la carte montre désormais ce qui vous attend. « Leurs gambisons sont trempés de poix. Une torche, et ils dansent. »",
+    plie: "Aubin laisse tomber la clef du geôlier entre les barreaux et se tasse au fond de sa cage. Vous n'en tirerez rien d'autre.",
+    laisse: 'Vous le laissez dans sa cage. Il vous regarde partir sans un mot.',
+    rate: "Il prend peur et hurle. Un carreau part d'une meurtrière.",
+    rateType: 'perforants',
+    fuite: 'Puis Aubin se recroqueville et ne répond plus à rien.',
+    indice: { chassis: 'essaim', degats: 'feu' },
+  },
+  gardien: {
+    titre: 'Le Fourrier',
+    accroche: "Un petit homme gras, assis sur un coffre ferré, vous barre le passage sans se lever. « La Compagnie se bat pour qui la paie. Moi aussi. Payez, et je n'ai rien vu ; je vous dirai même où frapper. »",
+    accepte: 'Le Fourrier compte les pièces deux fois et se pousse avec son coffre.',
+    gagne: '« La bête vient des sables. Elle ne supporte pas le froid : au premier gel, il faut la couvrir comme un nourrisson. »',
+    triche: '« On ne roule pas un fourrier. » Le prix vient de doubler.',
+    laisse: 'Le Fourrier hausse les épaules et se remet à ses comptes.',
+    indice: { chassis: 'boss', degats: 'froid' },
+  },
+  clef: { n: 'Clef du geôlier', t: 'Ouvre les portes verrouillées du fort.' },
+  objetBoss: { n: 'Fer de la Bête', t: `Un clou de caparaçon long comme la main. ${EFFET_OBJET_BOSS}` },
+};

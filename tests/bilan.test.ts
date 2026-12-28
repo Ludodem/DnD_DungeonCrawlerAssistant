@@ -6,9 +6,9 @@ import * as A from '../src/moteur/partie';
 import type { Partie, Reglages, Salle } from '../src/moteur/types';
 import { estimerRang, nomCr, valeurType } from '../src/moteur/xp';
 
-const reglages = (niveau = 5, n = 4): Reglages => ({ n, niveau, difficulte: 'std', longueur: 'moyen', graine: 'BILAN' });
+const reglages = (niveau = 5, n = 4): Reglages => ({ theme: 'saline', n, niveau, difficulte: 'std', longueur: 'moyen', graine: 'BILAN' });
 function scene(parts: { type: string; n: number }[], niveau = 5): { p: Partie; s: Salle } {
-  const p = A.nouvellePartie(reglages(niveau));
+  const p = A.nouvellePartie({ ...reglages(niveau), theme: parts[0].type.split('.')[0] });
   const s = A.salleIci(p);
   lancerCombat(p, s, parts);
   return { p, s };
@@ -41,7 +41,7 @@ describe('CR estimé', () => {
 
 describe('bilan de sortie', () => {
   it('sépare les ennemis rencontrés des ennemis vaincus', () => {
-    const { p, s } = scene([{ type: 'chien', n: 3 }]);
+    const { p, s } = scene([{ type: 'saline.meute', n: 3 }]);
     const [a, b] = s.combat!.monstres;
     const xp = a.xp!;
     A.degats(p, a.id, 999, '');
@@ -55,7 +55,7 @@ describe('bilan de sortie', () => {
   });
 
   it("laisse la table corriger ce que l'outil a vu, dans les deux sens", () => {
-    const { p, s } = scene([{ type: 'chien', n: 3 }]);
+    const { p, s } = scene([{ type: 'saline.meute', n: 3 }]);
     const [a, b, c] = s.combat!.monstres;
     const xp = a.xp!;
     A.degats(p, a.id, 999, '');
@@ -75,7 +75,7 @@ describe('bilan de sortie', () => {
   });
 
   it('un combat clos par la table reste visible : tout est rencontré, rien de compté par défaut', () => {
-    const { p } = scene([{ type: 'saunier', n: 2 }]);
+    const { p } = scene([{ type: 'saline.lourd', n: 2 }]);
     A.clore(p);
     const r = bilan(p);
     expect(r.nbRencontres).toBe(2);
@@ -84,7 +84,7 @@ describe('bilan de sortie', () => {
   });
 
   it('compte les renforts apparus en cours de combat', () => {
-    const { p, s } = scene([{ type: 'mere', n: 1 }]);
+    const { p, s } = scene([{ type: 'saline.boss', n: 1 }]);
     const avant = bilan(p).nbRencontres;
     jouerTour(p, s, s.combat!.monstres[0]);
     jouerTour(p, s, s.combat!.monstres[0]);
@@ -92,7 +92,7 @@ describe('bilan de sortie', () => {
   });
 
   it("sait lire une partie enregistrée avant l'arrivée de l'XP", () => {
-    const { p, s } = scene([{ type: 'chien', n: 2 }]);
+    const { p, s } = scene([{ type: 'saline.meute', n: 2 }]);
     const attendu = bilan(p).xpRencontres;
     for (const m of s.combat!.monstres) {
       delete m.cr;
@@ -104,7 +104,7 @@ describe('bilan de sortie', () => {
   });
 
   it('sortir puis revenir ne change rien à la partie', () => {
-    const { p } = scene([{ type: 'chien', n: 1 }]);
+    const { p } = scene([{ type: 'saline.meute', n: 1 }]);
     const avant = JSON.stringify({ ...p, sorti: false });
     A.sortir(p);
     expect(p.sorti).toBe(true);

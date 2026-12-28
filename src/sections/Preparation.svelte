@@ -1,32 +1,40 @@
 <script lang="ts">
-  import { TITRE } from '../contenu';
+  import { THEMES } from '../contenu';
   import { commencer } from '../lib/partie.svelte';
   import type { Reglages } from '../moteur/types';
 
-  const MOTS = ['SEL', 'GEMME', 'SAUMURE', 'CRISTAL', 'GALERIE', 'PUITS'];
+  const MOTS = ['GEMME', 'CORBEAU', 'CRISTAL', 'GALERIE', 'PUITS', 'LANTERNE', 'CENDRE', 'CUIVRE'];
   const nouvelleGraine = () => `${MOTS[Math.floor(Math.random() * MOTS.length)]}-${1000 + Math.floor(Math.random() * 9000)}`;
 
+  let theme = $state('saline');
   let n = $state(4);
   let niveau = $state(5);
   let difficulte = $state<Reglages['difficulte']>('std');
   let longueur = $state<Reglages['longueur']>('moyen');
   let graine = $state(nouvelleGraine());
 
-  function descendre(e: SubmitEvent) {
+  function partir(e: SubmitEvent) {
     e.preventDefault();
-    commencer({ n, niveau, difficulte, longueur, graine: graine.trim().toUpperCase() || nouvelleGraine() });
+    commencer({ theme, n, niveau, difficulte, longueur, graine: graine.trim().toUpperCase() || nouvelleGraine() });
     scrollTo(0, 0);
   }
 </script>
 
 <header class="top">
-  <h1>{TITRE}</h1>
-  <p>Un donjon sans maître du jeu pour D&amp;D 2024. L'outil garde les secrets et dit ce que font les monstres. Vous jouez sur votre grille, et c'est toujours la table qui tranche.</p>
+  <h1>Donjon sans MJ</h1>
+  <p>Des donjons pour D&amp;D 2024, sans maître du jeu. L'outil garde les secrets et dit ce que font les monstres. Vous jouez sur votre grille, et c'est toujours la table qui tranche.</p>
 </header>
 
 <section class="card">
-  <h2>Préparer la descente</h2>
-  <form class="fields" onsubmit={descendre}>
+  <h2>Préparer l'expédition</h2>
+  <form class="fields" onsubmit={partir}>
+    <div class="field large">
+      <label for="c-theme">Donjon</label>
+      <select id="c-theme" bind:value={theme}>
+        {#each Object.values(THEMES) as t}<option value={t.id}>{t.titre}</option>{/each}
+      </select>
+      <span class="meta">{THEMES[theme].resume}</span>
+    </div>
     <div class="field">
       <label for="c-n">Personnages</label>
       <select id="c-n" bind:value={n}>
@@ -62,7 +70,7 @@
         <button type="button" class="btn" onclick={() => (graine = nouvelleGraine())}>Autre</button>
       </div>
     </div>
-    <button class="btn p large" type="submit">Descendre dans la saline</button>
+    <button class="btn p large" type="submit">{THEMES[theme].verbe}</button>
   </form>
   <ul class="how">
     <li>Une même graine redonne le même donjon. Changez-la pour en découvrir un autre.</li>

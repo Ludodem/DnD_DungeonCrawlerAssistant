@@ -1,0 +1,68 @@
+/* ATTENTION, DIVULGÂCHAGE. Tout le donjon « La Crypte des Veilleurs ». Qui compte y jouer ne lit pas ce fichier. */
+import type { Theme } from '../moteur/types';
+import { habiller } from './chassis';
+import { EFFET_OBJET_BOSS } from './commun';
+
+export const crypte: Theme = {
+  id: 'crypte',
+  titre: 'La Crypte des Veilleurs',
+  resume: "Les caveaux d'une abbaye, où les morts ne tiennent plus en place.",
+  verbe: 'Descendre dans la crypte',
+  victoire: 'La crypte repose',
+  intro: "Sous l'abbaye de Sombreval dorment les Veilleurs, moines-soldats d'un autre âge. Depuis l'équinoxe, les cloches de la crypte sonnent seules et les tombes du cimetière se vident par en dessous. L'abbé vous supplie de descendre faire taire ce qui les appelle.",
+  fin: "Le Charnier s'écroule en un tas d'os inertes. Les cloches se taisent une à une et les Veilleurs regagnent leurs niches à pas lents. Au-dessus, l'abbaye peut de nouveau enterrer ses morts.",
+  entree: { n: "L'escalier des morts", t: 'Des marches usées descendent sous la nef. À chaque palier, une niche et sa lampe éteinte ; en bas, une cloche tinte, sans vent.' },
+  coeur: { n: "L'ossuaire", t: 'Une rotonde tapissée de crânes du sol à la voûte. Au centre, les os se sont amoncelés en une butte haute comme deux hommes, qui se soulève et retombe.', plan: 'estrade' },
+  salles: [
+    { n: 'Salle des gisants', t: "Des tombeaux alignés, chacun surmonté d'un chevalier de pierre couché.", details: ['Deux dalles sont vides, et propres.', 'Un gisant a les mains jointes sur une épée qui n’est plus là.', 'Des fleurs fraîches reposent sur le tombeau du fond.'], plans: ['meuble', 'piliers'], noms: { abri: 'tombeaux' } },
+    { n: 'Chapelle des lampes', t: 'Un autel nu, et tout autour des centaines de lampes à huile, froides.', details: ['Une seule brûle encore, sans que son huile baisse.', "L'huile des lampes a tourné au noir.", 'Un missel est ouvert à l’office des morts.'], plans: ['vide', 'piliers', 'estrade'], haut: 'chœur' },
+    { n: 'Columbarium', t: 'Les murs sont creusés de niches du sol à la voûte, chacune avec son urne.', details: ['Des urnes brisées jonchent le sol, vides.', 'Chaque niche porte un nom, sauf la dernière rangée.', 'De la cendre fine tombe du plafond, sans arrêt.'], plans: ['vide', 'estrade', 'bastion'], haut: 'galerie des niches' },
+    { n: "Salle d'embaumement", t: 'Des tables de pierre à rigoles, des crochets, des jarres scellées à la cire.', details: ['Un corps est préparé sur la table du fond, pour personne.', 'Les rigoles mènent à une grille bouchée.', 'Une odeur de myrrhe couvre mal autre chose.'], plans: ['meuble', 'encombre', 'bassins'], noms: { abri: 'tables de pierre' } },
+    { n: 'Fosse commune', t: "Le dallage s'interrompt au bord d'une excavation pleine d'ossements en vrac.", details: ['Les os ont été triés par taille, récemment.', 'Une pelle est plantée au bord, le manche encore luisant.', 'Quelque chose remue sous la couche du dessus.'], plans: ['fosse', 'faille', 'bassins'], bas: 'fosse aux ossements' },
+    { n: 'Galerie effondrée', t: 'La voûte a cédé sur la moitié de la longueur ; des racines pendent par la brèche.', details: ['Un cercueil a glissé du cimetière jusqu’ici.', 'De la terre fraîche coule encore par la fissure.', 'On voit un coin de ciel, très haut.'], plans: ['encombre', 'faille'] },
+    { n: 'Trésor du chapitre', t: 'Des coffres éventrés, des reliquaires vides, un registre aux pages arrachées.', details: ['Un calice bosselé a roulé dans un coin.', 'Les serrures ont été forcées de l’intérieur.', 'Une main de bronze tient encore un cierge consumé.'], plans: ['vide', 'meuble'], noms: { abri: 'coffres' } },
+    { n: 'Clocher souterrain', t: "Une cloche de bronze pend au-dessus d'un puits, sa corde tranchée.", details: ['Elle oscille pourtant, à peine.', 'Le battant est emmailloté de chiffons.', 'Des noms de sonneurs sont gravés sur la charpente.'], plans: ['piliers', 'fosse', 'estrade'], bas: 'puits de la cloche', haut: 'plancher des sonneurs' },
+  ],
+  ambiances: ['Une cloche tinte quelque part, étouffée.', "L'air sent la cire froide et la terre retournée.", 'Vos torches brûlent plus bas ici.', 'Des gouttes tombent à intervalles réguliers, comme un pas.', 'Les inscriptions des murs ont été martelées une à une.', "Une lampe s'allume au fond, puis s'éteint."],
+  noms: { obstacle: 'pilier funéraire', difficile: 'ossements épars', abri: 'sarcophage', danger: 'cendres ardentes' },
+  haut: 'galerie des niches',
+  bas: 'caveau ouvert',
+  danger: { type: 'feu', carac: 'Constitution' },
+  defs: habiller({
+    essaim: { nom: "Scarabée d'os", pluriel: "Scarabées d'os", allure: "Des insectes gros comme le poing, à la carapace d'os jauni, qui grouillent en cliquetant.", signe: '', mort: 'Il se disloque en osselets.', a: ['Mandibules'], types: ['perforant'], dep: 'Passe par les murs et la voûte.', vul: ['radiant'] },
+    lourd: { nom: 'Veilleur embaumé', pluriel: 'Veilleurs embaumés', allure: 'Un moine-soldat momifié dans sa cotte de mailles, une lampe éteinte pendue à la ceinture. Il marche sans hâte.', signe: 'Ses bandelettes se défont et traînent derrière lui.', mort: 'Il s’agenouille, joint les mains et tombe en poussière.', a: ["Masse d'armes", 'Souffle de cendres'], types: ['contondant', 'nécrotique'], signes: ['Il renverse la tête en arrière. De la cendre coule de sa bouche.'], res: ['nécrotique'], vul: ['feu'], imm: ['poison'] },
+    tireur: { nom: 'Crâne ardent', pluriel: 'Crânes ardents', taille: 'Petite, 1 case, flotte', allure: 'Un crâne sans mâchoire qui flotte dans un halo de flammes vertes.', signe: 'Ses flammes faiblissent et crachotent.', mort: 'Il tombe et roule, éteint.', a: ['Trait de feu', 'Embrasement'], types: ['feu', 'feu'], signes: ['Ses flammes virent au blanc et il se met à tourner sur lui-même.'], res: ['feu'], vul: ['froid'], imm: ['poison'] },
+    meute: { nom: 'Chacal de cendre', pluriel: 'Chacals de cendre', allure: 'Des chiens maigres au pelage gris de cendre, aux yeux comme des braises.', signe: 'Il laisse une traînée de cendre en reculant.', mort: 'Il se défait en un tas de cendre tiède.', a: ['Morsure', 'Plaquage'], types: ['perforant', 'perforant'], imm: ['poison'] },
+    brute: { nom: 'Gisant de pierre', pluriel: 'Gisants de pierre', allure: "La statue couchée d'un chevalier, qui se lève de sa dalle avec un raclement de meule.", signe: 'Un de ses bras se brise net.', mort: 'Il se recouche lentement, là où il est, et ne bouge plus.', a: ['Charge', 'Épée de pierre'], types: ['contondant', 'tranchant'], signes: ['Il lâche son bouclier et frappe désormais sans retenue.'], res: ['perforant'], vul: ['tonnerre'], imm: ['poison'] },
+    leurre: { nom: 'Âme en peine', pluriel: 'Âmes en peine', allure: 'Une silhouette pâle et sans visage, qui se tient toujours à la limite de la lumière.', signe: 'Ses contours se défont.', mort: 'Elle se dissipe avec un long soupir.', a: ['Main froide', 'Supplique'], types: ['froid', 'psychique'], signes: ['Elle tend les bras vers vous et murmure un prénom.'], res: ['contondant', 'perforant', 'tranchant'], vul: ['radiant'], imm: ['poison'] },
+    boss: { nom: 'Le Charnier', pluriel: 'Le Charnier', allure: "Une butte d'ossements haute comme deux hommes, hérissée de bras qui cherchent à tâtons.", signe: 'Des pans entiers de la butte s’éboulent.', mort: 'Tous les os retombent d’un seul coup, dans un fracas de vaisselle.', a: ["Bras d'os", "Vague d'ossements", 'Main du charnier'], types: ['contondant', 'nécrotique', 'contondant'], signes: ['La butte s’effondre sur elle-même, puis se redresse et se met à ramper.', 'Les crânes des murs se tournent tous vers lui et claquent des dents.'], ponte: "Des os roulent de la butte et s'assemblent en insectes.", res: ['nécrotique', 'perforant'], vul: ['contondant'], imm: ['poison'] },
+    gardien: { nom: 'Le Passeur', pluriel: 'Le Passeur', allure: 'Un vieillard en suaire, debout dans une barque échouée sur les dalles, une main tendue paume vers le haut.', signe: 'Sa barque se fend par le milieu.', mort: 'Il referme la main sur rien et s’efface.', a: ['Gaffe', 'Compte des jours'], types: ['contondant', 'nécrotique'], res: ['nécrotique', 'psychique'], imm: ['poison'] },
+  }),
+  pieges: {
+    dalle: { n: 'Dalle basculante', vu: 'Une dalle du passage ne porte aucune usure, et ses joints sont trop nets.', parade: 'Outils de voleur pour la coincer, ou Athlétisme pour sauter par-dessus', declenche: 'La dalle pivote sur son axe.', qui: 'le PJ en tête de marche', carac: 'Dextérité', type: 'contondant', echec: 'il tombe de 3 mètres dans un caveau et se retrouve À terre', moitie: false, mult: 1.5 },
+    encens: { n: 'Encensoir funéraire', vu: 'Un encensoir de bronze pend au milieu de la salle, relié à la porte par une chaînette. Il fume déjà, à peine.', parade: 'Outils de voleur pour décrocher la chaînette, ou retenir son souffle : Constitution', declenche: 'L’encensoir bascule et déverse une fumée lourde, sucrée.', qui: 'tous les PJ dans la salle', carac: 'Constitution', type: 'poison', echec: 'la cible est Empoisonnée pendant 1 minute (nouvelle sauvegarde à la fin de chacun de ses tours)', moitie: true, mult: 1.3 },
+    faux: { n: 'Faux murales', vu: 'Deux rainures horizontales courent le long des murs, à hauteur de taille. Le sol entre elles est taché de brun.', parade: 'Ramper sous les rainures : Acrobaties de groupe', declenche: 'Deux lames jaillissent des murs et balaient le passage.', qui: "les deux premiers PJ dans l'ordre de marche", carac: 'Dextérité', type: 'tranchant', echec: '', moitie: true, mult: 1.6 },
+  },
+  rescape: {
+    titre: 'Ysolde, pilleuse de tombes',
+    accroche: "Une femme en cuir, la jambe prise sous une dalle basculée, vous menace d'un pied-de-biche. « Un pas de plus et je cogne. Vous respirez, au moins ? Montrez. »",
+    gagne: "Ysolde lâche son pied-de-biche et vous laisse dégager sa jambe. Elle vous donne la clef du sacristain, puis trace les galeries dans la poussière : la carte montre désormais ce qui vous attend. « Les bestioles en os fuient la lumière sainte. J'ai vu un cierge béni en griller trois. »",
+    plie: "Ysolde vous jette la clef du sacristain et détourne la tête. Vous n'en tirerez rien d'autre.",
+    laisse: 'Vous la laissez sous sa dalle. Elle se remet à creuser avec son pied-de-biche.',
+    rate: 'Elle vous lance son pied-de-biche de toutes ses forces.',
+    rateType: 'contondants',
+    fuite: 'Puis Ysolde se tait et ne répond plus à rien.',
+    indice: { chassis: 'essaim', degats: 'radiant' },
+  },
+  gardien: {
+    titre: 'Le Passeur',
+    accroche: "« Une pièce pour chaque vivant qui passe. C'est peu, pour revenir. » Le vieillard ne vous regarde pas ; sa main reste tendue.",
+    accepte: 'Le Passeur referme la main et s’écarte.',
+    gagne: "« Ce qui remue en bas n'est que des os. Les os se brisent mieux qu'ils ne se coupent. »",
+    triche: '« Les morts ne marchandent pas. » Le prix vient de doubler.',
+    laisse: 'Le Passeur garde la main tendue. « Vous reviendrez. On revient toujours. »',
+    indice: { chassis: 'boss', degats: 'contondant' },
+  },
+  clef: { n: 'Clef du sacristain', t: 'Ouvre les portes verrouillées de la crypte.' },
+  objetBoss: { n: 'Esquille du Charnier', t: `Un éclat d'os gravé d'un seul mot. ${EFFET_OBJET_BOSS}` },
+};

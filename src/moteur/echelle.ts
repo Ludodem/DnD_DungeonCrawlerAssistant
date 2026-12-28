@@ -35,3 +35,9 @@ export function lancerDegats(moyenne: number): { total: number; extra: number } 
   }
   return { total: Math.max(1, total), extra };
 }
+
+/** Ce qu'inflige une zone dangereuse à ce niveau : un nombre de d6 et le DD pour n'en prendre que la moitié. */
+export function regleDanger(niveau: number): { des: number; dd: number } {
+  const B = base(niveau);
+  return { des: Math.max(1, Math.round((B.degats * 0.6) / 3.5)), dd: B.dd };
+}

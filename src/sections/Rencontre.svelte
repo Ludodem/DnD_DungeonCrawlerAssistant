@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { RENCONTRES } from '../contenu';
+  import { themeDe } from '../contenu';
   import { agir } from '../lib/partie.svelte';
   import { type OptionRencontre, peage, rencontre } from '../moteur/partie';
   import type { Partie, Salle } from '../moteur/types';
 
   let { p, salle }: { p: Partie; salle: Salle } = $props();
   const r = $derived(salle.rencontre!);
-  const T = $derived(RENCONTRES[r.id]);
+  const T = $derived(r.id === 'rescape' ? themeDe(p).rescape : themeDe(p).gardien);
   const L = $derived(p.reglages.niveau);
   const choix = (o: OptionRencontre) => agir((q) => rencontre(q, o));
 </script>
@@ -18,16 +18,16 @@
   {:else}
     <p class="read">{T.accroche}</p>
     {#if r.note}<p class="msg">{r.note}</p>{/if}
-    {#if r.id === 'odran'}
+    {#if r.id === 'rescape'}
       <div class="opt">
-        <div class="lab">Le rassurer : Persuasion DD {11 + Math.floor(L / 3)}</div>
+        <div class="lab">Rassurer : Persuasion DD {11 + Math.floor(L / 3)}</div>
         <div class="row">
           <button class="btn p" onclick={() => choix('reussi')}>Réussi</button>
           <button class="btn" onclick={() => choix('rate')}>Raté</button>
         </div>
       </div>
       <div class="opt">
-        <div class="lab">Le faire plier : Intimidation DD {14 + Math.floor(L / 3)}</div>
+        <div class="lab">Faire plier : Intimidation DD {14 + Math.floor(L / 3)}</div>
         <div class="row">
           <button class="btn p" onclick={() => choix('intimide')}>Réussi</button>
           <button class="btn" onclick={() => choix('rate')}>Raté</button>
@@ -35,8 +35,8 @@
       </div>
       <div class="opt">
         <div class="row">
-          <button class="btn" onclick={() => choix('cadeau')}>Lui donner à boire, à manger ou un soin</button>
-          <button class="btn" onclick={() => choix('laisser')}>Le laisser là</button>
+          <button class="btn" onclick={() => choix('cadeau')}>Donner à boire, à manger ou un soin</button>
+          <button class="btn" onclick={() => choix('laisser')}>Passer son chemin</button>
         </div>
       </div>
     {:else}
@@ -57,7 +57,7 @@
       {/if}
       <div class="opt">
         <div class="row">
-          <button class="btn d" onclick={() => choix('attaquer')}>Refuser et l'attaquer</button>
+          <button class="btn d" onclick={() => choix('attaquer')}>Refuser et attaquer</button>
           <button class="btn" onclick={() => choix('laisser')}>Passer son chemin</button>
         </div>
       </div>

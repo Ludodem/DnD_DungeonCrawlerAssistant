@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { FIN, INTRO, TITRE } from '../contenu';
+  import { themeDe } from '../contenu';
   import { metres } from '../lib/format';
+  import { elements, reliefGenant } from '../lib/legende';
   import { agir, annuler, jeu } from '../lib/partie.svelte';
   import { basculerArbitre, revenir, sortir } from '../moteur/partie';
   import type { Partie } from '../moteur/types';
@@ -15,11 +16,10 @@
   import Sorties from './Sorties.svelte';
 
   let { p }: { p: Partie } = $props();
+  const theme = $derived(themeDe(p));
   const salle = $derived(p.salles[p.ici]);
+  const legende = $derived(elements(p, salle));
   let voirButin = $state(false);
-
-  const decors = $derived(new Set(salle.decors.map((d) => d.t)));
-  const debutCombat = $derived(!!salle.combat && !salle.combat.fini && salle.combat.round === 1);
 
   function versBilan() {
     agir(sortir);
@@ -32,7 +32,7 @@
 </script>
 
 <div class="bar">
-  <span class="name">{TITRE}</span>
+  <span class="name">{theme.titre}</span>
   <button class="btn s" disabled={!jeu.annulables} onclick={annuler}>Annuler</button>
   {#if p.sorti}
     <button class="btn s" onclick={versDonjon}>Revenir dans le donjon</button>
@@ -50,8 +50,8 @@
   {#if voirButin}<Butin {p} />{/if}
   {#if p.gagne}
     <section class="card">
-      <h2>La saline est libérée</h2>
-      <p class="read">{FIN}</p>
+      <h2>{theme.victoire}</h2>
+      <p class="read">{theme.fin}</p>
       <div class="row"><button class="btn p" onclick={versBilan}>Sortir du donjon et compter l'XP</button></div>
     </section>
   {/if}
@@ -61,18 +61,17 @@
       <h2 class="pousse">{salle.nom}</h2>
       <span class="meta">{salle.l} × {salle.h} cases, soit {metres(salle.l)} m × {metres(salle.h)} m</span>
     </div>
-    {#if salle.genre === 'entree'}<p>{INTRO}</p>{/if}
+    {#if salle.genre === 'entree'}<p>{theme.intro}</p>{/if}
     <p class="read">{salle.texte}</p>
     <div class="plan"><Plan {p} {salle} /></div>
-    <div class="legend">
-      <span><i style="background:var(--lamp)"></i>Votre entrée</span>
-      <span><i style="background:var(--brine)"></i>Porte</span>
-      {#if decors.has('pilier')}<span><i style="background:var(--ink)"></i>Pilier de sel, infranchissable</span>{/if}
-      {#if decors.has('eboulis')}<span><i style="background:var(--muted);opacity:.5"></i>Éboulis, terrain difficile</span>{/if}
-      {#if decors.has('bassin')}<span><i style="background:var(--brine);opacity:.45"></i>Bassin de saumure, terrain difficile</span>{/if}
-      {#if decors.has('wagon')}<span><i style="background:var(--lamp);opacity:.7"></i>Wagonnet, abri partiel</span>{/if}
-      {#if debutCombat}<span><i style="background:var(--bad);border-radius:50%"></i>Ennemis, positions de départ</span>{/if}
-    </div>
+    <ul class="regles">
+      {#each legende as e}
+        <li><i class="pastille {e.cle}"></i><span><b>{e.nom}</b>{e.regle ? ` : ${e.regle}.` : ''}</span></li>
+      {/each}
+    </ul>
+    {#if reliefGenant(salle) && salle.combat && !salle.combat.fini}
+      <p class="meta">Les ennemis qui marchent contournent les zones dangereuses et prennent les escaliers. Ceux qui volent ou flottent les ignorent.</p>
+    {/if}
   </section>
 
   {#if salle.piege && salle.piege.etape !== 'fini'}<Piege {p} {salle} />{/if}

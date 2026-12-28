@@ -1,13 +1,15 @@
-/* Les formes de données du moteur. Tout ce qui est ici se sérialise en JSON : c'est la sauvegarde. */
+/* Les formes de données du moteur. Tout ce qui est dans une Partie se sérialise en JSON : c'est la sauvegarde. */
 
 export type Dir = 'N' | 'E' | 'S' | 'O';
 export type Genre = 'entree' | 'combat' | 'boss' | 'piege' | 'rencontre';
 export type Carac = 'for' | 'dex' | 'con' | 'int' | 'sag' | 'cha';
 export type Force = 'hi' | 'mid' | 'lo';
-export type TypeDecor = 'pilier' | 'eboulis' | 'bassin' | 'wagon';
+/** Ce qu'une case peut contenir. Chaque thème leur donne un nom (pilier de sel, sarcophage…). */
+export type TypeDecor = 'obstacle' | 'difficile' | 'abri' | 'danger';
 export type Savoir = 'vul' | 'res' | 'imm';
 
 export interface Reglages {
+  theme: string;
   n: number;
   niveau: number;
   difficulte: 'doux' | 'std' | 'rude';
@@ -25,6 +27,19 @@ export interface Decor {
   t: TypeDecor;
   x: number;
   y: number;
+}
+/** Une zone rectangulaire plus haute ou plus basse que le sol de la salle. */
+export interface Zone {
+  t: 'haut' | 'bas';
+  nom: string;
+  x: number;
+  y: number;
+  l: number;
+  h: number;
+  /** En mètres : 1,5 (une marche haute) ou 3 (il faut l'escalier, ou grimper). */
+  hauteur: number;
+  /** Cases de la zone par où l'on passe sans grimper. */
+  escaliers: [number, number][];
 }
 export interface Objet {
   n: string;
@@ -46,6 +61,7 @@ export type Ligne =
 
 export interface Monstre {
   id: string;
+  /** « thème.châssis », par exemple saline.meute. */
   type: string;
   /** Ce qui est écrit sur le pion : A1, B2… */
   label: string;
@@ -81,7 +97,8 @@ export interface Combat {
 }
 
 export interface Rencontre {
-  id: 'odran' | 'peseur';
+  /** Le rescapé aide le groupe ; le gardien fait payer le passage. */
+  id: 'rescape' | 'gardien';
   etape: 'debut' | 'combat' | 'fini';
   issue?: string;
   double?: boolean;
@@ -105,7 +122,6 @@ export interface Salle {
   genre: Genre;
   nom: string;
   texte: string;
-  decorFavori?: TypeDecor;
   gabarit?: string;
   butin: Lot | null;
   cache: Lot | null;
@@ -116,7 +132,13 @@ export interface Salle {
   h: number;
   /** Pour la première salle : par où le groupe arrive de l'extérieur. */
   entree?: { dir: Dir; pos: number };
+  /** Le plan retenu (vide, piliers, estrade…) et son relief de 0 (nue) à 3 (très construite). */
+  plan: string;
+  relief: number;
   decors: Decor[];
+  zones: Zone[];
+  /** Le nom de chaque élément de décor dans cette salle. */
+  noms: Record<TypeDecor, string>;
   exploree: boolean;
   faite: boolean;
   ordre?: number;
@@ -127,7 +149,7 @@ export interface Salle {
 }
 
 export interface Partie {
-  v: 1;
+  v: 2;
   reglages: Reglages;
   salles: Salle[];
   ici: number;
@@ -173,7 +195,8 @@ export interface CtxTour {
   atk(nom: string, mult: number, type: string, note?: string): void;
   /** `cibles` : nombre de cibles pour estimer la puissance du monstre (2 par défaut, une zone). */
   save(nom: string, zone: string, carac: string, ddMod: number, mult: number, type: string, echec: string, moitie: boolean, cibles?: number): void;
-  spawn(type: string, n: number): void;
+  /** Fait surgir des renforts du même thème, désignés par leur châssis. */
+  spawn(chassis: string, n: number): void;
 }
 
 export interface DefMonstre {
@@ -192,6 +215,8 @@ export interface DefMonstre {
   solo?: number;
   /** Baisse de CA à la moitié des PV. */
   caSang?: number;
+  /** Combat à distance : commence sur les hauteurs quand la salle en a. */
+  distance?: boolean;
   js: Partial<Record<Carac, Force>>;
   res: string[];
   vul: string[];
@@ -200,6 +225,32 @@ export interface DefMonstre {
   signe: string;
   mort: string;
   tour(T: CtxTour, m: Monstre): void;
+}
+
+/** L'habillage d'un châssis de monstre dans un thème : son apparence, ses mots, ses faiblesses. */
+export interface Peau {
+  nom: string;
+  pluriel: string;
+  allure: string;
+  /** Ce qu'on voit quand il passe sous la moitié de ses PV. */
+  signe: string;
+  mort: string;
+  taille?: string;
+  /** Noms de ses attaques, dans l'ordre attendu par le châssis. */
+  a: string[];
+  /** Type de dégâts de chaque attaque. */
+  types: string[];
+  /** Caractéristique de sauvegarde de ses attaques de zone, si elle diffère de celle du châssis. */
+  jets?: string[];
+  /** Signes annonciateurs et changements d'état, dans l'ordre attendu par le châssis. */
+  signes?: string[];
+  /** Précision sur sa façon de se déplacer. */
+  dep?: string;
+  /** Ce qu'on voit quand il fait surgir des renforts. */
+  ponte?: string;
+  res?: string[];
+  vul?: string[];
+  imm?: string[];
 }
 
 export interface DefPiege {
@@ -213,4 +264,57 @@ export interface DefPiege {
   echec: string;
   moitie: boolean;
   mult: number;
+}
+
+/** Un type de salle d'un thème : de quoi écrire sa description et choisir son plan. */
+export interface TypeSalle {
+  n: string;
+  /** La phrase qui pose la salle. */
+  t: string;
+  /** Détails d'ambiance propres à cette salle : on en tire un. */
+  details: string[];
+  /** Les plans qui lui vont, parmi ceux du générateur. */
+  plans: string[];
+  noms?: Partial<Record<TypeDecor, string>>;
+  haut?: string;
+  bas?: string;
+}
+
+export interface Theme {
+  id: string;
+  titre: string;
+  /** Une ligne pour le choisir. */
+  resume: string;
+  /** Le bouton de départ et le titre de la victoire. */
+  verbe: string;
+  victoire: string;
+  intro: string;
+  fin: string;
+  entree: { n: string; t: string };
+  coeur: { n: string; t: string; plan: string };
+  salles: TypeSalle[];
+  /** Détails d'ambiance valables partout dans le donjon. */
+  ambiances: string[];
+  noms: Record<TypeDecor, string>;
+  haut: string;
+  bas: string;
+  danger: { type: string; carac: string };
+  /** Les monstres du thème, par châssis. */
+  defs: Record<string, DefMonstre>;
+  pieges: Record<string, DefPiege>;
+  rescape: {
+    titre: string;
+    accroche: string;
+    gagne: string;
+    plie: string;
+    laisse: string;
+    /** Ce qui se passe si on le braque : une attaque part, de ce type de dégâts. */
+    rate: string;
+    rateType: string;
+    fuite: string;
+    indice: { chassis: string; degats: string };
+  };
+  gardien: { titre: string; accroche: string; accepte: string; gagne: string; triche: string; laisse: string; indice: { chassis: string; degats: string } };
+  clef: Objet;
+  objetBoss: Objet;
 }

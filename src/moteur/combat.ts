@@ -1,6 +1,6 @@
 import { DEFS } from '../contenu';
 import { base, DIFF, lancerDegats } from './echelle';
-import { caseDePorte } from './generation';
+import { caseDePorte, zoneEn } from './generation';
 import { de } from './hasard';
 import type { CtxTour, Ligne, Lot, Monstre, Partie, Salle } from './types';
 import { valeurType } from './xp';
@@ -9,17 +9,22 @@ import { valeurType } from './xp';
 
 export const vivant = (m: Monstre): boolean => !m.mort && !m.parti;
 
-/** Une case de départ libre, plutôt loin de la porte par laquelle le groupe entre. */
-function caseLibre(p: Partie, s: Salle): [number, number] | null {
+/** Une case de départ libre, plutôt loin de la porte par laquelle le groupe entre. Les tireurs prennent les hauteurs. */
+function caseLibre(p: Partie, s: Salle, enHauteur: boolean): [number, number] | null {
   const prises = new Set<string>();
-  for (const d of s.decors) prises.add(`${d.x},${d.y}`);
+  for (const d of s.decors) if (d.t !== 'difficile') prises.add(`${d.x},${d.y}`);
+  for (const z of s.zones) for (const [x, y] of z.escaliers) prises.add(`${x},${y}`);
   for (const m of s.combat?.monstres ?? []) if (m.pos) prises.add(`${m.pos[0]},${m.pos[1]}`);
   const porte = p.depuis ? s.portes[p.depuis] : undefined;
   const e: [number, number] = p.depuis && porte ? caseDePorte(s, p.depuis, porte.pos) : s.entree ? caseDePorte(s, s.entree.dir, s.entree.pos) : [0, 0];
   let cases: [number, number, number][] = [];
   for (let x = 0; x < s.l; x++) for (let y = 0; y < s.h; y++) if (!prises.has(`${x},${y}`)) cases.push([x, y, Math.max(Math.abs(e[0] - x), Math.abs(e[1] - y))]);
-  cases.sort((a, b) => b[2] - a[2]);
-  cases = cases.slice(0, Math.max(1, Math.ceil(cases.length / 2)));
+  const hautes = enHauteur ? cases.filter(([x, y]) => zoneEn(s.zones, x, y)?.t === 'haut') : [];
+  if (hautes.length) cases = hautes;
+  else {
+    cases.sort((a, b) => b[2] - a[2]);
+    cases = cases.slice(0, Math.max(1, Math.ceil(cases.length / 2)));
+  }
   const c = cases[Math.floor(Math.random() * cases.length)];
   return c ? [c[0], c[1]] : null;
 }
@@ -54,7 +59,7 @@ export function ajouterMonstres(p: Partie, s: Salle, type: string, n: number, en
       dernier: null,
       msg: enRenfort ? 'Vient de surgir : il agira au prochain round.' : '',
       note: '',
-      pos: enRenfort ? null : caseLibre(p, s),
+      pos: enRenfort ? null : caseLibre(p, s, !!def.distance),
       cr: v.cr,
       xp: v.xp,
     });
@@ -88,9 +93,10 @@ export function jouerTour(p: Partie, s: Salle, m: Monstre): void {
       const d = lancerDegats(B.degats * def.degatsM * mult);
       out.push({ k: 'save', nom, zone, carac, dd: B.dd + ddMod, degats: d.total, type, echec, moitie });
     },
-    spawn(type, n) {
+    spawn(chassis, n) {
+      const type = `${m.type.split('.')[0]}.${chassis}`;
       ajouterMonstres(p, s, type, n, true);
-      out.push({ k: 'info', t: `${n} ${DEFS[type].pluriel.toLowerCase()} se détachent d'elle. Placez ${n} pions adjacents à elle : ils agiront au prochain round.` });
+      out.push({ k: 'info', t: `Renforts : ${n} × ${DEFS[type].nom}. Placez leurs pions à côté de lui : ils agiront au prochain round.` });
     },
   };
   def.tour(T, m);

@@ -5,7 +5,7 @@ import { clore, nouvellePartie, roundSuivant, salleIci } from '../src/moteur/par
 import type { Partie, Salle } from '../src/moteur/types';
 
 function scene(type: string, n = 1): { p: Partie; s: Salle } {
-  const p = nouvellePartie({ n: 4, niveau: 5, difficulte: 'std', longueur: 'moyen', graine: 'COMBAT' });
+  const p = nouvellePartie({ theme: type.split('.')[0], n: 4, niveau: 5, difficulte: 'std', longueur: 'moyen', graine: 'COMBAT' });
   const s = salleIci(p);
   lancerCombat(p, s, [{ type, n }]);
   return { p, s };
@@ -27,7 +27,7 @@ describe('combat', () => {
   });
 
   it('applique résistances, points faibles et insensibilités, et la table les découvre', () => {
-    const { p, s } = scene('saunier');
+    const { p, s } = scene('saline.lourd');
     const m = s.combat!.monstres[0];
     m.pv = m.pvMax = 100;
     infligerDegats(p, s, m, 10, 'nécrotique');
@@ -36,9 +36,9 @@ describe('combat', () => {
     expect(m.pv).toBe(95);
     infligerDegats(p, s, m, 10, '');
     expect(m.pv).toBe(85);
-    expect(p.connu.saunier).toEqual({ nécrotique: 'res', poison: 'imm' });
+    expect(p.connu['saline.lourd']).toEqual({ nécrotique: 'res', poison: 'imm' });
 
-    const r = scene('rampe');
+    const r = scene('saline.essaim');
     const crabe = r.s.combat!.monstres[0];
     crabe.pv = crabe.pvMax = 100;
     infligerDegats(r.p, r.s, crabe, 10, 'contondant');
@@ -46,7 +46,7 @@ describe('combat', () => {
   });
 
   it('finit le combat quand le dernier ennemi tombe, et donne le butin une seule fois', () => {
-    const { p, s } = scene('chien', 2);
+    const { p, s } = scene('saline.meute', 2);
     s.butin = { or: 50, objet: null };
     for (const m of s.combat!.monstres) infligerDegats(p, s, m, 999, '');
     expect(s.combat!.fini).toBe(true);
@@ -57,18 +57,18 @@ describe('combat', () => {
   });
 
   it('la table peut clore un combat à tout moment', () => {
-    const { p, s } = scene('broyeur', 2);
+    const { p, s } = scene('saline.brute', 2);
     clore(p);
     expect(s.combat!.fini).toBe(true);
     expect(s.faite).toBe(true);
   });
 
   it('le boss fait surgir des renforts qui attendent le round suivant', () => {
-    const { p, s } = scene('mere');
+    const { p, s } = scene('saline.boss');
     const mere = s.combat!.monstres[0];
     jouerTour(p, s, mere);
     jouerTour(p, s, mere);
-    const renforts = s.combat!.monstres.filter((m) => m.type === 'rampe');
+    const renforts = s.combat!.monstres.filter((m) => m.type === 'saline.essaim');
     expect(renforts.length).toBeGreaterThanOrEqual(2);
     expect(renforts.every((m) => m.joue >= 1)).toBe(true);
     roundSuivant(p);

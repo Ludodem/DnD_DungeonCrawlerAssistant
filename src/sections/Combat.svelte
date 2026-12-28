@@ -8,7 +8,9 @@
   let { p, salle }: { p: Partie; salle: Salle } = $props();
   const f = $derived(salle.combat!);
   const types = $derived(Object.keys(f.inits).sort((a, b) => f.inits[b] - f.inits[a]));
-  let renfort = $state(Object.keys(DEFS)[0]);
+  /* On ne propose en renfort que les monstres de ce donjon. */
+  const duTheme = $derived(Object.entries(DEFS).filter(([t]) => t.startsWith(`${p.reglages.theme}.`)));
+  let renfort = $state('');
 </script>
 
 <section class="card">
@@ -39,9 +41,9 @@
         <div class="row"><button class="btn d" onclick={() => agir(A.clore)}>Clore le combat maintenant</button></div>
         <div class="row">
           <select class="grow" aria-label="Type d'ennemi à ajouter" bind:value={renfort}>
-            {#each Object.entries(DEFS) as [t, d]}<option value={t}>{d.nom}</option>{/each}
+            {#each duTheme as [t, d]}<option value={t}>{d.nom}</option>{/each}
           </select>
-          <button class="btn" onclick={() => agir((q) => A.ajouter(q, renfort))}>Ajouter un ennemi</button>
+          <button class="btn" onclick={() => agir((q) => A.ajouter(q, renfort || duTheme[0][0]))}>Ajouter un ennemi</button>
         </div>
       </div>
     </details>

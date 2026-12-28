@@ -1,4 +1,4 @@
-import { BOSS, CLEF, DEFS, PIEGES, RENCONTRES } from '../contenu';
+import { DEFS, THEMES, themeDe } from '../contenu';
 import { ajouterMonstres, caDe, finirCombat, gagner, infligerDegats, jouerTour, lancerCombat, texteLot, verifierFin, vivant } from './combat';
 import { base, lancerDegats } from './echelle';
 import { composer, DIRS, generer } from './generation';
@@ -9,8 +9,9 @@ import type { Carac, Dir, Monstre, Partie, Reglages, Salle } from './types';
 
 export const NOMS_CARAC: Record<Carac, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' };
 
-export function nouvellePartie(reglages: Reglages): Partie {
-  const p: Partie = { v: 1, reglages, salles: generer(reglages), ici: 0, depuis: null, or: 0, butin: [], clef: false, plan: false, connu: {}, gagne: false, annonce: '', ordre: 1, arbitre: false };
+export function nouvellePartie(voulu: Reglages): Partie {
+  const reglages: Reglages = { ...voulu, theme: THEMES[voulu.theme] ? voulu.theme : 'saline' };
+  const p: Partie = { v: 2, reglages, salles: generer(reglages), ici: 0, depuis: null, or: 0, butin: [], clef: false, plan: false, connu: {}, gagne: false, annonce: '', ordre: 1, arbitre: false };
   Object.assign(p.salles[0], { exploree: true, faite: true, ordre: 1 });
   return p;
 }
@@ -25,7 +26,7 @@ function entrer(p: Partie, s: Salle, depuis: Dir): void {
   s.exploree = true;
   s.ordre = ++p.ordre;
   if (s.genre === 'combat') lancerCombat(p, s, composer(p, s));
-  if (s.genre === 'boss') lancerCombat(p, s, [{ type: BOSS.type, n: 1 }, { type: BOSS.escorte, n: Math.max(1, Math.round(p.reglages.n / 3)) }]);
+  if (s.genre === 'boss') lancerCombat(p, s, [{ type: `${p.reglages.theme}.boss`, n: 1 }, { type: `${p.reglages.theme}.essaim`, n: Math.max(1, Math.round(p.reglages.n / 3)) }]);
 }
 function deverrouiller(p: Partie, s: Salle, dir: Dir): void {
   const porte = s.portes[dir]!;
@@ -132,7 +133,7 @@ export const ddPerception = (p: Partie): number => 12 + Math.floor(p.reglages.ni
 
 function declencher(p: Partie, s: Salle): void {
   const B = base(p.reglages.niveau);
-  Object.assign(s.piege!, { etape: 'declenche', degats: lancerDegats(B.degats * PIEGES[s.piege!.id].mult).total, dd: B.dd });
+  Object.assign(s.piege!, { etape: 'declenche', degats: lancerDegats(B.degats * themeDe(p).pieges[s.piege!.id].mult).total, dd: B.dd });
 }
 export function piegePerception(p: Partie, valeur: number): void {
   const s = salleIci(p);
@@ -164,37 +165,38 @@ export function rencontre(p: Partie, option: OptionRencontre): void {
   const r = s.rencontre;
   if (!r || r.etape !== 'debut') return;
   const L = p.reglages.niveau;
+  const theme = themeDe(p);
   const finir = (issue: string) => {
     r.etape = 'fini';
     r.issue = issue;
     s.faite = true;
   };
-  const apprendre = (indice: { type: string; degats: string }) => {
-    (p.connu[indice.type] ??= {})[indice.degats] = 'vul';
+  const apprendre = (indice: { chassis: string; degats: string }) => {
+    (p.connu[`${theme.id}.${indice.chassis}`] ??= {})[indice.degats] = 'vul';
   };
-  if (r.id === 'odran') {
-    const T = RENCONTRES.odran;
+  if (r.id === 'rescape') {
+    const T = theme.rescape;
     if (option === 'reussi' || option === 'cadeau') {
       p.clef = true;
       p.plan = true;
       apprendre(T.indice);
-      p.butin.push({ ...CLEF, salle: s.nom });
+      p.butin.push({ ...theme.clef, salle: s.nom });
       finir(T.gagne);
     } else if (option === 'intimide') {
       p.clef = true;
-      p.butin.push({ ...CLEF, salle: s.nom });
+      p.butin.push({ ...theme.clef, salle: s.nom });
       finir(T.plie);
     } else if (option === 'rate') {
       const B = base(L);
-      finir(`Le carreau part. Attaque à ${de(20) + B.atk} contre le PJ le plus proche : ${lancerDegats(B.degats).total} dégâts perforants si elle touche. ${T.fuite}`);
+      finir(`${T.rate} Attaque à ${de(20) + B.atk} contre le PJ le plus proche : ${lancerDegats(B.degats).total} dégâts ${T.rateType} si elle touche. ${T.fuite}`);
     } else finir(T.laisse);
     return;
   }
-  const T = RENCONTRES.peseur;
+  const T = theme.gardien;
   if (option === 'payer' || option === 'reussi') {
     if (option === 'payer') p.or = Math.max(0, p.or - peage(p, s));
     apprendre(T.indice);
-    finir(`Le Peseur hoche la tête et ajuste un poids. Chaque PJ gagne ${2 * L} PV temporaires. ${T.gagne}`);
+    finir(`${T.accepte} Chaque PJ gagne ${2 * L} PV temporaires. ${T.gagne}`);
   } else if (option === 'rate') {
     r.double = true;
     r.tente = true;
@@ -202,7 +204,7 @@ export function rencontre(p: Partie, option: OptionRencontre): void {
   } else if (option === 'attaquer') {
     r.etape = 'combat';
     s.butin = { or: 50 * L, objet: null };
-    lancerCombat(p, s, [{ type: 'peseur', n: 1 }]);
+    lancerCombat(p, s, [{ type: `${theme.id}.gardien`, n: 1 }]);
   } else finir(T.laisse);
 }
 
