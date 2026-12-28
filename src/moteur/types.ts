@@ -56,7 +56,7 @@ export interface Lot {
 /** Une ligne de ce que fait un monstre à son tour, jets déjà lancés. */
 export type Ligne =
   | { k: 'move' | 'info' | 'sign' | 'if'; t: string }
-  | { k: 'atk'; nom: string; d1: number; d2: number; bonus: number; degats: number; critique: number; type: string; note: string }
+  | { k: 'atk'; nom: string; d1: number; d2: number; bonus: number; degats: number; critique: number; type: string; note: string; plus?: { degats: number; critique: number; type: string } }
   | { k: 'save'; nom: string; zone: string; carac: string; dd: number; degats: number; type: string; echec: string; moitie: boolean };
 
 export interface Monstre {
@@ -84,6 +84,10 @@ export interface Monstre {
   xp?: number;
   /** Correction de la table pour le bilan : compté comme vaincu ou non, quoi qu'ait vu l'outil. */
   compte?: boolean;
+  /** Le sort sur lequel il se concentre. Le blesser peut rompre sa concentration. */
+  conc?: string;
+  /** Mémoire chiffrée du script : usages déjà dépensés, réaction en cours. */
+  mem?: Record<string, number>;
 }
 
 export interface Combat {
@@ -94,6 +98,8 @@ export interface Combat {
   comptes: Record<string, number>;
   seq: number;
   fini: boolean;
+  /** Une Bénédiction en cours : qui la maintient, qui en profite. */
+  benis?: { par: string; ids: string[] };
 }
 
 export interface Rencontre {
@@ -123,6 +129,8 @@ export interface Salle {
   nom: string;
   texte: string;
   gabarit?: string;
+  /** Combat surprenant : le rôle du monstre spécial qui s'y ajoute (lanceur de sorts, meneur…). */
+  special?: string;
   butin: Lot | null;
   cache: Lot | null;
   rencontre?: Rencontre;
@@ -197,6 +205,46 @@ export interface CtxTour {
   save(nom: string, zone: string, carac: string, ddMod: number, mult: number, type: string, echec: string, moitie: boolean, cibles?: number): void;
   /** Fait surgir des renforts du même thème, désignés par leur châssis. */
   spawn(chassis: string, n: number): void;
+
+  /* --- pour les monstres à valeurs fixes (blocs du SRD) --- */
+  /** Mémoire du monstre d'un tour à l'autre : usages déjà dépensés. */
+  mem: Record<string, number>;
+  /** Le sort sur lequel il se concentre en ce moment. */
+  conc?: string;
+  /** Vrai si un de ses alliés est à la moitié de ses PV ou moins. */
+  allieBlesse: boolean;
+  /** Une attaque à bonus et dés explicites : jusqu'à deux lots de dégâts [dés, type]. */
+  frappe(nom: string, bonus: number, degats: [string, string][], note?: string): void;
+  /** Une sauvegarde à DD explicite ; `des` nul pour un effet sans dégâts. */
+  jet(nom: string, zone: string, carac: string, dd: number, des: string | null, type: string, echec: string, moitie: boolean): void;
+  /** Commence à se concentrer sur un sort (et lâche le précédent). */
+  concentrer(nom: string): void;
+  /** Bénit jusqu'à trois créatures : lui et deux alliés. L'outil ajoute ensuite 1d4 à leurs jets. */
+  benir(): void;
+  /** Soigne l'allié le plus blessé. */
+  soigner(nom: string, des: string): void;
+}
+
+/** Les valeurs d'un monstre repris tel quel du SRD : elles ne suivent pas le niveau du groupe. */
+export interface Fixe {
+  pv: number;
+  ca: number;
+  cr: string;
+  xp: number;
+  init: number;
+  js: Record<Carac, number>;
+}
+
+/** L'habillage d'un bloc du SRD dans un thème. */
+export interface PeauBloc {
+  nom: string;
+  pluriel: string;
+  allure: string;
+  signe: string;
+  mort: string;
+  signes?: string[];
+  /** Sert une puissance mauvaise : ses dégâts sacrés deviennent nécrotiques. */
+  sombre?: boolean;
 }
 
 export interface DefMonstre {
@@ -217,6 +265,12 @@ export interface DefMonstre {
   caSang?: number;
   /** Combat à distance : commence sur les hauteurs quand la salle en a. */
   distance?: boolean;
+  /** Valeurs fixes, pour un monstre repris du SRD. */
+  fixe?: Fixe;
+  /** Ce que l'arbitre doit appliquer en permanence (aura, réaction…). */
+  traits?: string[];
+  /** Nombre de fois où il peut lever un Bouclier en réaction. */
+  bouclier?: number;
   js: Partial<Record<Carac, Force>>;
   res: string[];
   vul: string[];
@@ -301,6 +355,10 @@ export interface Theme {
   danger: { type: string; carac: string };
   /** Les monstres du thème, par châssis. */
   defs: Record<string, DefMonstre>;
+  /** Les monstres repris du SRD, habillés pour ce thème. */
+  blocs: Record<string, DefMonstre>;
+  /** Les rôles spéciaux du thème : pour chacun, ses blocs du plus faible au plus fort. */
+  speciaux: Record<string, string[]>;
   pieges: Record<string, DefPiege>;
   rescape: {
     titre: string;

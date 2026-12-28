@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { THEMES } from '../contenu';
+  import { ATTRIBUTION, THEMES } from '../contenu';
   import { commencer } from '../lib/partie.svelte';
   import type { Reglages } from '../moteur/types';
 
@@ -79,3 +79,5 @@
     <li>Rien ne bloque : l'arbitre peut tuer un monstre, clore un combat ou ouvrir une porte à tout moment.</li>
   </ul>
 </section>
+
+<p class="pied">{ATTRIBUTION}</p>

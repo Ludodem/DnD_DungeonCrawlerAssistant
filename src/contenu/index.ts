@@ -6,11 +6,12 @@ import { saline } from './saline';
 import { tour } from './tour';
 
 export * from './commun';
+export { ATTRIBUTION } from './srd';
 
 export const THEMES: Record<string, Theme> = { saline, fort, tour, crypte };
 export const themeDe = (p: { reglages: { theme: string } }): Theme => THEMES[p.reglages.theme] ?? saline;
 
 /** Tous les monstres de tous les donjons, sous le nom « thème.châssis ». */
 export const DEFS: Record<string, DefMonstre> = Object.fromEntries(
-  Object.values(THEMES).flatMap((t) => Object.entries(t.defs).map(([chassis, def]) => [`${t.id}.${chassis}`, def])),
+  Object.values(THEMES).flatMap((t) => Object.entries({ ...t.defs, ...t.blocs }).map(([id, def]) => [`${t.id}.${id}`, def])),
 );

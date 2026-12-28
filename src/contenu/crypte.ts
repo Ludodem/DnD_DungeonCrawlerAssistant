@@ -2,6 +2,7 @@
 import type { Theme } from '../moteur/types';
 import { habiller } from './chassis';
 import { EFFET_OBJET_BOSS } from './commun';
+import { habillerBlocs } from './srd';
 
 export const crypte: Theme = {
   id: 'crypte',
@@ -38,6 +39,14 @@ export const crypte: Theme = {
     boss: { nom: 'Le Charnier', pluriel: 'Le Charnier', allure: "Une butte d'ossements haute comme deux hommes, hérissée de bras qui cherchent à tâtons.", signe: 'Des pans entiers de la butte s’éboulent.', mort: 'Tous les os retombent d’un seul coup, dans un fracas de vaisselle.', a: ["Bras d'os", "Vague d'ossements", 'Main du charnier'], types: ['contondant', 'nécrotique', 'contondant'], signes: ['La butte s’effondre sur elle-même, puis se redresse et se met à ramper.', 'Les crânes des murs se tournent tous vers lui et claquent des dents.'], ponte: "Des os roulent de la butte et s'assemblent en insectes.", res: ['nécrotique', 'perforant'], vul: ['contondant'], imm: ['poison'] },
     gardien: { nom: 'Le Passeur', pluriel: 'Le Passeur', allure: 'Un vieillard en suaire, debout dans une barque échouée sur les dalles, une main tendue paume vers le haut.', signe: 'Sa barque se fend par le milieu.', mort: 'Il referme la main sur rien et s’efface.', a: ['Gaffe', 'Compte des jours'], types: ['contondant', 'nécrotique'], res: ['nécrotique', 'psychique'], imm: ['poison'] },
   }),
+  blocs: habillerBlocs({
+    goule: { nom: 'Rôdeur des caveaux', pluriel: 'Rôdeurs des caveaux', allure: "Une silhouette nue et grise, aux ongles longs, qui flaire l'air avant de bondir.", signe: 'Il feule et se ramasse sur lui-même.', mort: 'Il se tasse et ne bouge plus.' },
+    bleme: { nom: 'Fossoyeur blême', pluriel: 'Fossoyeurs blêmes', allure: "Un rôdeur plus massif, drapé dans un linceul, dont l'odeur vous prend à la gorge à dix pas.", signe: 'Son linceul part en lambeaux.', mort: 'Il s’écroule dans son linceul.' },
+    acolyte: { nom: 'Novice aux yeux cousus', pluriel: 'Novices aux yeux cousus', allure: "Un jeune moine aux paupières cousues, qui psalmodie en se guidant d'une main sur le mur.", signe: 'Sa voix tremble.', mort: 'Il se tait et glisse le long du mur.', sombre: true },
+    pretre: { nom: 'Prieur des Veilleurs', pluriel: 'Prieurs des Veilleurs', allure: 'Un moine décharné en chasuble noire, encensoir dans une main, masse dans l’autre.', signe: 'Son encensoir tombe et roule.', mort: 'Il s’agenouille et ne se relève pas.', sombre: true },
+    momie: { nom: 'Abbé embaumé', pluriel: 'Abbés embaumés', allure: 'Un corps desséché sous une mitre, serré dans des bandelettes brodées, dont le regard vous cloue sur place.', signe: 'Ses bandelettes se défont.', mort: 'Sa mitre tombe ; le reste n’est plus que poussière.' },
+  }),
+  speciaux: { paralyseur: ['goule', 'bleme'], officiant: ['acolyte', 'pretre'], effroi: ['momie'] },
   pieges: {
     dalle: { n: 'Dalle basculante', vu: 'Une dalle du passage ne porte aucune usure, et ses joints sont trop nets.', parade: 'Outils de voleur pour la coincer, ou Athlétisme pour sauter par-dessus', declenche: 'La dalle pivote sur son axe.', qui: 'le PJ en tête de marche', carac: 'Dextérité', type: 'contondant', echec: 'il tombe de 3 mètres dans un caveau et se retrouve À terre', moitie: false, mult: 1.5 },
     encens: { n: 'Encensoir funéraire', vu: 'Un encensoir de bronze pend au milieu de la salle, relié à la porte par une chaînette. Il fume déjà, à peine.', parade: 'Outils de voleur pour décrocher la chaînette, ou retenir son souffle : Constitution', declenche: 'L’encensoir bascule et déverse une fumée lourde, sucrée.', qui: 'tous les PJ dans la salle', carac: 'Constitution', type: 'poison', echec: 'la cible est Empoisonnée pendant 1 minute (nouvelle sauvegarde à la fin de chacun de ses tours)', moitie: true, mult: 1.3 },

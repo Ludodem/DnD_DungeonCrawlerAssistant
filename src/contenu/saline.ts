@@ -2,6 +2,7 @@
 import type { Theme } from '../moteur/types';
 import { habiller } from './chassis';
 import { EFFET_OBJET_BOSS } from './commun';
+import { habillerBlocs } from './srd';
 
 export const saline: Theme = {
   id: 'saline',
@@ -39,6 +40,14 @@ export const saline: Theme = {
     boss: { nom: 'La Mère-Saline', pluriel: 'La Mère-Saline', allure: "Une masse de cristaux gris haute comme deux hommes, d'où sortent des bras de sel articulés. Elle respire.", signe: 'Sa gangue de cristal se fissure de haut en bas.', mort: 'Elle se fend en deux dans un craquement qui fait trembler la caverne.', a: ['Fléau de cristal', 'Marée de saumure', 'Racine de sel'], types: ['contondant', 'acide', 'contondant'], signes: ["Sa gangue vole en éclats et elle s'arrache du sol.", 'Le sol tremble. La saumure reflue vers elle et le niveau monte autour de ses racines.'], ponte: "Des éclats se détachent d'elle et se mettent à courir.", res: ['acide'], vul: ['tonnerre'], imm: ['poison'] },
     gardien: { nom: 'Le Peseur', pluriel: 'Le Peseur', allure: 'Un vieil homme à la peau de sel, voûté sous une balance de bronze plus grande que lui.', signe: 'Un plateau de sa balance se décroche et roule au sol.', mort: "Il se dissout en une pluie fine. La balance reste debout, à l'équilibre.", a: ['Plateau de bronze', 'Pesée'], types: ['contondant', 'force'], res: ['nécrotique', 'psychique'], imm: ['poison'] },
   }),
+  blocs: habillerBlocs({
+    araignee: { nom: 'Fileuse de sel', pluriel: 'Fileuses de sel', allure: 'Une araignée large comme une table, translucide, dont les fils brillent comme du sucre filé.', signe: 'Une de ses pattes se brise comme du verre.', mort: 'Elle se recroqueville et se fige.', signes: ['Son abdomen se gonfle et blanchit.'] },
+    ettercap: { nom: 'Tisseur des galeries', pluriel: 'Tisseurs des galeries', allure: "Une créature voûtée aux bras trop longs, couverte de fils blancs, qui marche au plafond aussi bien qu'au sol.", signe: 'Il perd ses fils par poignées.', mort: 'Il tombe du plafond, emmêlé dans sa propre toile.', signes: ['Il enroule un fil luisant autour de son poignet.'] },
+    goule: { nom: 'Noyé de saumure', pluriel: 'Noyés de saumure', allure: 'Un cadavre gonflé, la peau blanchie par le sel, qui avance à quatre pattes en reniflant.', signe: 'Sa peau se fend et laisse couler une eau noire.', mort: "Il s'affaisse dans une flaque." },
+    bleme: { nom: 'Contremaître noyé', pluriel: 'Contremaîtres noyés', allure: "Un noyé plus grand que les autres, encore coiffé d'un casque de cuir, qui dégage une odeur de vase insoutenable.", signe: 'Il crache un flot de saumure.', mort: 'Il se vide et ne laisse qu’un casque.' },
+    harpie: { nom: 'Sirène du puits', pluriel: 'Sirènes du puits', allure: 'Une femme-oiseau au plumage détrempé, accrochée à la voûte, dont la voix résonne dans toutes les galeries.', signe: 'Sa voix se casse.', mort: 'Elle tombe en tournoyant.' },
+  }),
+  speciaux: { entraveur: ['araignee', 'ettercap'], paralyseur: ['goule', 'bleme'], enjoleur: ['harpie'] },
   pieges: {
     fosse: { n: 'Plancher pourri', vu: 'Les planches du sol sont gorgées de saumure et ploient sous le poids. Dessous, on devine le vide.', parade: 'Outils de voleur ou Force pour jeter une passerelle', declenche: 'Le plancher cède sous le PJ en tête de marche.', qui: 'le PJ en tête de marche', carac: 'Dextérité', type: 'contondant', echec: 'il chute de 3 mètres et se retrouve À terre au fond', moitie: false, mult: 1.5 },
     gaz: { n: 'Poche de grisou', vu: "Une odeur d'œuf, et la flamme des lanternes qui bleuit : du gaz s'échappe d'une fissure au ras du sol.", parade: 'Outils de voleur ou Survie pour colmater la fissure', declenche: 'Une flamme touche la poche de gaz. Une déflagration sourde emplit la salle.', qui: 'tous les PJ dans la salle', carac: 'Constitution', type: 'poison', echec: 'la cible est Empoisonnée pendant 1 minute (nouvelle sauvegarde à la fin de chacun de ses tours)', moitie: true, mult: 1.3 },

@@ -2,6 +2,7 @@
 import type { Theme } from '../moteur/types';
 import { habiller } from './chassis';
 import { EFFET_OBJET_BOSS } from './commun';
+import { habillerBlocs } from './srd';
 
 export const fort: Theme = {
   id: 'fort',
@@ -38,6 +39,14 @@ export const fort: Theme = {
     boss: { nom: 'La Bête de siège', pluriel: 'La Bête de siège', allure: "Un monstre de bât caparaçonné de fer, haut comme une porte de ville, une nacelle d'osier sanglée sur le dos.", signe: 'Son caparaçon se détache par plaques entières.', mort: 'Elle plie les genoux, souffle une dernière fois et écrase sa nacelle en tombant.', a: ['Coup de boutoir', 'Piétinement', 'Chaîne à crochet'], types: ['contondant', 'tonnerre', 'perforant'], signes: ['Elle arrache ses anneaux du sol et traîne ses chaînes derrière elle.', 'Elle recule d’un pas, racle la terre et baisse la tête.'], ponte: 'Des soudards sautent de sa nacelle.', res: ['perforant'], vul: ['froid'] },
     gardien: { nom: 'Le Fourrier', pluriel: 'Le Fourrier', allure: 'Un petit homme gras assis sur un coffre ferré, une balance romaine à la ceinture et un fléau posé en travers des genoux.', signe: 'Il saigne du nez et son sourire a disparu.', mort: 'Il glisse de son coffre, qui reste fermé.', a: ["Fléau d'armes", "Regard d'usurier"], types: ['contondant', 'psychique'], res: ['psychique'] },
   }),
+  blocs: habillerBlocs({
+    fanatique: { nom: 'Aumônier gris', pluriel: 'Aumôniers gris', allure: 'Un homme sec en robe de bure sous sa cotte de mailles, un symbole de fer au cou, qui prie à voix haute en marchant.', signe: 'Il saigne et prie plus fort.', mort: 'Il tombe au milieu d’un verset.' },
+    mage: { nom: 'Artificier de la Compagnie', pluriel: 'Artificiers de la Compagnie', allure: 'Un petit homme couvert de suie, baguette à la main et besace pleine de fioles, que les soudards évitent de bousculer.', signe: 'Sa robe fume et il ne sourit plus.', mort: 'Sa baguette roule au sol, encore tiède.' },
+    acolyte: { nom: 'Barbier de troupe', pluriel: 'Barbiers de troupe', allure: "Un jeune infirmier au tablier taché, une masse à la ceinture, qui court d'un blessé à l'autre.", signe: 'Il chancelle.', mort: 'Il s’effondre sur sa trousse.' },
+    pretre: { nom: 'Chapelain de guerre', pluriel: 'Chapelains de guerre', allure: 'Un colosse tonsuré en chasuble grise, masse au poing, dont la voix couvre le vacarme.', signe: 'Il met un genou à terre, puis se relève.', mort: 'Il lâche sa masse et tombe à la renverse.' },
+    capitaine: { nom: 'Sergent de la Compagnie', pluriel: 'Sergents de la Compagnie', allure: "Un vétéran en demi-armure, espadon sur l'épaule, qui aboie des ordres sans jamais regarder ses hommes.", signe: 'Son casque vole ; il hurle de plus belle.', mort: 'Il s’écroule. Ses hommes hésitent.' },
+  }),
+  speciaux: { ensorceleur: ['fanatique', 'mage'], officiant: ['acolyte', 'pretre'], meneur: ['capitaine'] },
   pieges: {
     herse: { n: 'Herse à contrepoids', vu: 'Au-dessus du passage, des pointes de fer dépassent d’une rainure. Une dalle du seuil est légèrement plus haute que les autres.', parade: 'Outils de voleur pour bloquer le contrepoids, ou Force pour caler la herse', declenche: 'La dalle s’enfonce. La herse tombe d’un bloc.', qui: 'le PJ en tête de marche', carac: 'Dextérité', type: 'perforant', echec: 'il est Entravé sous la herse (Force DD 14 pour la soulever)', moitie: false, mult: 1.5 },
     huile: { n: 'Assommoir', vu: 'Le plafond est percé de trous ronds, noircis sur les bords. Une odeur de graisse chaude en descend.', parade: 'Discrétion de groupe pour passer sans alerter le guetteur', declenche: 'Un cri au-dessus de vous, puis une nappe d’huile bouillante se déverse par les trous.', qui: 'tous les PJ dans la salle', carac: 'Dextérité', type: 'feu', echec: '', moitie: true, mult: 1.3 },

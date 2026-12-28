@@ -18,19 +18,24 @@
     {:else if l.k === 'atk'}
       {@const haut = Math.max(l.d1, l.d2)}
       {@const bas = Math.min(l.d1, l.d2)}
+      {@const critique = l.critique + (l.plus?.critique ?? 0)}
       <li>
         <b>{l.nom}.</b>
         <span class="big">{l.d1 + l.bonus}</span> pour toucher, <span class="big">{l.degats}</span>
-        {degatsDe(l.type)}.{#if l.d1 === 20}&nbsp;20 naturel : coup critique, {l.critique} dégâts.{:else if l.d1 === 1}&nbsp;1 naturel : raté.{/if}
+        {degatsDe(l.type)}{#if l.plus}&nbsp;et <span class="big">{l.plus.degats}</span> {degatsDe(l.plus.type)}{/if}.{#if l.d1 === 20}&nbsp;20 naturel : coup critique, {critique} dégâts.{:else if l.d1 === 1}&nbsp;1 naturel : raté.{/if}
         <small>
-          Avec avantage : {haut + l.bonus}{#if haut === 20 && l.d1 !== 20}&nbsp;(20 naturel, {l.critique} dégâts){/if} · avec désavantage : {bas + l.bonus}{#if bas === 1 && l.d1 !== 1}&nbsp;(1 naturel){/if}
+          Avec avantage : {haut + l.bonus}{#if haut === 20 && l.d1 !== 20}&nbsp;(20 naturel, {critique} dégâts){/if} · avec désavantage : {bas + l.bonus}{#if bas === 1 && l.d1 !== 1}&nbsp;(1 naturel){/if} · en cas de critique : {critique} dégâts
         </small>
         {#if l.note}<small>{l.note}</small>{/if}
       </li>
     {:else if l.k === 'save'}
       <li>
-        <b>{l.nom}.</b> Zone : {l.zone}. Sauvegarde de {l.carac} <span class="big">DD {l.dd}</span>. Échec : <span class="big">{l.degats}</span>
-        {degatsDe(l.type)}{l.echec ? `, et ${l.echec}` : ''}. Réussite : {l.moitie ? 'moitié des dégâts' : 'aucun effet'}.
+        <b>{l.nom}.</b> Cible : {l.zone}. Sauvegarde de {l.carac} <span class="big">DD {l.dd}</span>.
+        {#if l.degats}
+          Échec : <span class="big">{l.degats}</span> {degatsDe(l.type)}{l.echec ? `, et ${l.echec}` : ''}. Réussite : {l.moitie ? 'moitié des dégâts' : 'aucun effet'}.
+        {:else}
+          Échec : {l.echec}. Réussite : aucun effet.
+        {/if}
       </li>
     {/if}
   {/each}

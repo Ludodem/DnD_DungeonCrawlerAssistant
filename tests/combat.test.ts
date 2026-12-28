@@ -20,7 +20,11 @@ describe('combat', () => {
         if (t === 6) m.pv = Math.floor(m.pvMax / 3);
         jouerTour(p, s, m);
         expect(m.dernier!.length).toBeGreaterThan(0);
-        for (const l of m.dernier!) if (l.k === 'atk' || l.k === 'save') expect(l.degats).toBeGreaterThan(0);
+        for (const l of m.dernier!) {
+          if (l.k === 'atk') expect(l.degats).toBeGreaterThan(0);
+          // Une sauvegarde inflige des dégâts ou impose un effet.
+          if (l.k === 'save') expect(l.degats > 0 || l.echec.length > 0).toBe(true);
+        }
       }
       expect(m.tour).toBe(12);
     }

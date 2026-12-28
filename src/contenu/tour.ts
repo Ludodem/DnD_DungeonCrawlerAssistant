@@ -2,6 +2,7 @@
 import type { Theme } from '../moteur/types';
 import { habiller } from './chassis';
 import { EFFET_OBJET_BOSS } from './commun';
+import { habillerBlocs } from './srd';
 
 export const tour: Theme = {
   id: 'tour',
@@ -38,6 +39,14 @@ export const tour: Theme = {
     boss: { nom: 'Le Creuset', pluriel: 'Le Creuset', allure: 'Un creuset de fonte grand comme une chaumière, porté par des bras articulés. Ce qui bout dedans vous regarde.', signe: 'Sa cuve se fend ; du métal clair coule par la fissure.', mort: 'Il se fige d’un coup, du bord vers le cœur, et se fendille.', a: ['Bras de fonte', 'Débordement', 'Pince à creuset'], types: ['contondant', 'feu', 'contondant'], signes: ['Il arrache ses conduites et se dresse sur ses bras.', "Le métal en fusion monte jusqu'au bord. L'air se met à trembler."], ponte: "Des pages calcinées s'envolent de la cuve et se replient en livres.", res: ['feu'], vul: ['froid'], imm: ['poison'] },
     gardien: { nom: 'Le Heurtoir', pluriel: 'Le Heurtoir', allure: 'Une tête de bronze grosse comme un tonneau, un anneau entre les dents, qui se déplace sur quatre pattes griffues.', signe: 'Son anneau se tord.', mort: 'Il retombe sur le flanc. L’anneau roule jusqu’à vos pieds.', a: ["Coup d'anneau", 'Estimation'], types: ['contondant', 'force'], res: ['psychique'], imm: ['poison'] },
   }),
+  blocs: habillerBlocs({
+    fanatique: { nom: 'Apprenti dévoyé', pluriel: 'Apprentis dévoyés', allure: "Un jeune homme aux yeux cernés, la robe tachée d'encre, qui récite des formules sans reprendre son souffle.", signe: 'Il bafouille et saigne du nez.', mort: 'Il s’arrête au milieu d’un mot et tombe.' },
+    mage: { nom: 'Reflet du maître', pluriel: 'Reflets du maître', allure: 'Un vieil homme en robe de chambre, exactement comme sur les portraits de la tour, mais qui ne projette aucune ombre.', signe: 'Son image se brouille par instants.', mort: 'Il se brise comme un miroir.' },
+    araignee: { nom: 'Tisseuse de cuivre', pluriel: 'Tisseuses de cuivre', allure: 'Une araignée mécanique grosse comme une table, qui dévide un fil de métal poisseux.', signe: 'Un ressort saute de son abdomen.', mort: 'Elle se replie dans un cliquetis et ne bouge plus.', signes: ['Ses bobines se mettent à tourner très vite.'] },
+    ettercap: { nom: 'Relieur', pluriel: 'Relieurs', allure: "Un automate décharné aux doigts en aiguilles, qui coud tout ce qu'il attrape avec un fil ciré.", signe: 'Il perd une main, qui continue de coudre au sol.', mort: 'Il se défait, pièce après pièce.', signes: ['Il enfile une aiguille longue comme un bras.'] },
+    harpie: { nom: 'Oiseau chanteur', pluriel: 'Oiseaux chanteurs', allure: "Une figurine d'oiseau doré grande comme un enfant, qui volette et chante avec une voix humaine.", signe: 'Sa mélodie déraille.', mort: 'Il tombe, le bec ouvert sur une note tenue.' },
+  }),
+  speciaux: { ensorceleur: ['fanatique', 'mage'], entraveur: ['araignee', 'ettercap'], enjoleur: ['harpie'] },
   pieges: {
     glyphe: { n: 'Glyphe de garde', vu: 'Un cercle de runes à demi effacé couvre le seuil. Les poils de vos bras se dressent quand vous approchez.', parade: 'Arcanes pour le désamorcer, ou Outils de voleur pour gratter une rune', declenche: 'Les runes s’allument toutes ensemble.', qui: 'le PJ en tête de marche et toute créature à 1 case de lui', carac: 'Dextérité', type: 'foudre', echec: '', moitie: true, mult: 1.4 },
     marches: { n: 'Marches escamotables', vu: 'Les marches de cet escalier sont trop lisses, et une fente court le long du mur.', parade: 'Outils de voleur pour coincer le mécanisme, ou Acrobaties pour passer par la rampe', declenche: 'Les marches se rabattent. L’escalier devient un toboggan.', qui: 'le PJ en tête de marche', carac: 'Dextérité', type: 'contondant', echec: 'il dévale jusqu’en bas et se retrouve À terre', moitie: false, mult: 1.5 },

@@ -1,8 +1,8 @@
 import { DEFS } from '../contenu';
-import { base, DIFF, lancerDegats } from './echelle';
+import { base, DIFF, lancer, lancerDegats } from './echelle';
 import { caseDePorte, zoneEn } from './generation';
 import { de } from './hasard';
-import type { CtxTour, Ligne, Lot, Monstre, Partie, Salle } from './types';
+import type { Carac, CtxTour, Ligne, Lot, Monstre, Partie, Salle } from './types';
 import { valeurType } from './xp';
 
 /* Le combat : l'outil tient les PV et joue les scripts ; la table peut toujours passer outre. */
@@ -47,7 +47,8 @@ export function ajouterMonstres(p: Partie, s: Salle, type: string, n: number, en
   const echelle = def.solo ? def.solo * p.reglages.n * DIFF[p.reglages.difficulte].pv : s.echellePv ?? 1;
   const v = valeurType(p, type, B.pv * def.pvM * echelle);
   for (let i = 0; i < n; i++) {
-    const pv = Math.max(1, Math.round(B.pv * def.pvM * echelle * (0.9 + Math.random() * 0.2)));
+    // Un monstre du SRD a les PV de son bloc ; les autres suivent le niveau du groupe, à 10 % près.
+    const pv = def.fixe ? def.fixe.pv : Math.max(1, Math.round(B.pv * def.pvM * echelle * (0.9 + Math.random() * 0.2)));
     f.monstres.push({
       id: `m${f.seq++}`,
       type,
@@ -68,26 +69,63 @@ export function ajouterMonstres(p: Partie, s: Salle, type: string, n: number, en
 
 export function caDe(p: Partie, m: Monstre): number {
   const def = DEFS[m.type];
+  if (def.fixe) return def.fixe.ca + (m.mem?.bouclierActif ? 5 : 0);
   return base(p.reglages.niveau).ca + def.caM - (def.caSang && m.pv <= m.pvMax / 2 ? def.caSang : 0);
+}
+
+/** Le modificateur de sauvegarde d'un monstre. */
+export function modSauvegarde(p: Partie, m: Monstre, carac: Carac): number {
+  const def = DEFS[m.type];
+  return def.fixe ? def.fixe.js[carac] : base(p.reglages.niveau)[def.js[carac] ?? 'lo'];
+}
+
+/* ---------- concentration et bénédiction ---------- */
+
+/** Vrai si ce monstre profite d'une Bénédiction encore maintenue. */
+export function estBeni(s: Salle, m: Monstre): boolean {
+  const b = s.combat?.benis;
+  if (!b || !b.ids.includes(m.id)) return false;
+  const lanceur = s.combat!.monstres.find((x) => x.id === b.par);
+  return !!lanceur && vivant(lanceur) && lanceur.conc === 'Bénédiction';
+}
+/** Met fin à la concentration d'un monstre et à ce qui en dépendait. Renvoie le nom du sort perdu. */
+export function finirConcentration(s: Salle, m: Monstre): string | undefined {
+  const sort = m.conc;
+  if (!sort) return undefined;
+  delete m.conc;
+  if (s.combat?.benis?.par === m.id) delete s.combat.benis;
+  return sort;
 }
 
 export function jouerTour(p: Partie, s: Salle, m: Monstre): void {
   const def = DEFS[m.type];
+  const f = s.combat!;
   const B = base(p.reglages.niveau);
   const out: Ligne[] = [];
+  const mem = (m.mem ??= {});
+  // Son Bouclier, s'il en avait levé un, tombe au début de son tour.
+  if (mem.bouclierActif) mem.bouclierActif = 0;
+  const allies = f.monstres.filter((x) => x !== m && vivant(x));
+  /** Le d4 de Bénédiction, tiré à chaque jet d'attaque. */
+  const benediction = () => (estBeni(s, m) ? de(4) : 0);
+  const avecBenediction = (note: string, b: number) => (b ? `${note} Bénédiction : +${b} déjà compté.`.trim() : note);
   const T: CtxTour = {
     n: m.tour,
     sang: m.pv <= m.pvMax / 2,
     L: p.reglages.niveau,
     np: p.reglages.n,
     B,
+    mem,
+    conc: m.conc,
+    allieBlesse: allies.some((x) => x.pv <= x.pvMax / 2),
     move: (t) => void out.push({ k: 'move', t }),
     info: (t) => void out.push({ k: 'info', t }),
-    sign: (t) => void out.push({ k: 'sign', t }),
+    sign: (t) => void (t && out.push({ k: 'sign', t })),
     cond: (t) => void out.push({ k: 'if', t }),
     atk(nom, mult, type, note = '') {
       const d = lancerDegats(B.degats * def.degatsM * mult);
-      out.push({ k: 'atk', nom, d1: de(20), d2: de(20), bonus: B.atk, degats: d.total, critique: d.total + d.extra, type, note });
+      const b = benediction();
+      out.push({ k: 'atk', nom, d1: de(20), d2: de(20), bonus: B.atk + b, degats: d.total, critique: d.total + d.extra, type, note: avecBenediction(note, b) });
     },
     save(nom, zone, carac, ddMod, mult, type, echec, moitie) {
       const d = lancerDegats(B.degats * def.degatsM * mult);
@@ -97,6 +135,38 @@ export function jouerTour(p: Partie, s: Salle, m: Monstre): void {
       const type = `${m.type.split('.')[0]}.${chassis}`;
       ajouterMonstres(p, s, type, n, true);
       out.push({ k: 'info', t: `Renforts : ${n} × ${DEFS[type].nom}. Placez leurs pions à côté de lui : ils agiront au prochain round.` });
+    },
+    frappe(nom, bonus, degats, note = '') {
+      const [premier, second] = degats;
+      const d = lancer(premier[0]);
+      const b = benediction();
+      const ligne: Ligne = { k: 'atk', nom, d1: de(20), d2: de(20), bonus: bonus + b, degats: d.total, critique: d.total + d.extra, type: premier[1], note: avecBenediction(note, b) };
+      if (second) {
+        const e = lancer(second[0]);
+        ligne.plus = { degats: e.total, critique: e.total + e.extra, type: second[1] };
+      }
+      out.push(ligne);
+    },
+    jet(nom, zone, carac, dd, des, type, echec, moitie) {
+      out.push({ k: 'save', nom, zone, carac, dd, degats: des ? lancer(des).total : 0, type, echec, moitie });
+    },
+    concentrer(nom) {
+      const avant = finirConcentration(s, m);
+      m.conc = nom;
+      T.conc = nom;
+      out.push({ k: 'info', t: avant ? `Il lâche ${avant} pour se concentrer sur ${nom}.` : `Il se concentre sur ${nom} : le blesser peut rompre le sort.` });
+    },
+    benir() {
+      const cibles = [m, ...allies.slice(0, 2)];
+      f.benis = { par: m.id, ids: cibles.map((x) => x.id) };
+      out.push({ k: 'info', t: `Action bonus, Bénédiction sur ${cibles.map((x) => x.label).join(', ')} : +1d4 à leurs jets d'attaque et de sauvegarde. L'outil l'ajoute tout seul.` });
+    },
+    soigner(nom, des) {
+      const cible = [m, ...allies].filter((x) => x.pv < x.pvMax).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0];
+      if (!cible) return;
+      const n = lancer(des).total;
+      cible.pv = Math.min(cible.pvMax, cible.pv + n);
+      out.push({ k: 'info', t: `${nom} sur ${cible.label} : il récupère ${n} PV.` });
     },
   };
   def.tour(T, m);
@@ -134,6 +204,14 @@ export function infligerDegats(p: Partie, s: Salle, m: Monstre, montant: number,
   if (m.pv === 0) {
     m.mort = true;
     txt += ` ${def.mort}`;
+    const perdu = finirConcentration(s, m);
+    if (perdu) txt += ` ${perdu} prend fin.`;
+  } else if (m.conc && x > 0) {
+    // Sauvegarde de Constitution : DD 10, ou la moitié des dégâts si c'est plus.
+    const dd = Math.max(10, Math.floor(x / 2));
+    const jet = de(20) + modSauvegarde(p, m, 'con') + (estBeni(s, m) ? de(4) : 0);
+    if (jet < dd) txt += ` Sa concentration est rompue (${jet} contre DD ${dd}) : ${finirConcentration(s, m)} prend fin.`;
+    else txt += ` Il garde sa concentration (${jet} contre DD ${dd}).`;
   }
   m.msg = txt;
   verifierFin(p, s);

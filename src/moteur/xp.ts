@@ -59,6 +59,13 @@ export function degatsParRound(def: DefMonstre, L: number, np: number): number {
       atk: (_nom, mult) => plus(B.degats * def.degatsM * mult),
       save: (_nom, _zone, _carac, _dd, mult, _type, _echec, _moitie, cibles = 2) => plus(B.degats * def.degatsM * mult * cibles),
       spawn() {},
+      mem: {},
+      allieBlesse: false,
+      frappe() {},
+      jet() {},
+      concentrer() {},
+      benir() {},
+      soigner() {},
     };
     def.tour(T, fictif);
     total += Math.max(...options);
@@ -69,6 +76,8 @@ export function degatsParRound(def: DefMonstre, L: number, np: number): number {
 /** CR estimé et XP d'un type de monstre pour ce groupe, à partir de ses PV nominaux. */
 export function valeurType(p: Partie, type: string, pv: number): { cr: string; xp: number } {
   const def = DEFS[type];
+  // Un monstre repris du SRD a son CR officiel.
+  if (def.fixe) return { cr: def.fixe.cr, xp: def.fixe.xp };
   const B = base(p.reglages.niveau);
   // Beaucoup de résistances ou d'insensibilités : il tient plus longtemps que ses PV ne le disent.
   const solide = def.res.length >= 3 || def.imm.length >= 3 ? 1.5 : 1;

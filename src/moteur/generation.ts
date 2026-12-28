@@ -1,4 +1,4 @@
-import { DEFS, GABARITS, GABARITS_DURS, GABARITS_FACILES, OBJETS, THEMES } from '../contenu';
+import { DEFS, GABARITS, GABARITS_DURS, GABARITS_FACILES, OBJETS, THEMES, themeDe } from '../contenu';
 import { DIFF } from './echelle';
 import { type Alea, choisir, entier, hacher, melanger, mulberry } from './hasard';
 import type { Decor, Dir, Genre, Objet, Partie, Reglages, Salle, Theme, TypeDecor, TypeSalle, Zone } from './types';
@@ -164,6 +164,12 @@ export function generer(c: Reglages): Salle[] {
     if (s.genre === 'piege') s.piege = { id: pieges[0], etape: 'question' };
     s.cache = r() < 0.6 ? { dd: choisir(r, [10, 13, 16]), or: or(0.6), objet: r() < 0.45 ? objet() : null } : null;
   });
+
+  // Les combats surprenants : un ou deux par donjon, jamais le premier, chacun avec un rôle différent.
+  const candidats = melanger(r, autres.filter((s, i) => i > 0 && s.genre === 'combat'));
+  const roles = melanger(r, Object.keys(theme.speciaux));
+  const nbSpeciaux = c.longueur === 'long' ? 2 : c.longueur === 'moyen' ? 1 : r() < 0.6 ? 1 : 0;
+  candidats.slice(0, nbSpeciaux).forEach((s, i) => (s.special = roles[i % roles.length]));
 
   // Les dimensions (plus grandes pour une salle construite), les portes, les verrous.
   let verrous = 0;
@@ -409,23 +415,43 @@ export function praticable(s: Salle, decors: Decor[], zones: Zone[]): boolean {
   return vues.size === s.l * s.h - bloque.size;
 }
 
+const valeurCr = (cr: string): number => (cr.includes('/') ? 1 / Number(cr.split('/')[1]) : Number(cr));
+
+/**
+ * Le monstre spécial d'un combat surprenant, choisi dans l'échelle de son rôle selon le niveau du groupe :
+ * le plus fort dont le CR reste à la portée du groupe. Rien si même le plus faible est trop fort.
+ */
+export function choisirSpecial(p: Partie, role: string): { type: string; n: number; escorte: number } | null {
+  const c = p.reglages;
+  const theme = themeDe(p);
+  const plafond = Math.max(c.niveau / 2 + 0.5, c.niveau - 2.5);
+  const bloc = [...(theme.speciaux[role] ?? [])].reverse().find((id) => valeurCr(theme.blocs[id].fixe!.cr) <= plafond);
+  if (!bloc) return null;
+  const cr = valeurCr(theme.blocs[bloc].fixe!.cr);
+  // Un de plus pour un grand groupe, et le double s'il est nettement plus faible que le groupe.
+  const n = Math.min(3, (c.n >= 6 ? 2 : 1) * (cr <= c.niveau / 4 ? 2 : 1));
+  return { type: `${c.theme}.${bloc}`, n, escorte: cr >= 1 ? 0.5 : 0.8 };
+}
+
 /** Combien de monstres de chaque type pour cette salle et ce groupe. Fixe aussi l'échelle de PV de la salle. */
 export function composer(p: Partie, s: Salle): { type: string; n: number }[] {
   const c = p.reglages;
-  const budget = c.n * DIFF[c.difficulte].budget * Math.min(1.25, 0.85 + 0.1 * s.profondeur) * (c.niveau <= 2 ? 0.75 : 1) * (1 + Math.max(0, c.niveau - 5) * 0.07);
+  const special = s.special ? choisirSpecial(p, s.special) : null;
+  // Dans un combat surprenant, le monstre spécial prend la place d'une partie de l'escorte.
+  const budget = c.n * DIFF[c.difficulte].budget * Math.min(1.25, 0.85 + 0.1 * s.profondeur) * (c.niveau <= 2 ? 0.75 : 1) * (1 + Math.max(0, c.niveau - 5) * 0.07) * (special?.escorte ?? 1);
   const parts = GABARITS[s.gabarit ?? 'equipe'].map(([chassis, part]) => {
     const type = `${c.theme}.${chassis}`;
     return { type, n: Math.max(1, Math.round((budget * part) / DEFS[type].poids)) };
   });
-  const total = () => parts.reduce((a, x) => a + x.n, 0);
+  const total = () => parts.reduce((a, x) => a + x.n, 0) + (special?.n ?? 0);
   // Pas plus de 9 pions : au-delà, on garde moins de monstres mais plus solides.
-  while (total() > 9) {
+  while (total() > 9 && parts.some((x) => x.n > 1)) {
     parts.sort((a, b) => b.n - a.n);
     parts[0].n--;
   }
   const poids = parts.reduce((a, x) => a + x.n * DEFS[x.type].poids, 0);
   s.echellePv = budget / poids > 1.1 ? Math.min(2, budget / poids) : 1;
-  return parts;
+  return special ? [{ type: special.type, n: special.n }, ...parts] : parts;
 }
 
 export type { Theme };

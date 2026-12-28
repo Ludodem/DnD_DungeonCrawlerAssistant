@@ -1,5 +1,5 @@
 import { DEFS, THEMES, themeDe } from '../contenu';
-import { ajouterMonstres, caDe, finirCombat, gagner, infligerDegats, jouerTour, lancerCombat, texteLot, verifierFin, vivant } from './combat';
+import { ajouterMonstres, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
 import { base, lancerDegats } from './echelle';
 import { composer, DIRS, generer } from './generation';
 import { de } from './hasard';
@@ -88,20 +88,38 @@ export function soin(p: Partie, id: string, montant: number): void {
 }
 export function touche(p: Partie, id: string, total: number): void {
   const m = monstre(p, id);
-  if (m) m.msg = total >= caDe(p, m) ? `Un ${total} le touche.` : `Un ${total} ne le touche pas.`;
+  if (!m) return;
+  const def = DEFS[m.type];
+  const ca = caDe(p, m);
+  const mem = (m.mem ??= {});
+  if (total < ca) m.msg = `Un ${total} ne le touche pas.`;
+  else if (def.bouclier && !mem.bouclierActif && (mem.bouclier ?? 0) < def.bouclier && total < ca + 5) {
+    // Réaction : le Bouclier dévie cette attaque et tient jusqu'à son prochain tour.
+    mem.bouclier = (mem.bouclier ?? 0) + 1;
+    mem.bouclierActif = 1;
+    m.msg = `Il lève la main : Bouclier ! Ce ${total} ne le touche plus, et il reste protégé jusqu'à son prochain tour.`;
+  } else m.msg = `Un ${total} le touche.`;
 }
 export function jetSauvegarde(p: Partie, id: string, carac: Carac): void {
   const m = monstre(p, id);
   if (!m) return;
-  const mod = base(p.reglages.niveau)[DEFS[m.type].js[carac] ?? 'lo'];
   const r = de(20);
-  m.msg = `Sauvegarde de ${NOMS_CARAC[carac]} : ${r + mod}${r === 20 ? ' (20 naturel)' : r === 1 ? ' (1 naturel)' : ''}.`;
+  const beni = estBeni(salleIci(p), m) ? de(4) : 0;
+  m.msg = `Sauvegarde de ${NOMS_CARAC[carac]} : ${r + modSauvegarde(p, m, carac) + beni}${r === 20 ? ' (20 naturel)' : r === 1 ? ' (1 naturel)' : ''}${beni ? `, Bénédiction comprise` : ''}.`;
+}
+/** La table constate que le sort a pris fin (cible libérée, effet dissipé…). */
+export function finConcentration(p: Partie, id: string): void {
+  const m = monstre(p, id);
+  if (!m) return;
+  const sort = finirConcentration(salleIci(p), m);
+  if (sort) m.msg = `${sort} prend fin.`;
 }
 export function horsCombat(p: Partie, id: string): void {
   const m = monstre(p, id);
   if (!m) return;
   m.pv = 0;
   m.mort = true;
+  finirConcentration(salleIci(p), m);
   m.msg = 'Mis hors de combat par la table.';
   verifierFin(p, salleIci(p));
 }
@@ -109,6 +127,7 @@ export function retirer(p: Partie, id: string): void {
   const m = monstre(p, id);
   if (!m) return;
   m.parti = true;
+  finirConcentration(salleIci(p), m);
   m.msg = 'Retiré du combat.';
   verifierFin(p, salleIci(p));
 }

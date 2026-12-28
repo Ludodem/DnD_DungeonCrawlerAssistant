@@ -44,7 +44,7 @@
   {:else}
     <p class="meta">Tous les ennemis rencontrés comptent comme vaincus. Décochez ceux que vous avez fuis ou évités.</p>
   {/if}
-  <p class="meta">Les monstres de ce donjon n'ont pas de CR officiel : il est estimé d'après leurs chiffres, par la méthode du Dungeon Master's Guide.</p>
+  <p class="meta">Les monstres repris du SRD ont leur CR officiel. Pour les autres, propres à ce donjon, il est estimé d'après leurs chiffres, par la méthode du Dungeon Master's Guide.</p>
 </section>
 
 {#each b.combats as c (c.salle)}

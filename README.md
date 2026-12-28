@@ -23,3 +23,9 @@ Chaque `push` sur `main` teste, construit et publie le site sur GitHub Pages (`.
 - `prototype/` : la première version en une seule page, gardée pour mémoire.
 
 La partie en cours est enregistrée dans le navigateur de l'appareil qui tient l'outil.
+
+## Licence du contenu repris
+
+Certains monstres reprennent les valeurs du SRD 5.2.1, sous un autre nom et une autre apparence.
+
+This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.

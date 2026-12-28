@@ -46,8 +46,9 @@
     <h4>{def.nom}</h4>
     <span class="pill">{etat[1]}</span>
   </header>
-  {#if connu.length}
+  {#if connu.length || (m.conc && vivant(m))}
     <div class="chips">
+      {#if m.conc && vivant(m)}<span class="chip c">Se concentre : {m.conc}</span>{/if}
       {#each connu as [t, s]}
         <span class="chip" class:v={s === 'vul'} class:r={s !== 'vul'}>{s === 'vul' ? 'Point faible' : s === 'imm' ? 'Insensible' : 'Résiste'} : {t}</span>
       {/each}
@@ -55,12 +56,15 @@
   {/if}
   {#if p.arbitre}
     <div class="arb">
-      Arbitre : {m.pv} / {m.pvMax} PV · CA {caDe(p, m)} · CR {valeur(p, m).cr} · attaque +{base(p.reglages.niveau).atk} · résiste {def.res.join(', ') || 'rien'} · faible {def.vul.join(', ') || 'rien'} · insensible {def.imm.join(', ') || 'rien'}
+      Arbitre : {m.pv} / {m.pvMax} PV · CA {caDe(p, m)} · CR {valeur(p, m).cr}{def.fixe ? '' : ` · attaque +${base(p.reglages.niveau).atk}`} · résiste {def.res.join(', ') || 'rien'} · faible {def.vul.join(', ') || 'rien'} · insensible {def.imm.join(', ') || 'rien'}
     </div>
   {/if}
   {#if m.msg}<div class="msg">{m.msg}</div>{/if}
 
   {#if vivant(m)}
+    {#each def.traits ?? [] as trait}
+      <p class="trait"><b>En permanence.</b> {trait}</p>
+    {/each}
     <div class="row">
       <button class="btn grow" class:l={!aJoue} onclick={() => agir((q) => A.tourMonstre(q, m.id))}>{aJoue ? 'Rejouer un tour' : 'Jouer son tour'}</button>
       <span class="meta">{tpr > 1 ? `${m.joue} / ${tpr} tours ce round` : aJoue ? 'A joué ce round' : 'Pas encore joué'}</span>
@@ -89,6 +93,7 @@
         </div>
         <input value={m.note} placeholder="Note : à terre, concentré sur lui, marqué…" aria-label="Note sur {m.label}" onchange={(e) => agir((q) => A.noter(q, m.id, e.currentTarget.value))} />
         <div class="row">
+          {#if m.conc}<button class="btn s" onclick={() => agir((q) => A.finConcentration(q, m.id))}>Son sort a pris fin</button>{/if}
           <button class="btn s" onclick={soigner}>Soigner du montant saisi</button>
           <button class="btn s d" onclick={() => agir((q) => A.horsCombat(q, m.id))}>Mettre hors de combat</button>
           <button class="btn s" onclick={() => agir((q) => A.retirer(q, m.id))}>Retirer du combat</button>
