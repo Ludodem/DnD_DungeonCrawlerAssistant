@@ -232,3 +232,21 @@ export function ajusterOr(p: Partie, delta: number): void {
 export function basculerArbitre(p: Partie): void {
   p.arbitre = !p.arbitre;
 }
+
+/* ---------- sortie du donjon ---------- */
+
+/** Le groupe quitte le donjon, fini ou non : on passe au bilan. Rien n'est perdu, on peut revenir. */
+export function sortir(p: Partie): void {
+  p.sorti = true;
+}
+export function revenir(p: Partie): void {
+  p.sorti = false;
+}
+/** La table corrige le bilan : cet ennemi compte, ou ne compte pas, comme vaincu. */
+export function compter(p: Partie, salle: number, id: string, oui: boolean): void {
+  const m = p.salles[salle]?.combat?.monstres.find((x) => x.id === id);
+  if (m) m.compte = oui;
+}
+export function compterSalle(p: Partie, salle: number, oui: boolean): void {
+  for (const m of p.salles[salle]?.combat?.monstres ?? []) m.compte = oui;
+}

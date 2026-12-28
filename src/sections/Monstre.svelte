@@ -6,6 +6,7 @@
   import { base } from '../moteur/echelle';
   import * as A from '../moteur/partie';
   import type { Monstre, Partie } from '../moteur/types';
+  import { valeur } from '../moteur/xp';
   import Lignes from './Lignes.svelte';
 
   let { p, m }: { p: Partie; m: Monstre } = $props();
@@ -54,7 +55,7 @@
   {/if}
   {#if p.arbitre}
     <div class="arb">
-      Arbitre : {m.pv} / {m.pvMax} PV · CA {caDe(p, m)} · attaque +{base(p.reglages.niveau).atk} · résiste {def.res.join(', ') || 'rien'} · faible {def.vul.join(', ') || 'rien'} · insensible {def.imm.join(', ') || 'rien'}
+      Arbitre : {m.pv} / {m.pvMax} PV · CA {caDe(p, m)} · CR {valeur(p, m).cr} · attaque +{base(p.reglages.niveau).atk} · résiste {def.res.join(', ') || 'rien'} · faible {def.vul.join(', ') || 'rien'} · insensible {def.imm.join(', ') || 'rien'}
     </div>
   {/if}
   {#if m.msg}<div class="msg">{m.msg}</div>{/if}

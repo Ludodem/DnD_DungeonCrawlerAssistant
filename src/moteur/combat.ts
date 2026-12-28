@@ -3,6 +3,7 @@ import { base, DIFF, lancerDegats } from './echelle';
 import { caseDePorte } from './generation';
 import { de } from './hasard';
 import type { CtxTour, Ligne, Lot, Monstre, Partie, Salle } from './types';
+import { valeurType } from './xp';
 
 /* Le combat : l'outil tient les PV et joue les scripts ; la table peut toujours passer outre. */
 
@@ -39,6 +40,7 @@ export function ajouterMonstres(p: Partie, s: Salle, type: string, n: number, en
     f.comptes[type] = 0;
   }
   const echelle = def.solo ? def.solo * p.reglages.n * DIFF[p.reglages.difficulte].pv : s.echellePv ?? 1;
+  const v = valeurType(p, type, B.pv * def.pvM * echelle);
   for (let i = 0; i < n; i++) {
     const pv = Math.max(1, Math.round(B.pv * def.pvM * echelle * (0.9 + Math.random() * 0.2)));
     f.monstres.push({
@@ -53,6 +55,8 @@ export function ajouterMonstres(p: Partie, s: Salle, type: string, n: number, en
       msg: enRenfort ? 'Vient de surgir : il agira au prochain round.' : '',
       note: '',
       pos: enRenfort ? null : caseLibre(p, s),
+      cr: v.cr,
+      xp: v.xp,
     });
   }
 }

@@ -63,6 +63,11 @@ export interface Monstre {
   parti?: boolean;
   /** Mémoire libre du script (palier déjà franchi, repli déjà fait…). */
   f?: number;
+  /** CR estimé et XP, notés à l'apparition du monstre. */
+  cr?: string;
+  xp?: number;
+  /** Correction de la table pour le bilan : compté comme vaincu ou non, quoi qu'ait vu l'outil. */
+  compte?: boolean;
 }
 
 export interface Combat {
@@ -138,6 +143,8 @@ export interface Partie {
   annonce: string;
   ordre: number;
   arbitre: boolean;
+  /** Le groupe est sorti du donjon : on affiche le bilan. */
+  sorti?: boolean;
 }
 
 export interface Base {
@@ -164,7 +171,8 @@ export interface CtxTour {
   sign(t: string): void;
   cond(t: string): void;
   atk(nom: string, mult: number, type: string, note?: string): void;
-  save(nom: string, zone: string, carac: string, ddMod: number, mult: number, type: string, echec: string, moitie: boolean): void;
+  /** `cibles` : nombre de cibles pour estimer la puissance du monstre (2 par défaut, une zone). */
+  save(nom: string, zone: string, carac: string, ddMod: number, mult: number, type: string, echec: string, moitie: boolean, cibles?: number): void;
   spawn(type: string, n: number): void;
 }
 

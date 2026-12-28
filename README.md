@@ -17,7 +17,7 @@ Chaque `push` sur `main` teste, construit et publie le site sur GitHub Pages (`.
 
 ## Organisation
 
-- `src/moteur/` : les règles, sans interface. Génération du donjon, combat, actions de la table, sauvegarde. Tout est testé dans `tests/`.
+- `src/moteur/` : les règles, sans interface. Génération du donjon, combat, actions de la table, bilan d'XP à la sortie, sauvegarde. Tout est testé dans `tests/`.
 - `src/contenu/` : le donjon lui-même (monstres et leurs scripts, salles, pièges, rencontres, trésors). **Ce dossier divulgâche tout** : qui compte jouer ne l'ouvre pas.
 - `src/sections/` : l'interface, en Svelte.
 - `prototype/` : la première version en une seule page, gardée pour mémoire.

@@ -103,7 +103,7 @@ export const DEFS: Record<string, DefMonstre> = {
         T.move("Puis s'éloigne de 4 cases sans provoquer d'attaque d'opportunité.");
         T.sign("Elle se met à pulser lentement, d'une lumière chaude et accueillante.");
       } else {
-        T.save('Appel des fonds', `sa cible (${cible}), si elle la voit à 12 cases ou moins`, 'Sagesse', 0, 0.9, 'psychique', "la cible utilise sa réaction pour avancer de 4 cases droit vers la lueur, en provoquant des attaques d'opportunité", true);
+        T.save('Appel des fonds', `sa cible (${cible}), si elle la voit à 12 cases ou moins`, 'Sagesse', 0, 0.9, 'psychique', "la cible utilise sa réaction pour avancer de 4 cases droit vers la lueur, en provoquant des attaques d'opportunité", true, 1);
         T.move("Puis s'éloigne de 4 cases sans provoquer d'attaque d'opportunité.");
       }
     },
@@ -145,7 +145,7 @@ export const DEFS: Record<string, DefMonstre> = {
         T.move(`Glisse jusqu'à 6 cases vers ${PROCHE}.`);
         T.atk('Plateau de bronze', 1.3, 'contondant', "Si l'attaque touche : la cible est repoussée de 2 cases.");
       } else {
-        T.save('Pesée', 'le PJ qui porte le plus de richesses sur lui, à 12 cases ou moins', 'Sagesse', 0, 1.2, 'force', "la cible ne peut pas s'éloigner du Peseur jusqu'à la fin de son prochain tour", true);
+        T.save('Pesée', 'le PJ qui porte le plus de richesses sur lui, à 12 cases ou moins', 'Sagesse', 0, 1.2, 'force', "la cible ne peut pas s'éloigner du Peseur jusqu'à la fin de son prochain tour", true, 1);
       }
     },
   },
