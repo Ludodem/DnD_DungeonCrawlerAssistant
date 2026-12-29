@@ -68,9 +68,10 @@ describe('dégâts infligés', () => {
     const m = de(p, 'Mira');
     expect(m.attaques).toBe(2);
     expect(m.detail.map((t) => t.round)).toEqual([1, 2]);
-    // Deux tours joués : la moyenne par tour porte sur les tours du groupe.
     expect(statistiques(p).tours).toBe(2);
-    expect(m.parTour).toBe(5.5);
+    // Le maximum en un tour : la stat que le groupe reporte dans son tableau.
+    expect(m.meilleurTour!.total).toBe(7);
+    expect(m.meilleurTour!.round).toBe(1);
   });
 
   it('compte ce que le monstre encaisse vraiment, et dit si le coup a été efficace', () => {
@@ -184,7 +185,9 @@ describe('résumé', () => {
     const t = resume(p, 'Test');
     expect(t).toContain('Korgun (Ludo)');
     expect(t).toContain('Combat 1, tour 1 : 22 + 33 feu (Boule de feu) = 55');
-    expect(t).toContain('Dégâts infligés : 55 en 1 attaque (55 par attaque, 55 par tour)');
+    expect(t).toContain('Dégâts infligés : 55 en 1 attaque (55 par attaque)');
+    expect(t).toContain('Max de dégâts en un tour : 55 (combat 1, tour 1)');
+    expect(t).not.toContain('par tour)');
   });
 
   it('une partie enregistrée avant les statistiques se lit sans erreur', () => {

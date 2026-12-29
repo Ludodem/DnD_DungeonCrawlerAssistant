@@ -36,7 +36,8 @@
           <span class="meta">{Math.round(x.part * 100)} % des dégâts du groupe</span>
         </div>
         <div class="tiles serre">
-          <div class="tile"><div class="lab">Dégâts infligés</div><div class="num">{x.degats}</div><div class="meta">{x.attaques} attaque{x.attaques > 1 ? 's' : ''} · {nombre(x.parAttaque)} par attaque · {nombre(x.parTour)} par tour</div></div>
+          <div class="tile"><div class="lab">Dégâts infligés</div><div class="num">{x.degats}</div><div class="meta">{x.attaques} attaque{x.attaques > 1 ? 's' : ''} · {nombre(x.parAttaque)} par attaque</div></div>
+          <div class="tile"><div class="lab">Max de dégâts en un tour</div><div class="num">{x.meilleurTour?.total ?? 0}</div><div class="meta">{x.meilleurTour ? `combat ${x.meilleurTour.combat}, tour ${x.meilleurTour.round}` : ''}</div></div>
           <div class="tile"><div class="lab">Dégâts subis</div><div class="num">{x.subis}</div><div class="meta">{x.ko ? `tombé à 0 PV ${x.ko} fois` : 'jamais tombé'}</div></div>
           <div class="tile"><div class="lab">Soins donnés</div><div class="num">{x.soins}</div></div>
           <div class="tile"><div class="lab">Ennemis tués</div><div class="num">{x.tues}</div><div class="meta">{x.plusFort ? `le plus fort : ${x.plusFort.nom}, CR ${x.plusFort.cr}` : ''}</div></div>
@@ -44,7 +45,6 @@
         {#if x.meilleureAttaque}
           <p class="meta">
             <b>Meilleure attaque :</b> {x.meilleureAttaque.total} ({texteAttaque(x.meilleureAttaque)}), combat {x.meilleureAttaque.combat}, tour {x.meilleureAttaque.round}.
-            {#if x.meilleurTour}<b>Meilleur tour :</b> {x.meilleurTour.total}, combat {x.meilleurTour.combat}, tour {x.meilleurTour.round}.{/if}
           </p>
         {/if}
         {#if x.detail.length}

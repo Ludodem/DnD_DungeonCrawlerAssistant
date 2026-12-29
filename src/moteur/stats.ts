@@ -28,8 +28,6 @@ export interface StatsPerso {
   degats: number;
   attaques: number;
   parAttaque: number;
-  /** Dégâts divisés par le nombre de tours de combat joués par le groupe. */
-  parTour: number;
   /** Part des dégâts du groupe, de 0 à 1. */
   part: number;
   meilleureAttaque: (AttaqueNotee & { combat: number; round: number }) | null;
@@ -94,7 +92,6 @@ export function statistiques(p: Partie): Stats {
       degats,
       attaques: attaques.length,
       parAttaque: attaques.length ? degats / attaques.length : 0,
-      parTour: tours ? degats / tours : 0,
       part: 0,
       meilleureAttaque: attaques.reduce<StatsPerso['meilleureAttaque']>((m, a) => (!m || a.total > m.total ? a : m), null),
       meilleurTour: detail.reduce<TourNote | null>((m, t) => (!m || t.total > m.total ? t : m), null),
@@ -134,9 +131,9 @@ export function resume(p: Partie, titre: string): string {
   for (const x of [...s.persos, ...(s.anonyme ? [s.anonyme] : [])]) {
     lignes.push('');
     lignes.push(`${x.nom}${x.joueur ? ` (${x.joueur})` : ''}`);
-    lignes.push(`  Dégâts infligés : ${x.degats} en ${x.attaques} attaque${x.attaques > 1 ? 's' : ''} (${nombre(x.parAttaque)} par attaque, ${nombre(x.parTour)} par tour)`);
+    lignes.push(`  Dégâts infligés : ${x.degats} en ${x.attaques} attaque${x.attaques > 1 ? 's' : ''} (${nombre(x.parAttaque)} par attaque)`);
     if (x.meilleureAttaque) lignes.push(`  Meilleure attaque : ${x.meilleureAttaque.total} (${texteAttaque(x.meilleureAttaque)})`);
-    if (x.meilleurTour) lignes.push(`  Meilleur tour : ${x.meilleurTour.total}`);
+    if (x.meilleurTour) lignes.push(`  Max de dégâts en un tour : ${x.meilleurTour.total} (combat ${x.meilleurTour.combat}, tour ${x.meilleurTour.round})`);
     lignes.push(`  Dégâts subis : ${x.subis} · soins donnés : ${x.soins} · tombé à 0 PV : ${x.ko} fois`);
     lignes.push(`  Ennemis tués : ${x.tues}${x.plusFort ? ` (le plus fort : ${x.plusFort.nom}, CR ${x.plusFort.cr})` : ''}`);
     for (const t of x.detail) lignes.push(`  ${texteTour(t)}`);
