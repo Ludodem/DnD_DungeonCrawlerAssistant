@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ATTRIBUTION, THEMES } from '../contenu';
   import { commencer, lireGroupe, type Nom } from '../lib/partie.svelte';
-  import { choisirPortrait, portraitDe } from '../lib/portraits.svelte';
+  import { demanderPortrait, portraitDe } from '../lib/portraits.svelte';
   import type { Reglages } from '../moteur/types';
 
   const MOTS = ['GEMME', 'CORBEAU', 'CRISTAL', 'GALERIE', 'PUITS', 'LANTERNE', 'CENDRE', 'CUIVRE'];
@@ -77,7 +77,7 @@
         <div class="ligne-pj">
           <label class="rond" class:pret={!!x.nom.trim()} title={x.nom.trim() ? 'Choisir un portrait' : "Saisissez d'abord le nom"}>
             {#if portrait}<img src={portrait} alt="Portrait de {x.nom}" />{:else}{i + 1}{/if}
-            <input type="file" accept="image/*" hidden disabled={!x.nom.trim()} aria-label="Portrait du personnage {i + 1}" onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void choisirPortrait(x.nom, f); e.currentTarget.value = ''; }} />
+            <input type="file" accept="image/*" hidden disabled={!x.nom.trim()} aria-label="Portrait du personnage {i + 1}" onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) demanderPortrait(x.nom, f); e.currentTarget.value = ''; }} />
           </label>
           <input placeholder="Nom du personnage" aria-label="Nom du personnage {i + 1}" maxlength="24" autocomplete="off" bind:value={x.nom} />
           <input placeholder="Joueur" aria-label="Joueur du personnage {i + 1}" maxlength="24" autocomplete="off" bind:value={x.joueur} />
@@ -87,7 +87,7 @@
         <button type="button" class="btn s" disabled={n >= 8} onclick={() => n++}>Ajouter un personnage</button>
         <button type="button" class="btn s" disabled={n <= 2} onclick={() => n--}>Retirer le dernier</button>
       </div>
-      <span class="meta">Portrait : une fois le nom saisi, touchez le rond numéroté pour choisir une image. Elle reste sur cet appareil.</span>
+      <span class="meta">Portrait : une fois le nom saisi, touchez le rond numéroté pour choisir une image et la cadrer. Elle reste sur cet appareil.</span>
     </fieldset>
     <div class="field large">
       <label for="c-graine">Graine du donjon</label>

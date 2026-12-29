@@ -1,7 +1,7 @@
 <script lang="ts">
   import { positif } from '../lib/format';
   import { agir, noter } from '../lib/partie.svelte';
-  import { choisirPortrait, portraitDe, retirerPortrait } from '../lib/portraits.svelte';
+  import { demanderPortrait, portraitDe, retirerPortrait } from '../lib/portraits.svelte';
   import { saisie } from '../lib/saisie.svelte';
   import * as A from '../moteur/partie';
   import { statistiques } from '../moteur/stats';
@@ -54,7 +54,7 @@
             <button class="btn s d" onclick={() => (agir(A.pjTombe), (ouvert = false))}>{choisi.nom} tombe à 0 PV</button>
             <label class="btn s">
               {portraitDe(choisi.nom) ? 'Changer son portrait' : 'Lui donner un portrait'}
-              <input type="file" accept="image/*" hidden onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void choisirPortrait(choisi.nom, f); e.currentTarget.value = ''; }} />
+              <input type="file" accept="image/*" hidden onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) demanderPortrait(choisi.nom, f); e.currentTarget.value = ''; }} />
             </label>
             {#if portraitDe(choisi.nom)}<button class="btn s" onclick={() => retirerPortrait(choisi.nom)}>Retirer le portrait</button>{/if}
           </div>

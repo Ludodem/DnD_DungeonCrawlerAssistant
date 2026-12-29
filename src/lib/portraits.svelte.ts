@@ -3,7 +3,8 @@
  * à un petit carré, et se retrouvent par le nom du personnage d'une partie à l'autre.
  */
 const CLEF = 'donjon-sans-mj:portraits';
-const COTE = 128;
+/** Côté du portrait gardé, en pixels : net sur un médaillon de 48 px, même sur un écran très dense. */
+export const COTE = 160;
 const cle = (nom: string): string => nom.trim().toLowerCase();
 
 function lire(): Record<string, string> {
@@ -26,20 +27,26 @@ function ecrire(): boolean {
   }
 }
 
-/** Recadre l'image en carré (plutôt vers le haut, là où est le visage), la réduit et la garde. Faux si ça n'a pas marché. */
-export async function choisirPortrait(nom: string, fichier: File): Promise<boolean> {
+/*
+ * Choisir un portrait se fait en deux temps : l'image choisie ouvre le recadrage (`Recadrage.svelte`), et c'est
+ * lui qui enregistre le carré retenu.
+ */
+export const recadrage = $state<{ demande: { nom: string; url: string } | null }>({ demande: null });
+
+export function demanderPortrait(nom: string, fichier: File): void {
+  if (!cle(nom)) return;
+  annulerRecadrage();
+  recadrage.demande = { nom, url: URL.createObjectURL(fichier) };
+}
+export function annulerRecadrage(): void {
+  if (recadrage.demande) URL.revokeObjectURL(recadrage.demande.url);
+  recadrage.demande = null;
+}
+/** Garde le portrait recadré (une image en `data:`). Faux si l'appareil a refusé de l'enregistrer. */
+export function enregistrerPortrait(nom: string, image: string): boolean {
   if (!cle(nom)) return false;
-  try {
-    const image = await createImageBitmap(fichier);
-    const cote = Math.min(image.width, image.height);
-    const toile = document.createElement('canvas');
-    toile.width = toile.height = COTE;
-    toile.getContext('2d')!.drawImage(image, (image.width - cote) / 2, (image.height - cote) / 4, cote, cote, 0, 0, COTE, COTE);
-    portraits.par[cle(nom)] = toile.toDataURL('image/jpeg', 0.82);
-    return ecrire();
-  } catch {
-    return false;
-  }
+  portraits.par[cle(nom)] = image;
+  return ecrire();
 }
 export function retirerPortrait(nom: string): void {
   delete portraits.par[cle(nom)];

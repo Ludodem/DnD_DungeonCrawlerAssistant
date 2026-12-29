@@ -168,3 +168,14 @@ button.chip.pj.on { background: var(--brine); border-color: var(--brine); color:
 .initiative .in { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
 .inits { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 .inits label { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; font-weight: 700; }
+.recadrage { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); padding: 18px; width: min(340px, calc(100vw - 24px)); }
+.recadrage[open] { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.recadrage::backdrop { background: rgb(0 0 0 / 0.6); }
+.recadrage h2 { margin: 0; font-size: 1.15rem; }
+.recadrage .vue { position: relative; align-self: center; max-width: 100%; border-radius: 50%; overflow: hidden; background: var(--bg); outline: 3px solid var(--brine); touch-action: none; cursor: grab; user-select: none; }
+.recadrage .vue:active { cursor: grabbing; }
+.recadrage .vue:focus-visible { outline: 3px solid var(--lamp); }
+.recadrage .vue img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; }
+.recadrage .zoom { display: flex; align-items: center; gap: 10px; }
+.recadrage .zoom input { flex: 1; min-width: 0; }
+.recadrage .row { justify-content: flex-end; }
