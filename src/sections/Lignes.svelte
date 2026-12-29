@@ -21,7 +21,7 @@
       {@const critique = l.critique + (l.plus?.critique ?? 0)}
       <li>
         <span class="tag" class:magie={l.sort}>{l.sort ? 'Sort' : 'Attaque'}</span>
-        <b>{l.nom}.</b>
+        <b>{l.nom}</b>{#if l.en && l.en !== l.nom}&nbsp;<span class="en">{l.en}</span>{/if}<b>.</b>
         <span class="big">{l.d1 + l.bonus}</span> pour toucher, <span class="big">{l.degats}</span>
         {degatsDe(l.type)}{#if l.plus}&nbsp;et <span class="big">{l.plus.degats}</span> {degatsDe(l.plus.type)}{/if}.{#if l.d1 === 20}&nbsp;20 naturel : coup critique, {critique} dégâts.{:else if l.d1 === 1}&nbsp;1 naturel : raté.{/if}
         <small>
@@ -32,7 +32,7 @@
     {:else if l.k === 'save'}
       <li>
         <span class="tag" class:magie={l.sort}>{l.sort ? 'Sort' : 'Capacité'}</span>
-        <b>{l.nom}.</b> Cible : {l.zone}. Sauvegarde de {l.carac} <span class="big">DD {l.dd}</span>.
+        <b>{l.nom}</b>{#if l.en && l.en !== l.nom}&nbsp;<span class="en">{l.en}</span>{/if}<b>.</b> Cible : {l.zone}. Sauvegarde de {l.carac} <span class="big">DD {l.dd}</span>.
         {#if l.degats}
           Échec : <span class="big">{l.degats}</span> {degatsDe(l.type)}{l.echec ? `, et ${l.echec}` : ''}. Réussite : {l.moitie ? 'moitié des dégâts' : 'aucun effet'}.
         {:else}

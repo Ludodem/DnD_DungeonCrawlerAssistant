@@ -63,7 +63,7 @@ export const BLOCS: Record<string, (p: PeauBloc) => DefMonstre> = {
       'Moyenne, 1 case',
       { pv: 81, ca: 15, cr: '6', xp: 2300, init: 2, js: js(-1, 2, 0, 6, 4, 0) },
       (T) => {
-        T.info("Si un PJ est à 1 case de lui au début de son tour : action bonus, il lance le sort Foulée brumeuse (3 fois au plus) et se téléporte de 6 cases, à l'écart.");
+        T.info("Si un PJ est à 1 case de lui au début de son tour : action bonus, il lance le sort Foulée brumeuse (Misty Step), 3 fois au plus, et se téléporte de 6 cases, à l'écart.");
         const temps = T.n % 5;
         const decharges = () => {
           T.frappe('Décharge arcanique', 6, [['3d8+3', 'force']], `Portée 24 cases. Cible : ${DERNIER}.`);
@@ -80,14 +80,14 @@ export const BLOCS: Record<string, (p: PeauBloc) => DefMonstre> = {
       },
       {
         bouclier: 3,
-        traits: ["Réaction, 3 fois par combat : le sort Bouclier (+5 à la CA jusqu'à son prochain tour), que l'outil déclenche quand vous vérifiez « Ça touche ? ». À la place, il peut lancer Contresort sur le premier sort qu'un PJ lance à 12 cases ou moins : le lanceur fait une sauvegarde de Constitution DD 14, sinon son sort est perdu."],
+        traits: ["Réaction, 3 fois par combat : le sort Bouclier (Shield ; +5 à la CA jusqu'à son prochain tour), que l'outil déclenche quand vous vérifiez « Ça touche ? ». À la place, il peut lancer Contresort (Counterspell) sur le premier sort qu'un PJ lance à 12 cases ou moins : le lanceur fait une sauvegarde de Constitution DD 14, sinon son sort est perdu."],
       },
     ),
 
   /* Priest Acolyte, CR 1/4. */
   acolyte: (p) =>
     bloc(p, 'Moyenne, 1 case', { pv: 11, ca: 13, cr: '1/4', xp: 50, init: 0, js: js(2, 0, 1, 0, 2, 0) }, (T) => {
-      if (T.allieBlesse && user(T, 'aide', 1)) T.soigner('Sort, en action bonus : Mot de guérison', '2d4+2');
+      if (T.allieBlesse && user(T, 'aide', 1)) T.soigner('Sort, en action bonus : Mot de guérison (Healing Word)', '2d4+2');
       else if (T.n === 0 && user(T, 'aide', 1)) {
         T.concentrer('Bénédiction');
         T.benir();
@@ -103,7 +103,7 @@ export const BLOCS: Record<string, (p: PeauBloc) => DefMonstre> = {
   pretre: (p) =>
     bloc(p, 'Moyenne, 1 case', { pv: 38, ca: 13, cr: '2', xp: 450, init: 0, js: js(3, 0, 1, 1, 3, 1) }, (T) => {
       const type = p.sombre ? 'nécrotique' : 'radiant';
-      if (T.allieBlesse && user(T, 'aide', 3)) T.soigner('Sort, en action bonus : Mot de guérison', '2d4+3');
+      if (T.allieBlesse && user(T, 'aide', 3)) T.soigner('Sort, en action bonus : Mot de guérison (Healing Word)', '2d4+3');
       else if (T.n === 0 && user(T, 'aide', 3)) {
         T.concentrer('Bénédiction');
         T.benir();

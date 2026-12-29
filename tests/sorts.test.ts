@@ -4,7 +4,7 @@ import { rangDeSort, TRADITIONS } from '../src/contenu/traditions';
 import { jouerTour, lancerCombat } from '../src/moteur/combat';
 import { lancer, moyenne } from '../src/moteur/echelle';
 import * as A from '../src/moteur/partie';
-import { lireNom, sort } from '../src/moteur/sorts';
+import { anglais, bilingue, lireNom, sort } from '../src/moteur/sorts';
 import type { Ligne, Partie, Salle } from '../src/moteur/types';
 
 function scene(type: string, niveau: number): { p: Partie; s: Salle } {
@@ -27,7 +27,7 @@ function actions(type: string, niveau: number): Extract<Ligne, { k: 'atk' | 'sav
 
 describe('sort ou capacité', () => {
   it('le marquage est invisible dans le nom affiché', () => {
-    expect(lireNom(sort('Boule de feu'))).toEqual({ nom: 'Boule de feu', sort: true });
+    expect(lireNom(sort('Boule de feu'))).toEqual({ nom: 'Boule de feu', sort: true, en: 'Fireball' });
     expect(lireNom('Morsure')).toEqual({ nom: 'Morsure', sort: false });
     for (const type of Object.keys(DEFS)) for (const l of actions(type, 6)) expect(l.nom).not.toContain('§');
   });
@@ -48,6 +48,28 @@ describe('sort ou capacité', () => {
       const d = lancer('2d10+4d6').total;
       expect(d).toBeGreaterThanOrEqual(6);
       expect(d).toBeLessThanOrEqual(44);
+    }
+  });
+});
+
+describe('noms anglais des sorts', () => {
+  it('retrouve le nom anglais, même quand le nom français est suivi d\'une précision', () => {
+    expect(anglais('Injonction : « À genoux ! »')).toBe('Command');
+    expect(anglais('Arme spirituelle, action bonus')).toBe('Spiritual Weapon');
+    expect(anglais('Morsure')).toBeUndefined();
+    expect(bilingue('Lenteur')).toBe('Lenteur (Slow)');
+    expect(bilingue('Confusion')).toBe('Confusion');
+    expect(bilingue('Chant envoûtant')).toBe('Chant envoûtant');
+  });
+
+  it('tout sort affiché a son nom anglais, et aucune capacité n\'en reçoit', () => {
+    for (const type of Object.keys(DEFS)) {
+      for (const niveau of [1, 4, 6, 9]) {
+        for (const l of actions(type, niveau)) {
+          if (l.sort) expect(l.en, `${l.nom}`).toBeTruthy();
+          else expect(l.en).toBeUndefined();
+        }
+      }
     }
   });
 });

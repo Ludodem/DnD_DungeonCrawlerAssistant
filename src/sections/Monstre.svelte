@@ -5,6 +5,7 @@
   import { caDe, vivant } from '../moteur/combat';
   import { base } from '../moteur/echelle';
   import * as A from '../moteur/partie';
+  import { bilingue } from '../moteur/sorts';
   import type { Monstre, Partie } from '../moteur/types';
   import { valeur } from '../moteur/xp';
   import Lignes from './Lignes.svelte';
@@ -48,7 +49,7 @@
   </header>
   {#if connu.length || (m.conc && vivant(m))}
     <div class="chips">
-      {#if m.conc && vivant(m)}<span class="chip c">Se concentre : {m.conc}</span>{/if}
+      {#if m.conc && vivant(m)}<span class="chip c">Se concentre : {bilingue(m.conc)}</span>{/if}
       {#each connu as [t, s]}
         <span class="chip" class:v={s === 'vul'} class:r={s !== 'vul'}>{s === 'vul' ? 'Point faible' : s === 'imm' ? 'Insensible' : 'Résiste'} : {t}</span>
       {/each}

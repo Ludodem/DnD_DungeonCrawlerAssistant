@@ -56,8 +56,8 @@ export interface Lot {
 /** Une ligne de ce que fait un monstre à son tour, jets déjà lancés. */
 export type Ligne =
   | { k: 'move' | 'info' | 'sign' | 'if'; t: string }
-  | { k: 'atk'; nom: string; d1: number; d2: number; bonus: number; degats: number; critique: number; type: string; note: string; plus?: { degats: number; critique: number; type: string }; sort?: boolean }
-  | { k: 'save'; nom: string; zone: string; carac: string; dd: number; degats: number; type: string; echec: string; moitie: boolean; sort?: boolean };
+  | { k: 'atk'; nom: string; d1: number; d2: number; bonus: number; degats: number; critique: number; type: string; note: string; plus?: { degats: number; critique: number; type: string }; sort?: boolean; en?: string }
+  | { k: 'save'; nom: string; zone: string; carac: string; dd: number; degats: number; type: string; echec: string; moitie: boolean; sort?: boolean; en?: string };
 
 export interface Monstre {
   id: string;
