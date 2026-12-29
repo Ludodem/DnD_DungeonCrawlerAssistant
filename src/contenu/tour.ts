@@ -1,7 +1,6 @@
 /* ATTENTION, DIVULGÂCHAGE. Tout le donjon « La Tour d'Orlende ». Qui compte y jouer ne lit pas ce fichier. */
 import type { Theme } from '../moteur/types';
 import { habiller } from './chassis';
-import { EFFET_OBJET_BOSS } from './commun';
 import { habillerBlocs } from './srd';
 
 export const tour: Theme = {
@@ -74,5 +73,7 @@ export const tour: Theme = {
     indice: { chassis: 'boss', degats: 'froid' },
   },
   clef: { n: 'Passe du maître', t: 'Ouvre les portes verrouillées de la tour.' },
-  objetBoss: { n: 'Scorie du Creuset', t: `Une goutte de métal qui ne refroidit jamais. ${EFFET_OBJET_BOSS}` },
+  coffre: "un coffret laqué aux ferrures d'argent",
+  indices: ["Un livre de l'étagère est en bois peint.", "Un carreau du dallage est un peu plus tiède que les autres.", "Un tableau pend de travers, toujours du même côté."],
+  famille: "Arcana",
 };

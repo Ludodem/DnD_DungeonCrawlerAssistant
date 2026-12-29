@@ -3,7 +3,7 @@ import { base, DIFF, lancer, lancerDegats } from './echelle';
 import { caseDePorte, zoneEn } from './generation';
 import { de } from './hasard';
 import { bilingue, lireNom } from './sorts';
-import type { Carac, CtxTour, Ligne, Lot, Monstre, Partie, Salle } from './types';
+import type { Carac, CtxTour, Ligne, Lot, Monstre, Objet, Partie, Salle } from './types';
 import { valeurType } from './xp';
 
 /* Le combat : l'outil tient les PV et joue les scripts ; la table peut toujours passer outre. */
@@ -224,13 +224,18 @@ export function verifierFin(p: Partie, s: Salle): void {
   if (s.combat && !s.combat.fini && !s.combat.monstres.some(vivant)) finirCombat(p, s, false);
 }
 
+/** Les objets d'un lot, quelle que soit sa forme (les anciennes parties n'en avaient qu'un). */
+export const objetsDe = (l: Lot): Objet[] => l.objets ?? (l.objet ? [l.objet] : []);
+
 export function texteLot(l: Lot): string {
-  return `${l.or} po${l.objet ? ` et « ${l.objet.n} »` : ''}`;
+  const tout = [`${l.or} po`, ...objetsDe(l).map((o) => `« ${o.n} »`)];
+  return tout.length > 1 ? `${tout.slice(0, -1).join(', ')} et ${tout[tout.length - 1]}` : tout[0];
 }
 export function gagner(p: Partie, s: Salle, l: Lot): void {
+  l.pris = true;
   p.or += l.or;
   p.butin.push({ n: `${l.or} po`, t: '', salle: s.nom });
-  if (l.objet) p.butin.push({ n: l.objet.n, t: l.objet.t, salle: s.nom });
+  for (const o of objetsDe(l)) p.butin.push({ n: o.n, t: o.t, salle: s.nom });
 }
 
 export function finirCombat(p: Partie, s: Salle, surDecision: boolean): void {

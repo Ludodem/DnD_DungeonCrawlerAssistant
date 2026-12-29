@@ -38,7 +38,7 @@ function jouer(reglages: Reglages, attaquerLePeseur = false): Partie {
       if (s.rencontre.id === 'gardien' && attaquerLePeseur) A.rencontre(p, 'attaquer');
       else if (s.rencontre.id === 'gardien' && !s.rencontre.tente) A.rencontre(p, 'rate');
       else A.rencontre(p, s.rencontre.id === 'gardien' ? 'payer' : 'reussi');
-    } else if (!s.fouillee && s.genre !== 'entree' && s.genre !== 'boss') A.fouiller(p, 17);
+    } else if (!s.fouillee && s.genre !== 'entree' && s.genre !== 'boss') A.fouiller(p, 17, 6);
     else {
       const k = prochainPas(p);
       if (!k) break;

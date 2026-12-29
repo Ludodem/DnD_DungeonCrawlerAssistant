@@ -1,5 +1,5 @@
 /* ATTENTION, DIVULGÂCHAGE. Ce qui est commun à tous les donjons : compositions de rencontre, trésors. */
-import type { Genre, Objet } from '../moteur/types';
+import type { Genre, Objet, Rarete } from '../moteur/types';
 
 /** Compositions de rencontre : châssis et part du budget. */
 export const GABARITS: Record<string, [string, number][]> = {
@@ -14,15 +14,21 @@ export const GABARITS: Record<string, [string, number][]> = {
 export const GABARITS_FACILES = ['nuee', 'equipe', 'meute'];
 export const GABARITS_DURS = ['embuscade', 'galerie', 'lueurs', 'gardes', 'meute', 'equipe'];
 
-export const OBJETS: Objet[] = [
-  { n: 'Potion de soins', t: 'Action bonus pour la boire : rend 2d4 + 2 PV.' },
-  { n: "Fiole d'acide", t: "Action : à lancer jusqu'à 4 cases. Toute créature à 1 case du point d'impact fait une sauvegarde de Dextérité DD 13 : 3d6 dégâts d'acide, moitié si réussie." },
-  { n: 'Potion de soins', t: 'Action bonus pour la boire : rend 2d4 + 2 PV.' },
-  { n: 'Sel de veille', t: "Action bonus : à respirer. Met fin aux états Charmé et Effrayé sur soi, et donne l'avantage à la prochaine sauvegarde de Sagesse dans l'heure." },
-  { n: 'Lanterne révélatrice', t: "Une seule utilisation, 1 heure. Lumière vive sur 6 cases : les ennemis qui s'y trouvent ne peuvent pas se cacher et les jets de Perception du groupe ont l'avantage." },
-  { n: 'Potion de soins supérieure', t: 'Action bonus pour la boire : rend 4d4 + 4 PV.' },
-];
-export const EFFET_OBJET_BOSS = "Serti sur une arme pendant un repos court, il en fait une arme +1 (jets d'attaque et de dégâts).";
-
+/*
+ * Les consommables que l'outil nomme lui-même, par rareté. Valeurs du SRD 5.2.1 (Potions of Healing,
+ * Spell Scroll). Les potions figurent deux fois : elles sortent plus souvent que les parchemins.
+ */
+const potion = (n: string, soin: string): Objet => ({ n, t: `Action bonus pour la boire ou la faire boire à une créature à 1 case : rend ${soin} PV.` });
+const parchemin = (niveau: number, dd: number, attaque: number): Objet => ({
+  n: `Parchemin de sort de niveau ${niveau} (Spell Scroll)`,
+  t: `Un sort de niveau ${niveau}, au choix de la table ou tiré au hasard. Utilisable par qui a ce sort sur sa liste. DD de sauvegarde ${dd}, +${attaque} pour toucher.`,
+});
+export const CONSOMMABLES: Partial<Record<Rarete, Objet[]>> = {
+  commun: [potion('Potion de soins (Potion of Healing)', '2d4 + 2'), potion('Potion de soins (Potion of Healing)', '2d4 + 2'), parchemin(1, 13, 5)],
+  'peu commun': [potion('Potion de soins supérieurs (Potion of Healing, greater)', '4d4 + 4'), potion('Potion de soins supérieurs (Potion of Healing, greater)', '4d4 + 4'), parchemin(2, 13, 5), parchemin(3, 15, 7)],
+  rare: [potion('Potion de soins excellents (Potion of Healing, superior)', '8d4 + 8'), parchemin(4, 15, 7)],
+};
+/** Les familles de tables d'objets magiques aléatoires du Dungeon Master's Guide 2024. */
+export const FAMILLES = ['Arcana', 'Armaments', 'Implements', 'Relics'];
 /** Ce que le plan du rescapé indique pour une salle pas encore visitée. */
 export const INDICE: Record<Genre, string> = { combat: 'monstres', boss: 'le cœur', piege: 'danger', rencontre: "quelqu'un", entree: 'entrée' };

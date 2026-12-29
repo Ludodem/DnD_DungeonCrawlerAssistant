@@ -1,7 +1,6 @@
 /* ATTENTION, DIVULGÂCHAGE. Tout le donjon « La Saline noyée ». Qui compte y jouer ne lit pas ce fichier. */
 import type { Theme } from '../moteur/types';
 import { habiller } from './chassis';
-import { EFFET_OBJET_BOSS } from './commun';
 import { habillerBlocs } from './srd';
 
 export const saline: Theme = {
@@ -75,5 +74,7 @@ export const saline: Theme = {
     indice: { chassis: 'boss', degats: 'tonnerre' },
   },
   clef: { n: 'Clef du contremaître', t: 'Ouvre les portes verrouillées de la saline.' },
-  objetBoss: { n: 'Éclat de la Mère', t: `Un cristal tiède. ${EFFET_OBJET_BOSS}` },
+  coffre: "un coffre de paie cerclé de fer",
+  indices: ["Une dalle du sol sonne creux sous le pied.", "Un pan de sel a été retaillé plus récemment que le reste.", "Une niche a été bouchée à la hâte avec des gravats."],
+  famille: "Implements",
 };

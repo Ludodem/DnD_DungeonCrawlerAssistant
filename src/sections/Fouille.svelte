@@ -11,7 +11,7 @@
   const possible = $derived(
     salle.genre !== 'entree' &&
       salle.genre !== 'boss' &&
-      !(salle.combat && !salle.combat.fini) &&
+      (salle.fouillee || !(salle.combat && !salle.combat.fini)) &&
       !(salle.piege && salle.piege.etape !== 'fini') &&
       !(salle.rencontre && salle.rencontre.etape === 'debut'),
   );
@@ -27,11 +27,11 @@
     <h3>Fouiller la salle</h3>
     {#if salle.fouillee}
       <p>{salle.trouve ? `Vous trouvez ${salle.trouve}, ajoutés au butin.` : 'Vous ne trouvez rien de plus ici.'}</p>
-      {#if p.arbitre && salle.cache && !salle.cache.pris}
+      {#if p.arbitre && salle.cache && !salle.cache.pris && !(salle.combat && !salle.combat.fini)}
         <div class="row"><button class="btn s" onclick={() => agir(A.fouillerTout)}>Arbitre : révéler ce qui restait caché</button></div>
       {/if}
     {:else}
-      <p class="meta">Un PJ fouille : Investigation ou Perception. Saisissez son résultat.</p>
+      <p class="meta">Un PJ fouille : Investigation ou Perception. Saisissez son résultat. Fouiller prend dix minutes et fait du bruit : une fois sur six, une patrouille rapplique.</p>
       <div class="row">
         <input class="grow" type="number" inputmode="numeric" placeholder="Résultat du jet" aria-label="Résultat de la fouille" bind:value={resultat} />
         <button class="btn p" onclick={fouiller}>Fouiller</button>

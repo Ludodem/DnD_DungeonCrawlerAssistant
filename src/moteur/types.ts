@@ -41,13 +41,17 @@ export interface Zone {
   /** Cases de la zone par où l'on passe sans grimper. */
   escaliers: [number, number][];
 }
+export type Rarete = 'commun' | 'peu commun' | 'rare' | 'très rare';
 export interface Objet {
   n: string;
   t: string;
+  rarete?: Rarete;
 }
 export interface Lot {
   or: number;
-  objet: Objet | null;
+  objets?: Objet[];
+  /** Ancienne forme, encore lue dans les parties déjà enregistrées. */
+  objet?: Objet | null;
   pris?: boolean;
   /** Pour une cache : le résultat de fouille à atteindre. */
   dd?: number;
@@ -102,6 +106,17 @@ export interface Combat {
   benis?: { par: string; ids: string[] };
 }
 
+/** Un coffre en vue dans la salle : on sait qu'il est là, il reste à l'ouvrir. */
+export interface Coffre {
+  genre: 'simple' | 'verrou' | 'piege';
+  ouvert: boolean;
+  lot: Lot;
+  /** Ce qui s'est passé à l'ouverture. */
+  resultat?: string;
+  /** Le piège, s'il s'est déclenché. */
+  piege?: { dd: number; degats: number };
+}
+
 export interface Rencontre {
   /** Le rescapé aide le groupe ; le gardien fait payer le passage. */
   id: 'rescape' | 'gardien';
@@ -133,6 +148,7 @@ export interface Salle {
   special?: string;
   butin: Lot | null;
   cache: Lot | null;
+  coffre?: Coffre;
   rencontre?: Rencontre;
   piege?: Piege;
   /** Largeur et hauteur en cases. */
@@ -175,6 +191,8 @@ export interface Partie {
   arbitre: boolean;
   /** Le groupe est sorti du donjon : on affiche le bilan. */
   sorti?: boolean;
+  /** Patrouilles déjà attirées par les fouilles. */
+  patrouilles?: number;
 }
 
 export interface Base {
@@ -376,5 +394,10 @@ export interface Theme {
   };
   gardien: { titre: string; accroche: string; accepte: string; gagne: string; triche: string; laisse: string; indice: { chassis: string; degats: string } };
   clef: Objet;
-  objetBoss: Objet;
+  /** Le coffre du thème, avec son article (« un coffre de paie… »). */
+  coffre: string;
+  /** Détails qui trahissent une cache, glissés dans la description de la salle. */
+  indices: string[];
+  /** La famille de tables d'objets magiques du DMG qui colle au thème. */
+  famille: string;
 }

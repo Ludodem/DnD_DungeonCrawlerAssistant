@@ -1,7 +1,6 @@
 /* ATTENTION, DIVULGÂCHAGE. Tout le donjon « La Crypte des Veilleurs ». Qui compte y jouer ne lit pas ce fichier. */
 import type { Theme } from '../moteur/types';
 import { habiller } from './chassis';
-import { EFFET_OBJET_BOSS } from './commun';
 import { habillerBlocs } from './srd';
 
 export const crypte: Theme = {
@@ -74,5 +73,7 @@ export const crypte: Theme = {
     indice: { chassis: 'boss', degats: 'contondant' },
   },
   clef: { n: 'Clef du sacristain', t: 'Ouvre les portes verrouillées de la crypte.' },
-  objetBoss: { n: 'Esquille du Charnier', t: `Un éclat d'os gravé d'un seul mot. ${EFFET_OBJET_BOSS}` },
+  coffre: "un reliquaire scellé à la cire",
+  indices: ["Une dalle funéraire ne porte aucun nom.", "La cire d'une niche est plus fraîche que les autres.", "Une statue a les yeux ouverts, et regarde un point du mur."],
+  famille: "Relics",
 };

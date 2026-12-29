@@ -1,7 +1,8 @@
 import { DEFS, THEMES, themeDe } from '../contenu';
 import { ajouterMonstres, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
 import { base, lancerDegats } from './echelle';
-import { composer, DIRS, generer } from './generation';
+import { composer, composerPatrouille, compositionBoss, DIRS, generer } from './generation';
+import { repartirTresors } from './tresor';
 import { de } from './hasard';
 import type { Carac, Dir, Monstre, Partie, Reglages, Salle } from './types';
 
@@ -13,6 +14,7 @@ export function nouvellePartie(voulu: Reglages): Partie {
   const reglages: Reglages = { ...voulu, theme: THEMES[voulu.theme] ? voulu.theme : 'saline' };
   const p: Partie = { v: 2, reglages, salles: generer(reglages), ici: 0, depuis: null, or: 0, butin: [], clef: false, plan: false, connu: {}, gagne: false, annonce: '', ordre: 1, arbitre: false };
   Object.assign(p.salles[0], { exploree: true, faite: true, ordre: 1 });
+  repartirTresors(p);
   return p;
 }
 
@@ -26,7 +28,7 @@ function entrer(p: Partie, s: Salle, depuis: Dir): void {
   s.exploree = true;
   s.ordre = ++p.ordre;
   if (s.genre === 'combat') lancerCombat(p, s, composer(p, s));
-  if (s.genre === 'boss') lancerCombat(p, s, [{ type: `${p.reglages.theme}.boss`, n: 1 }, { type: `${p.reglages.theme}.essaim`, n: Math.max(1, Math.round(p.reglages.n / 3)) }]);
+  if (s.genre === 'boss') lancerCombat(p, s, compositionBoss(p));
 }
 function deverrouiller(p: Partie, s: Salle, dir: Dir): void {
   const porte = s.portes[dir]!;
@@ -222,19 +224,24 @@ export function rencontre(p: Partie, option: OptionRencontre): void {
     r.note = T.triche;
   } else if (option === 'attaquer') {
     r.etape = 'combat';
-    s.butin = { or: 50 * L, objet: null };
+    s.butin = { or: 50 * L, objets: [] };
     lancerCombat(p, s, [{ type: `${theme.id}.gardien`, n: 1 }]);
   } else finir(T.laisse);
 }
 
 /* ---------- fouille et butin ---------- */
 
-export function fouiller(p: Partie, valeur: number): void {
+/**
+ * Un PJ fouille la salle : dix minutes de bruit. Sur un 1 au d6, une patrouille arrive (deux au plus
+ * par donjon). `d6` ne se précise que dans les tests.
+ */
+export function fouiller(p: Partie, valeur: number, d6 = de(6)): void {
   const s = salleIci(p);
   if (!(valeur > 0) || s.fouillee) return;
   s.fouillee = true;
   s.trouve = '';
-  if (s.cache && valeur >= (s.cache.dd ?? 0)) reveler(p, s);
+  if (s.cache && !s.cache.pris && valeur >= (s.cache.dd ?? 0)) reveler(p, s);
+  if (d6 === 1 && (p.patrouilles ?? 0) < MAX_PATROUILLES) patrouille(p, s);
 }
 /** L'arbitre décide que le groupe trouve ce qui restait caché. */
 export function fouillerTout(p: Partie): void {
@@ -243,9 +250,44 @@ export function fouillerTout(p: Partie): void {
   if (s.cache && !s.cache.pris) reveler(p, s);
 }
 function reveler(p: Partie, s: Salle): void {
-  s.cache!.pris = true;
   gagner(p, s, s.cache!);
   s.trouve = texteLot(s.cache!);
+}
+
+export const MAX_PATROUILLES = 2;
+function patrouille(p: Partie, s: Salle): void {
+  p.patrouilles = (p.patrouilles ?? 0) + 1;
+  // Une patrouille reste légère : elle ne reprend pas l'échelle de PV du combat de la salle.
+  s.echellePv = 1;
+  const parts = composerPatrouille(p);
+  if (s.combat) {
+    s.combat.fini = false;
+    for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false);
+  } else lancerCombat(p, s, parts);
+  p.annonce = 'Le bruit de la fouille a attiré une patrouille. Elle entre par la porte la plus éloignée de vous.';
+}
+
+/* ---------- coffres ---------- */
+
+/**
+ * Ouvre le coffre de la salle. Un coffre piégé se déclenche, sauf si quelqu'un l'a examiné avant avec
+ * un résultat suffisant. Le verrou, lui, est l'affaire de la table : ouvrir, c'est dire qu'il a cédé.
+ */
+export function ouvrirCoffre(p: Partie, examen?: number): void {
+  const s = salleIci(p);
+  const k = s.coffre;
+  if (!k || k.ouvert) return;
+  k.ouvert = true;
+  let debut = '';
+  if (k.genre === 'piege') {
+    if (examen != null && examen >= ddPerception(p)) debut = "Vous repérez l'aiguille dissimulée dans la serrure et vous l'évitez. ";
+    else {
+      const B = base(p.reglages.niveau);
+      k.piege = { dd: B.dd, degats: lancerDegats(B.degats * 1.2).total };
+    }
+  }
+  gagner(p, s, k.lot);
+  k.resultat = `${debut}Dedans : ${texteLot(k.lot)}.`;
 }
 export function ajusterOr(p: Partie, delta: number): void {
   p.or = Math.max(0, p.or + delta);

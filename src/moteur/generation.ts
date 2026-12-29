@@ -1,7 +1,7 @@
-import { DEFS, GABARITS, GABARITS_DURS, GABARITS_FACILES, OBJETS, THEMES, themeDe } from '../contenu';
+import { DEFS, GABARITS, GABARITS_DURS, GABARITS_FACILES, THEMES, themeDe } from '../contenu';
 import { DIFF } from './echelle';
 import { type Alea, choisir, entier, hacher, melanger, mulberry } from './hasard';
-import type { Decor, Dir, Genre, Objet, Partie, Reglages, Salle, Theme, TypeDecor, TypeSalle, Zone } from './types';
+import type { Decor, Dir, Genre, Partie, Reglages, Salle, Theme, TypeDecor, TypeSalle, Zone } from './types';
 
 /* Le donjon : des salles posées sur une grille de 4 × 3, reliées par des portes. La graine décide de tout. */
 
@@ -105,15 +105,11 @@ export function generer(c: Reglages): Salle[] {
   const genres: Genre[] = ['combat', ...melanger(r, GENRES[c.longueur].slice(1))];
   const reliefs = doser(r, c.longueur);
   const typesLibres = melanger(r, theme.salles);
-  const objets = melanger(r, OBJETS);
   const faciles = melanger(r, GABARITS_FACILES);
   const durs = melanger(r, GABARITS_DURS);
   const pieges = melanger(r, Object.keys(theme.pieges));
   const rencontres: ('rescape' | 'gardien')[] = ['rescape', 'gardien'];
-  let iObjet = 0;
   let iRencontre = 0;
-  const or = (m: number) => Math.round(((15 + entier(r, 2, 20)) * c.niveau * m) / 5) * 5;
-  const objet = (): Objet => objets[iObjet++ % objets.length];
   const simple = (t: TypeSalle) => t.plans.some((pl) => PLANS[pl] <= 1);
   /**
    * Un type de salle encore libre dont un plan colle au relief voulu, au hasard parmi les meilleurs.
@@ -140,7 +136,6 @@ export function generer(c: Reglages): Salle[] {
   boss.genre = 'boss';
   boss.nom = theme.coeur.n;
   boss.texte = theme.coeur.t;
-  boss.butin = { or: or(3), objet: theme.objetBoss };
   projets.set(boss.id, { plans: [theme.coeur.plan, 'piliers', 'vide'], haut: theme.haut, bas: theme.bas, relief: 3 });
   // On attribue les types de salle en commençant par les salles les plus construites, les plus exigeantes.
   const types = new Map<number, TypeSalle>();
@@ -158,11 +153,9 @@ export function generer(c: Reglages): Salle[] {
     projets.set(s.id, { plans: [...plans, 'meuble', 'vide'], haut: type.haut ?? theme.haut, bas: type.bas ?? theme.bas, relief });
     if (s.genre === 'combat') {
       s.gabarit = (s.profondeur <= 1 ? faciles.shift() ?? durs.shift() : durs.shift()) ?? 'equipe';
-      s.butin = r() < 0.6 ? { or: or(1), objet: r() < 0.5 ? objet() : null } : null;
     }
     if (s.genre === 'rencontre') s.rencontre = { id: rencontres[iRencontre++ % 2], etape: 'debut' };
     if (s.genre === 'piege') s.piege = { id: pieges[0], etape: 'question' };
-    s.cache = r() < 0.6 ? { dd: choisir(r, [10, 13, 16]), or: or(0.6), objet: r() < 0.45 ? objet() : null } : null;
   });
 
   // Les combats surprenants : un ou deux par donjon, jamais le premier, chacun avec un rôle différent.
@@ -413,6 +406,27 @@ export function praticable(s: Salle, decors: Decor[], zones: Zone[]): boolean {
     }
   }
   return vues.size === s.l * s.h - bloque.size;
+}
+
+/** Le boss et son escorte : un petit monstre par tranche de trois PJ. */
+export function compositionBoss(p: Partie): { type: string; n: number }[] {
+  const t = p.reglages.theme;
+  return [{ type: `${t}.boss`, n: 1 }, { type: `${t}.essaim`, n: Math.max(1, Math.round(p.reglages.n / 3)) }];
+}
+
+/** Une patrouille attirée par le bruit : un combat léger, cinq pions au plus. */
+export function composerPatrouille(p: Partie): { type: string; n: number }[] {
+  const c = p.reglages;
+  const budget = c.n * DIFF[c.difficulte].budget * 0.4 * (c.niveau <= 2 ? 0.75 : 1);
+  const parts = GABARITS.nuee.map(([chassis, part]) => {
+    const type = `${c.theme}.${chassis}`;
+    return { type, n: Math.max(1, Math.round((budget * part) / DEFS[type].poids)) };
+  });
+  while (parts.reduce((a, x) => a + x.n, 0) > 5) {
+    parts.sort((a, b) => b.n - a.n);
+    parts[0].n--;
+  }
+  return parts;
 }
 
 const valeurCr = (cr: string): number => (cr.includes('/') ? 1 / Number(cr.split('/')[1]) : Number(cr));

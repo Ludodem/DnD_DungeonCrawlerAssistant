@@ -73,6 +73,12 @@
 
 <Butin {p} />
 
+{#if b.tresorsLaisses}
+  <p class="meta">{b.tresorsLaisses === 1 ? 'Il restait un trésor dans le donjon, que vous n’avez pas ramassé.' : `Il restait ${b.tresorsLaisses} trésors dans le donjon, que vous n'avez pas ramassés.`} Les objets « à tirer » se tirent dans le Dungeon Master's Guide, sur la table et à la rareté indiquées.</p>
+{:else}
+  <p class="meta">Vous avez ramassé tous les trésors du donjon. Les objets « à tirer » se tirent dans le Dungeon Master's Guide, sur la table et à la rareté indiquées.</p>
+{/if}
+
 <section class="card">
   <div class="row">
     <button class="btn p grow" onclick={() => agir(A.revenir)}>Revenir dans le donjon</button>

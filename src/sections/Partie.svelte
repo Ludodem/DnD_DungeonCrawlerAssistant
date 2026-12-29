@@ -8,6 +8,7 @@
   import Bilan from './Bilan.svelte';
   import Butin from './Butin.svelte';
   import Carte from './Carte.svelte';
+  import Coffre from './Coffre.svelte';
   import Combat from './Combat.svelte';
   import Fouille from './Fouille.svelte';
   import Piege from './Piege.svelte';
@@ -77,6 +78,7 @@
   {#if salle.piege && salle.piege.etape !== 'fini'}<Piege {p} {salle} />{/if}
   {#if salle.rencontre && salle.rencontre.etape !== 'combat'}<Rencontre {p} {salle} />{/if}
   {#if salle.combat}<Combat {p} {salle} />{/if}
+  {#if salle.coffre}{#key salle.id}<Coffre {p} {salle} />{/key}{/if}
   {#key salle.id}<Fouille {p} {salle} />{/key}
   <Sorties {p} {salle} />
   <Carte {p} />

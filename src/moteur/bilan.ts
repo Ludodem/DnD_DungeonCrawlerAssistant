@@ -1,5 +1,6 @@
 import { DEFS } from '../contenu';
 import type { Monstre, Partie } from './types';
+import { lots } from './tresor';
 import { valeur } from './xp';
 
 /*
@@ -35,6 +36,8 @@ export interface Bilan {
   nbVaincus: number;
   sallesExplorees: number;
   salles: number;
+  /** Trésors du donjon que le groupe n'a pas ramassés. */
+  tresorsLaisses: number;
 }
 
 /** Un ennemi compte comme vaincu si la table l'a dit ; sinon, s'il a été mis hors de combat. */
@@ -65,5 +68,6 @@ export function bilan(p: Partie): Bilan {
     nbVaincus: tous.filter((m) => m.compte).length,
     sallesExplorees: p.salles.filter((s) => s.exploree).length,
     salles: p.salles.length,
+    tresorsLaisses: lots(p).filter((l) => !l.pris).length,
   };
 }

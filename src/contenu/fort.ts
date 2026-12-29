@@ -1,7 +1,6 @@
 /* ATTENTION, DIVULGÂCHAGE. Tout le donjon « Le Fort de Malepierre ». Qui compte y jouer ne lit pas ce fichier. */
 import type { Theme } from '../moteur/types';
 import { habiller } from './chassis';
-import { EFFET_OBJET_BOSS } from './commun';
 import { habillerBlocs } from './srd';
 
 export const fort: Theme = {
@@ -74,5 +73,7 @@ export const fort: Theme = {
     indice: { chassis: 'boss', degats: 'froid' },
   },
   clef: { n: 'Clef du geôlier', t: 'Ouvre les portes verrouillées du fort.' },
-  objetBoss: { n: 'Fer de la Bête', t: `Un clou de caparaçon long comme la main. ${EFFET_OBJET_BOSS}` },
+  coffre: "un coffre de solde aux armes de la Compagnie",
+  indices: ["Une pierre du mur n'est pas jointoyée comme les autres.", "Le plancher a été recloué à un seul endroit.", "Un meuble a été déplacé : la poussière en garde la trace."],
+  famille: "Armaments",
 };
