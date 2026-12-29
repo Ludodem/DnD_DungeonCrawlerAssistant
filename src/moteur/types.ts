@@ -108,6 +108,8 @@ export interface Combat {
   comptes: Record<string, number>;
   seq: number;
   fini: boolean;
+  /** Combat fini et rangé par la table : sa carte se réduit à une ligne. */
+  range?: boolean;
   /** L'initiative des personnages, saisie par la table ; ceux qui ont fini leur tour ce round ; ceux qui ont dépensé leur réaction. */
   initsPj?: Record<string, number>;
   jouesPj?: Record<string, boolean>;

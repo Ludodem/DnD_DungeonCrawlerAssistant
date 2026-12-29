@@ -1,6 +1,6 @@
 import { DEFS, themeDe } from '../contenu';
 import { regleDanger } from '../moteur/echelle';
-import type { Partie, Salle } from '../moteur/types';
+import type { Decor, Dir, Monstre, Partie, Salle, Zone } from '../moteur/types';
 import { couleurPion } from './couleurs';
 import { degatsDe, metres } from './format';
 
@@ -17,37 +17,68 @@ export interface Element {
 
 const maj = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
+const REGLES = {
+  obstacle: 'infranchissable, bloque la vue',
+  abri: 'abri partiel (+2 à la CA), se franchit comme un terrain difficile',
+  difficile: 'terrain difficile',
+};
+function regleDuDanger(p: Partie): string {
+  const d = regleDanger(p.reglages.niveau);
+  const t = themeDe(p).danger;
+  return `y entrer ou y finir son tour inflige ${d.des}d6 ${degatsDe(t.type)}, moitié sur une sauvegarde de ${t.carac} DD ${d.dd} réussie`;
+}
+const regleDuDecor = (p: Partie, t: Decor['t']): string => (t === 'danger' ? regleDuDanger(p) : REGLES[t]);
+const nomDeZone = (z: Zone): string => `${maj(z.nom)}, ${z.t === 'haut' ? 'surélevé' : 'en contrebas'} de ${metres(z.hauteur / 1.5)} m`;
+const regleDeZone = (z: Zone): string =>
+  z.hauteur > 1.5
+    ? "on passe par l'escalier, ou on grimpe (chaque case coûte double) ; une chute inflige 1d6 dégâts contondants et met À terre"
+    : 'franchir le bord coûte 1 case de déplacement en plus';
+/** Les pions ne sont sur le plan qu'au premier round : ensuite, ils ont bougé. */
+const pionsPlaces = (s: Salle): Monstre[] => (s.combat && !s.combat.fini && s.combat.round === 1 ? s.combat.monstres.filter((m) => m.pos && !m.mort && !m.parti) : []);
+
 export function elements(p: Partie, s: Salle): Element[] {
   const out: Element[] = [
     { cle: 'entree', nom: 'Votre entrée', regle: '' },
     { cle: 'porte', nom: 'Porte', regle: '' },
   ];
   const presents = new Set(s.decors.map((d) => d.t));
-  if (presents.has('obstacle')) out.push({ cle: 'obstacle', nom: maj(s.noms.obstacle), regle: 'infranchissable, bloque la vue' });
-  if (presents.has('abri')) out.push({ cle: 'abri', nom: maj(s.noms.abri), regle: 'abri partiel (+2 à la CA), se franchit comme un terrain difficile' });
-  if (presents.has('difficile')) out.push({ cle: 'difficile', nom: maj(s.noms.difficile), regle: 'terrain difficile' });
-  if (presents.has('danger')) {
-    const d = regleDanger(p.reglages.niveau);
-    const t = themeDe(p).danger;
-    out.push({ cle: 'danger', nom: maj(s.noms.danger), regle: `y entrer ou y finir son tour inflige ${d.des}d6 ${degatsDe(t.type)}, moitié sur une sauvegarde de ${t.carac} DD ${d.dd} réussie` });
-  }
-  for (const z of s.zones) {
-    const ou = z.t === 'haut' ? 'surélevé' : 'en contrebas';
-    const regle =
-      z.hauteur > 1.5
-        ? "on passe par l'escalier, ou on grimpe (chaque case coûte double) ; une chute inflige 1d6 dégâts contondants et met À terre"
-        : 'franchir le bord coûte 1 case de déplacement en plus';
-    out.push({ cle: z.t, nom: `${maj(z.nom)}, ${ou} de ${metres(z.hauteur / 1.5)} m`, regle });
-  }
+  for (const t of ['obstacle', 'abri', 'difficile', 'danger'] as const) if (presents.has(t)) out.push({ cle: t, nom: maj(s.noms[t]), regle: regleDuDecor(p, t) });
+  for (const z of s.zones) out.push({ cle: z.t, nom: nomDeZone(z), regle: regleDeZone(z) });
   if (s.zones.some((z) => z.escaliers.length)) out.push({ cle: 'escalier', nom: 'Escalier', regle: '' });
-  if (s.combat && !s.combat.fini && s.combat.round === 1) {
-    // Une ligne par type d'ennemi, à la couleur de ses pions.
-    const f = s.combat;
-    const places = new Set(f.monstres.filter((m) => m.pos && !m.mort && !m.parti).map((m) => m.type));
-    for (const t of Object.keys(f.lettres).filter((x) => places.has(x)))
-      out.push({ cle: 'ennemis', nom: `Pions ${f.lettres[t]} : ${DEFS[t].pluriel}, positions de départ`, regle: '', couleur: couleurPion(f.lettres[t]) });
-  }
+  // Une ligne par type d'ennemi, à la couleur de ses pions.
+  const places = new Set(pionsPlaces(s).map((m) => m.type));
+  for (const t of Object.keys(s.combat?.lettres ?? {}).filter((x) => places.has(x)))
+    out.push({ cle: 'ennemis', nom: `Pions ${s.combat!.lettres[t]} : ${DEFS[t].pluriel}, positions de départ`, regle: '', couleur: couleurPion(s.combat!.lettres[t]) });
   return out;
+}
+
+const NOM_DIR: Record<Dir, string> = { N: 'nord', E: 'est', S: 'sud', O: 'ouest' };
+const caseDuMur = (s: Salle, dir: Dir, pos: number): [number, number] => (dir === 'N' ? [pos, 0] : dir === 'S' ? [pos, s.h - 1] : dir === 'O' ? [0, pos] : [s.l - 1, pos]);
+
+/** « B3 » : la colonne en lettre, la rangée en chiffre, comme sur le plan. */
+export const nomDeCase = (x: number, y: number): string => `${String.fromCharCode(65 + x)}${y + 1}`;
+
+/** Tout ce qui se trouve sur une case du plan, en clair : ce qu'on y voit, et la règle qui va avec. */
+export function decrireCase(p: Partie, s: Salle, x: number, y: number): { titre: string; lignes: string[] } {
+  const lignes: string[] = [];
+  const ici = ([a, b]: [number, number]) => a === x && b === y;
+  for (const m of pionsPlaces(s)) if (ici(m.pos!)) lignes.push(`${m.label}, ${DEFS[m.type].nom} : sa position de départ.`);
+  for (const k of Object.keys(s.portes) as Dir[]) {
+    const porte = s.portes[k]!;
+    if (!ici(caseDuMur(s, k, porte.pos))) continue;
+    const vers = p.salles[porte.vers];
+    const suite = p.depuis === k ? 'vous êtes entrés par là' : porte.verrou ? 'elle est verrouillée' : vers?.exploree ? `elle mène à : ${vers.nom}` : "vous ne savez pas encore où elle mène";
+    lignes.push(`Porte ${NOM_DIR[k]} : ${suite}.`);
+  }
+  if (s.entree && ici(caseDuMur(s, s.entree.dir, s.entree.pos))) lignes.push("L'entrée du donjon : la sortie est par là.");
+  for (const d of s.decors) if (d.x === x && d.y === y) lignes.push(`${maj(s.noms[d.t])} : ${regleDuDecor(p, d.t)}.`);
+  for (const z of s.zones) {
+    if (x < z.x || x >= z.x + z.l || y < z.y || y >= z.y + z.h) continue;
+    if (z.escaliers.some(ici)) lignes.push("Escalier : on monte ou on descend ici sans grimper.");
+    lignes.push(`${nomDeZone(z)} : ${regleDeZone(z)}.`);
+  }
+  if (!lignes.length) lignes.push('Sol dégagé : rien de particulier.');
+  return { titre: `Case ${nomDeCase(x, y)}`, lignes };
 }
 
 /** Vrai si la salle a de quoi gêner un monstre qui marche. */

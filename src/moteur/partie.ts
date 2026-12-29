@@ -313,6 +313,11 @@ export function clore(p: Partie): void {
   for (const m of s.combat.monstres) if (vivant(m)) m.parti = true;
   finirCombat(p, s, true);
 }
+/** Le combat est fini : la table range sa carte, ou la rouvre pour revoir ce qui s'est passé. */
+export function rangerCombat(p: Partie): void {
+  const f = salleIci(p).combat;
+  if (f?.fini) f.range = !f.range;
+}
 export function ajouter(p: Partie, type: string): void {
   const s = salleIci(p);
   if (s.combat && DEFS[type]) ajouterMonstres(p, s, type, 1, false);
@@ -450,7 +455,7 @@ function patrouille(p: Partie, s: Salle): void {
     s.combat.round = 1;
     s.combat.num = numeroDeCombat(p);
     // Nouveau combat : les personnages relancent l'initiative.
-    for (const k of ['initsPj', 'jouesPj', 'reacPj', 'actif', 'courant'] as const) delete s.combat[k];
+    for (const k of ['initsPj', 'jouesPj', 'reacPj', 'actif', 'courant', 'range'] as const) delete s.combat[k];
   } else s.combat = { num: numeroDeCombat(p), round: 1, monstres: [], inits: {}, lettres: {}, comptes: {}, seq: 0, fini: false };
   for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false, arrivee);
   p.annonce = dir

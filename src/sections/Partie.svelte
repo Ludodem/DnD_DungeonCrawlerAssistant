@@ -1,6 +1,7 @@
 <script lang="ts">
   import { themeDe } from '../contenu';
   import { metres } from '../lib/format';
+  import { affichage, basculerLegende } from '../lib/affichage.svelte';
   import { elements, reliefGenant } from '../lib/legende';
   import { agir, annuler, jeu } from '../lib/partie.svelte';
   import { ordreConnu } from '../moteur/ordre';
@@ -71,11 +72,17 @@
     {#if salle.genre === 'entree'}<p>{theme.intro}</p>{/if}
     <p class="read">{salle.texte}</p>
     <div class="plan"><Plan {p} {salle} /></div>
-    <ul class="regles">
-      {#each legende as e}
-        <li><i class="pastille {e.cle}" style={e.couleur ? `--pion: ${e.couleur}` : undefined}></i><span><b>{e.nom}</b>{e.regle ? ` : ${e.regle}.` : ''}</span></li>
-      {/each}
-    </ul>
+    <div class="row">
+      <span class="meta pousse">Touchez une case du plan pour savoir ce qui s'y trouve.</span>
+      <button class="btn s" aria-expanded={affichage.legende} aria-controls="legende-du-plan" onclick={basculerLegende}>{affichage.legende ? 'Masquer la légende' : 'Afficher la légende'}</button>
+    </div>
+    {#if affichage.legende}
+      <ul class="regles" id="legende-du-plan">
+        {#each legende as e}
+          <li><i class="pastille {e.cle}" style={e.couleur ? `--pion: ${e.couleur}` : undefined}></i><span><b>{e.nom}</b>{e.regle ? ` : ${e.regle}.` : ''}</span></li>
+        {/each}
+      </ul>
+    {/if}
     {#if reliefGenant(salle) && salle.combat && !salle.combat.fini}
       <p class="meta">Les ennemis qui marchent contournent les zones dangereuses et prennent les escaliers. Ceux qui volent ou flottent les ignorent.</p>
     {/if}

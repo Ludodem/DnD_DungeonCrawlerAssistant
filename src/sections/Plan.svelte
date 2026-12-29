@@ -1,6 +1,7 @@
 <script lang="ts">
   import { couleurPion } from '../lib/couleurs';
   import { metres } from '../lib/format';
+  import { decrireCase } from '../lib/legende';
   import { vivant } from '../moteur/combat';
   import type { Dir, Partie, Salle } from '../moteur/types';
 
@@ -26,9 +27,38 @@
   const colonnes = $derived(Array.from({ length: salle.l }, (_, i) => i));
   const lignes = $derived(Array.from({ length: salle.h }, (_, i) => i));
   const escaliers = $derived(salle.zones.flatMap((z) => z.escaliers));
+
+  /* Toucher une case ouvre une bulle qui dit ce qui s'y trouve. Elle se referme si on touche ailleurs. */
+  let choisie = $state<[number, number] | null>(null);
+  let zone = $state<HTMLElement>();
+  const bulle = $derived(choisie ? decrireCase(p, salle, choisie[0], choisie[1]) : null);
+  // Un autre plan (autre salle) : la bulle n'a plus lieu d'être.
+  $effect(() => {
+    void salle.id;
+    choisie = null;
+  });
+
+  function toucher(e: MouseEvent) {
+    const svg = e.currentTarget as SVGSVGElement;
+    const r = svg.getBoundingClientRect();
+    const ux = ((e.clientX - r.left) / r.width) * L - m;
+    const uy = ((e.clientY - r.top) / r.height) * H - m;
+    // Une porte déborde du mur : un appui juste à côté de la grille vaut pour la case du bord.
+    if (ux < -10 || uy < -10 || ux > salle.l * c + 10 || uy > salle.h * c + 10) return void (choisie = null);
+    const x = Math.min(salle.l - 1, Math.max(0, Math.floor(ux / c)));
+    const y = Math.min(salle.h - 1, Math.max(0, Math.floor(uy / c)));
+    choisie = choisie && choisie[0] === x && choisie[1] === y ? null : [x, y];
+  }
+  function ailleurs(e: Event) {
+    if (choisie && zone && !zone.contains(e.target as Node)) choisie = null;
+  }
 </script>
 
-<svg viewBox="0 0 {L} {H}" role="img" aria-label="Plan de la salle, {salle.l} cases sur {salle.h}">
+<svelte:document onpointerdown={ailleurs} onkeydown={(e) => e.key === 'Escape' && (choisie = null)} />
+
+<div class="plan-zone" bind:this={zone}>
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<svg viewBox="0 0 {L} {H}" role="img" aria-label="Plan de la salle, {salle.l} cases sur {salle.h}. La légende sous le plan décrit chaque élément." onclick={toucher}>
   <rect class="fl" x={m} y={m} width={salle.l * c} height={salle.h * c} />
   {#each salle.zones as z}
     <rect class={z.t === 'haut' ? 'zh' : 'zb'} x={m + z.x * c} y={m + z.y * c} width={z.l * c} height={z.h * c} />
@@ -75,4 +105,19 @@
     <circle class="mk" style="--pion: {couleurPion(x.label)}" {cx} {cy} r="9.5" />
     <text class="mt" x={cx} y={cy + 3}>{x.label}</text>
   {/each}
+  {#if choisie}<rect class="sel" x={m + choisie[0] * c} y={m + choisie[1] * c} width={c} height={c} />{/if}
 </svg>
+{#if choisie && bulle}
+  {@const gauche = ((m + (choisie[0] + 0.5) * c) / L) * 100}
+  {@const enBas = choisie[1] < salle.h / 2}
+  <div
+    class="bulle"
+    class:bas={enBas}
+    role="status"
+    style="left: {Math.min(78, Math.max(22, gauche))}%; {enBas ? `top: ${((m + (choisie[1] + 1) * c) / H) * 100}%` : `bottom: ${100 - ((m + choisie[1] * c) / H) * 100}%`}"
+  >
+    <b>{bulle.titre}</b>
+    {#each bulle.lignes as l}<p>{l}</p>{/each}
+  </div>
+{/if}
+</div>
