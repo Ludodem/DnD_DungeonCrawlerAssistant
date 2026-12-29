@@ -58,6 +58,7 @@
     <h3 class="pousse">Combat, round {f.round}</h3>
     {#if !f.fini}<button class="btn" onclick={() => agir(A.roundSuivant)}>Round suivant</button>{/if}
   </div>
+  {#if f.surprise && !f.fini && f.round === 1}<p class="flash"><b>Vous êtes surpris.</b> Chaque personnage lance son initiative avec un désavantage.</p>{/if}
   {#if p.persos?.length && !f.fini}
     {#key `${salle.id}:${f.num}`}<Initiative {p} {salle} />{/key}
   {/if}

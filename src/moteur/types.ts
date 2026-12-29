@@ -108,6 +108,8 @@ export interface Combat {
   comptes: Record<string, number>;
   seq: number;
   fini: boolean;
+  /** Les ennemis ont surpris le groupe : désavantage à l'initiative des personnages. */
+  surprise?: boolean;
   /** Combat fini et rangé par la table : sa carte se réduit à une ligne. */
   range?: boolean;
   /** L'initiative des personnages, saisie par la table ; ceux qui ont fini leur tour ce round ; ceux qui ont dépensé leur réaction. */
@@ -195,6 +197,16 @@ export interface Perso {
   joueur?: string;
 }
 
+/** Un état qui pèse sur un personnage. `ref` : posé par l'outil, d'après l'attaque de monstre qui l'a causé. */
+export interface EtatPj {
+  id: number;
+  nom: string;
+  /** Ce que disait l'attaque : la durée, la façon d'y mettre fin. */
+  detail?: string;
+  source?: string;
+  ref?: string;
+}
+
 /** Où et quand un fait s'est produit. `combat` : le numéro du combat (0 hors combat). */
 interface Lieu {
   salle: number;
@@ -233,6 +245,11 @@ export interface Partie {
   sorti?: boolean;
   /** Patrouilles déjà attirées par les fouilles. */
   patrouilles?: number;
+  /** Les états en cours, par personnage, et le compteur qui les numérote. */
+  etats?: Record<string, EtatPj[]>;
+  seqEtat?: number;
+  /** Repos courts pris dans le donjon. */
+  repos?: number;
   /** Le groupe, et le personnage désigné : c'est à lui que vont les dégâts infligés, subis, les soins. */
   persos?: Perso[];
   choisi?: string;

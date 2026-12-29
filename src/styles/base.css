@@ -204,3 +204,8 @@ button.chip.pj.on { background: var(--brine); border-color: var(--brine); color:
 @keyframes surgir { from { opacity: 0; transform: scale(0.88) translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes croiser { from { opacity: 0; transform: rotate(-35deg) scale(0.4); } to { opacity: 1; transform: none; } }
 @keyframes onde { from { opacity: 0.9; transform: scale(0.5); } to { opacity: 0; transform: scale(1.35); } }
+.etats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; }
+.etats li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 4px 8px; border-radius: 8px; background: var(--lampbg); }
+.etats li > span { min-width: 0; }
+.chip.pj .nb, .medaillon .nb-etats { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--lamp); color: var(--on); font-size: 0.7rem; font-weight: 800; display: inline-grid; place-items: center; }
+.medaillon .nb-etats { position: absolute; top: -4px; left: -4px; border: 2px solid var(--surface); min-width: 22px; height: 22px; }

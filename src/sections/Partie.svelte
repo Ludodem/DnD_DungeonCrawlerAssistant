@@ -15,6 +15,7 @@
   import Fouille from './Fouille.svelte';
   import Groupe from './Groupe.svelte';
   import Ordre from './Ordre.svelte';
+  import Repos from './Repos.svelte';
   import Piege from './Piege.svelte';
   import Plan from './Plan.svelte';
   import Rencontre from './Rencontre.svelte';
@@ -93,6 +94,7 @@
   {#if salle.combat}<Combat {p} {salle} />{/if}
   {#if salle.coffre}{#key salle.id}<Coffre {p} {salle} />{/key}{/if}
   {#key salle.id}<Fouille {p} {salle} />{/key}
+  <Repos {p} {salle} />
   <Sorties {p} {salle} />
   <Carte {p} />
 {/if}

@@ -61,6 +61,15 @@
           {/if}
         {:else}
           Échec : {l.echec}. Réussite : aucun effet.
+          {#if touches}
+            <div class="chips qui-touche">
+              <span class="meta">Ont raté :</span>
+              {#each touches.persos as x (x.id)}
+                {@const e = touches.etat(i, x.id)}
+                <button class="chip pj" class:on={e.cran > 0} aria-pressed={e.cran > 0} onclick={() => touches.basculer(i, x.id)}>{x.nom}</button>
+              {/each}
+            </div>
+          {/if}
         {/if}
       </li>
     {/if}

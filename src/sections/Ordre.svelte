@@ -55,6 +55,7 @@
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7 0 2 7h3l-1 5 6-7H7z" /></svg>
         </button>
         <span class="init">{c.init ?? '?'}</span>
+        {#if c.genre === 'pj' && p.etats?.[c.id]?.length}<span class="nb-etats" aria-label="{p.etats[c.id].length} état{p.etats[c.id].length > 1 ? 's' : ''} en cours">{p.etats[c.id].length}</span>{/if}
         <span class="nom">{c.genre === 'pj' ? c.nom : c.label}</span>
       </li>
     {/each}

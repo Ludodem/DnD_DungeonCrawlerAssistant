@@ -2,10 +2,11 @@ import { DEFS, THEMES, themeDe } from '../contenu';
 import { ajouterMonstres, attaqueOpportunite, numeroDeCombat, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
 import { base, lancerDegats } from './echelle';
 import { caseDePorte, composer, composerPatrouille, compositionBoss, DIRS, generer, ORDRE_DIRS } from './generation';
+import { etatsDans, phrasesDe } from './etats';
 import { ordre, passerLaMain } from './ordre';
 import { repartirTresors } from './tresor';
 import { de } from './hasard';
-import type { Carac, Dir, Fait, Ligne, Monstre, Partie, Perso, Reglages, Salle } from './types';
+import type { Carac, Dir, EtatPj, Fait, Ligne, Monstre, Partie, Perso, Reglages, Salle } from './types';
 import { valeur } from './xp';
 
 /* La partie et tout ce que la table peut y faire. Chaque action modifie la partie en place. */
@@ -197,7 +198,7 @@ export function pjTombe(p: Partie): void {
 /** Ce qu'une ligne d'attaque de monstre inflige : touché puis critique ; pour une sauvegarde, échec puis réussite. */
 function crans(l: Ligne): number[] {
   if (l.k === 'atk') return [l.degats + (l.plus?.degats ?? 0), l.critique + (l.plus?.critique ?? 0)];
-  if (l.k === 'save' && l.degats) return l.moitie ? [l.degats, Math.floor(l.degats / 2)] : [l.degats];
+  if (l.k === 'save') return l.degats ? (l.moitie ? [l.degats, Math.floor(l.degats / 2)] : [l.degats]) : [0];
   return [];
 }
 const refLigne = (m: Monstre, reaction: boolean, i: number): string => `${m.id}:${reaction ? 'r' : 't'}${m.tour}:${i}`;
@@ -225,7 +226,30 @@ export function pjTouche(p: Partie, id: string, reaction: boolean, i: number, pj
   const avant = k < 0 ? 0 : ((journal[k] as Extract<Fait, { k: 'subi' }>).cran ?? 1);
   if (k >= 0) journal.splice(k, 1);
   const cran = avant + 1;
-  if (cran <= paliers.length) ecrire(p, { k: 'subi', ...lieu(p), pj, montant: paliers[cran - 1], source: m.label, ref, cran: cran as 1 | 2 });
+  const note = cran <= paliers.length;
+  if (note) ecrire(p, { k: 'subi', ...lieu(p), pj, montant: paliers[cran - 1], source: m.label, ref, cran: cran as 1 | 2 });
+  // Les états que cette attaque impose suivent la saisie : posés quand elle porte, retirés si on corrige.
+  const etats = (p.etats ??= {});
+  etats[pj] = (etats[pj] ?? []).filter((e) => e.ref !== ref);
+  const porte = note && (l.k === 'atk' || cran === 1);
+  const texte = l.k === 'atk' ? l.note : l.k === 'save' ? l.echec : '';
+  if (porte) for (const nom of etatsDans(texte)) poserEtat(p, pj, nom, { detail: phrasesDe(texte, nom), source: m.label, ref });
+}
+
+/* ---------- les états des personnages ---------- */
+
+function poserEtat(p: Partie, pj: string, nom: string, plus: Partial<EtatPj> = {}): void {
+  const etats = (p.etats ??= {});
+  (etats[pj] ??= []).push({ id: (p.seqEtat = (p.seqEtat ?? 0) + 1), nom, ...plus });
+}
+/** La table pose un état à la main sur un personnage. */
+export function ajouterEtat(p: Partie, pj: string, nom: string): void {
+  const propre = nom.trim().slice(0, 40);
+  if (propre && p.persos?.some((x) => x.id === pj)) poserEtat(p, pj, propre);
+}
+/** L'état a pris fin : la table le retire. */
+export function retirerEtat(p: Partie, pj: string, id: number): void {
+  if (p.etats?.[pj]) p.etats[pj] = p.etats[pj].filter((e) => e.id !== id);
 }
 export function soin(p: Partie, id: string, montant: number): void {
   const m = monstre(p, id);
@@ -434,6 +458,27 @@ function reveler(p: Partie, s: Salle): void {
 }
 
 export const MAX_PATROUILLES = 2;
+
+/**
+ * Une heure de repos court. Deux fois sur six, une patrouille l'interrompt (tant qu'il en reste dans le
+ * donjon) : le repos est perdu. `guet` : la Perception passive de celui qui monte la garde ; sans guetteur, ou
+ * s'il n'entend rien, le groupe est surpris.
+ */
+export function repos(p: Partie, guet?: number, d6 = de(6)): void {
+  const s = salleIci(p);
+  if (p.sorti || (s.combat && !s.combat.fini)) return;
+  if (d6 <= 2 && (p.patrouilles ?? 0) < MAX_PATROUILLES) {
+    patrouille(p, s);
+    const surprise = !(guet != null && guet >= ddPerception(p));
+    s.combat!.surprise = surprise;
+    p.annonce = `${p.annonce.replace('Le bruit de la fouille a attiré une patrouille.', 'Une patrouille interrompt votre repos : il est perdu.')} ${
+      surprise ? "Personne ne l'a entendue venir : vous êtes surpris, lancez l'initiative avec un désavantage." : "Le guetteur l'a entendue à temps : pas de surprise."
+    }`;
+    return;
+  }
+  p.repos = (p.repos ?? 0) + 1;
+  p.annonce = 'Une heure passe sans alerte. Repos court accompli : dépensez vos dés de vie, récupérez ce qui revient après un repos court.';
+}
 /** La porte par laquelle une patrouille arrive : de préférence depuis une salle que le groupe n'a pas encore vue. */
 function porteDePatrouille(p: Partie, s: Salle): Dir | null {
   const dirs = ORDRE_DIRS.filter((k) => s.portes[k]);
@@ -455,7 +500,7 @@ function patrouille(p: Partie, s: Salle): void {
     s.combat.round = 1;
     s.combat.num = numeroDeCombat(p);
     // Nouveau combat : les personnages relancent l'initiative.
-    for (const k of ['initsPj', 'jouesPj', 'reacPj', 'actif', 'courant', 'range'] as const) delete s.combat[k];
+    for (const k of ['initsPj', 'jouesPj', 'reacPj', 'actif', 'courant', 'range', 'surprise'] as const) delete s.combat[k];
   } else s.combat = { num: numeroDeCombat(p), round: 1, monstres: [], inits: {}, lettres: {}, comptes: {}, seq: 0, fini: false };
   for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false, arrivee);
   p.annonce = dir
