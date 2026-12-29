@@ -13,7 +13,8 @@ Outil de table pour jouer un donjon de D&D 2024 sans maître du jeu. Ludovic en 
 - L'outil ne bloque jamais la table. Toute étape a une sortie décidée par les joueurs (tuer, retirer, clore, ouvrir, ignorer), et « Annuler » revient en arrière.
 - Les joueurs jouent sur leur grille physique. L'outil ne connaît pas les positions : les scripts donnent des consignes que l'arbitre applique (« le PJ le plus proche »).
 - Les monstres sont inconnus mais réguliers : un script déterministe par monstre, avec des signes visibles avant les gros coups. Seuls les dés sont aléatoires.
-- Les chiffres des monstres restent cachés, sauf dans la « Vue arbitre ».
+- La CA des ennemis est affichée : la table dit elle-même si une attaque touche. Les autres chiffres (PV, résistances, CR) restent cachés, sauf dans la « Vue arbitre ».
+- Réactions : chaque ennemi en a une par round (`reaction`), rendue au début de son tour. L'attaque d'opportunité se déclenche à la main et reprend la première attaque de corps à corps du script ; une réaction qui dépend du jet d'un PJ (Bouclier) est le seul cas où l'on saisit ce jet.
 - La difficulté d'un test que la table choisit de tenter (social, crochetage, neutraliser un piège) reste cachée jusqu'à ce que le jet soit décidé : passer par le composant `Test.svelte`. Une sauvegarde imposée affiche son DD tout de suite.
 - Des ennemis qui arrivent de dehors (patrouille) entrent par une porte : leurs pions se placent devant elle, jamais au milieu de la salle.
 
@@ -27,6 +28,7 @@ Outil de table pour jouer un donjon de D&D 2024 sans maître du jeu. Ludovic en 
 ## Contenu
 
 - Un donjon est un thème : un fichier de `src/contenu/` de la même forme que `saline.ts`, inscrit dans `index.ts`. Il fournit ses textes, sa banque de types de salle, ses ambiances, les noms de ses décors, ses pièges, ses deux rencontres et la « peau » de chaque monstre.
+- Calibrage : un combat vise le budget d'XP officiel du SRD (`budgetXp` : Tranquille = faible, Standard = modéré, Rude = élevé), jamais plus de trois pions de plus que de PJ ; `tests/calibrage.test.ts` le vérifie à tous les niveaux. Le CR des monstres inventés est estimé (`xp.ts`) avec des seuils de PV relevés sur les créatures du SRD. Si on touche à `base()` ou à un châssis, relancer ces tests.
 - La mécanique des monstres est dans `chassis.ts` (chiffres et script), commune à tous les thèmes. Un thème n'en change que l'apparence, les noms d'attaque, les types de dégâts et les faiblesses. Un monstre s'appelle `thème.châssis`.
 - Une description de salle est assemblée : la phrase du type de salle, un détail tiré de ce type, et souvent une ambiance du thème. Pour plus de variété, ajouter des types et des détails, pas des descriptions entières.
 - Les plans de salle sont dans `generation.ts` (`PLANS`), chacun avec un relief de 0 à 3. Chaque type de salle liste les plans qui lui vont. Le dosage par donjon (`doser`) garantit une majorité de salles simples et une ou deux salles marquantes : ne pas le contourner en ajoutant du décor partout.

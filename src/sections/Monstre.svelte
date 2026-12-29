@@ -1,8 +1,9 @@
 <script lang="ts">
   import { DEFS } from '../contenu';
+  import { couleurPion } from '../lib/couleurs';
   import { CARACS, etatPv, positif, TYPES_DEGATS } from '../lib/format';
   import { agir } from '../lib/partie.svelte';
-  import { caDe, vivant } from '../moteur/combat';
+  import { attaqueDeBase, caDe, vivant } from '../moteur/combat';
   import { base } from '../moteur/echelle';
   import * as A from '../moteur/partie';
   import { bilingue } from '../moteur/sorts';
@@ -21,6 +22,8 @@
   const tpr = $derived(def.tpr ?? 1);
   const aJoue = $derived(m.joue >= tpr);
   const connu = $derived(Object.entries(p.connu[m.type] ?? {}));
+  /** Il a de quoi frapper au corps à corps un PJ qui s'éloigne. */
+  const frappeDePres = $derived(!!attaqueDeBase(def, p.reglages.niveau, p.reglages.n));
 
   function infliger() {
     if (!positif(montant)) return;
@@ -43,8 +46,9 @@
 
 <article class="mon h{etat[0]}" class:out={!vivant(m)}>
   <header>
-    <span class="tok">{m.label}</span>
+    <span class="tok" style="--pion: {couleurPion(m.label)}">{m.label}</span>
     <h4>{def.nom}</h4>
+    {#if vivant(m)}<span class="pill ca">CA {caDe(p, m)}</span>{/if}
     <span class="pill">{etat[1]}</span>
   </header>
   {#if connu.length || (m.conc && vivant(m))}
@@ -57,7 +61,7 @@
   {/if}
   {#if p.arbitre}
     <div class="arb">
-      Arbitre : {m.pv} / {m.pvMax} PV · CA {caDe(p, m)} · CR {valeur(p, m).cr}{def.fixe ? '' : ` · attaque +${base(p.reglages.niveau).atk}`} · résiste {def.res.join(', ') || 'rien'} · faible {def.vul.join(', ') || 'rien'} · insensible {def.imm.join(', ') || 'rien'}
+      Arbitre : {m.pv} / {m.pvMax} PV · CR {valeur(p, m).cr}{def.fixe ? '' : ` · attaque +${base(p.reglages.niveau).atk}`} · résiste {def.res.join(', ') || 'rien'} · faible {def.vul.join(', ') || 'rien'} · insensible {def.imm.join(', ') || 'rien'}
     </div>
   {/if}
   {#if m.msg}<div class="msg">{m.msg}</div>{/if}
@@ -72,6 +76,20 @@
     </div>
     {#if m.dernier}<Lignes lignes={m.dernier} />{/if}
     <div class="row">
+      <span class="meta">Réaction : {m.reaction ? 'utilisée ce round' : 'disponible'}</span>
+      {#if frappeDePres}<button class="btn s" disabled={m.reaction} onclick={() => agir((q) => A.opportunite(q, m.id))}>Attaque d'opportunité</button>{/if}
+    </div>
+    {#if def.bouclier}
+      <div class="row">
+        <input class="grow" type="number" inputmode="numeric" placeholder="Jet d'attaque qui le touche" aria-label="Jet d'attaque qui touche {m.label}" bind:value={attaque} />
+        <button class="btn s" onclick={toucher}>Il réagit ?</button>
+      </div>
+    {/if}
+    {#if m.reac}
+      <div class="lab">Sa réaction</div>
+      <Lignes lignes={m.reac} />
+    {/if}
+    <div class="row">
       <input class="grow" type="number" inputmode="numeric" min="0" placeholder="Dégâts" aria-label="Dégâts infligés à {m.label}" bind:value={montant} />
       <select class="grow" aria-label="Type de dégâts" bind:value={type}>
         <option value="">Type (facultatif)</option>
@@ -80,12 +98,8 @@
       <button class="btn p" onclick={infliger}>Infliger</button>
     </div>
     <details>
-      <summary>Toucher, sauvegardes, options</summary>
+      <summary>Sauvegardes, options</summary>
       <div class="in">
-        <div class="row">
-          <input class="grow" type="number" inputmode="numeric" placeholder="Votre jet d'attaque" aria-label="Jet d'attaque contre {m.label}" bind:value={attaque} />
-          <button class="btn" onclick={toucher}>Ça touche ?</button>
-        </div>
         <div>
           <div class="lab">Il fait une sauvegarde</div>
           <div class="sv">
@@ -95,6 +109,7 @@
         <input value={m.note} placeholder="Note : à terre, concentré sur lui, marqué…" aria-label="Note sur {m.label}" onchange={(e) => agir((q) => A.noter(q, m.id, e.currentTarget.value))} />
         <div class="row">
           {#if m.conc}<button class="btn s" onclick={() => agir((q) => A.finConcentration(q, m.id))}>Son sort a pris fin</button>{/if}
+          <button class="btn s" onclick={() => agir((q) => A.basculerReaction(q, m.id))}>{m.reaction ? 'Lui rendre sa réaction' : 'Il a utilisé sa réaction'}</button>
           <button class="btn s" onclick={soigner}>Soigner du montant saisi</button>
           <button class="btn s d" onclick={() => agir((q) => A.horsCombat(q, m.id))}>Mettre hors de combat</button>
           <button class="btn s" onclick={() => agir((q) => A.retirer(q, m.id))}>Retirer du combat</button>

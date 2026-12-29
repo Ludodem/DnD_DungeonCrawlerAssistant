@@ -16,8 +16,12 @@ function scene(parts: { type: string; n: number }[], niveau = 5): { p: Partie; s
 
 describe('CR estimé', () => {
   it('retrouve des repères connus', () => {
-    // Un monstre de 43 PV, CA 13, +5 pour toucher, 11 dégâts par round : CR 1.
-    expect(nomCr(estimerRang(43, 13, 11, 5))).toBe('1');
+    // Les chiffres typiques des créatures du SRD (PV médians par CR) redonnent leur CR.
+    expect(nomCr(estimerRang(13, 13, 5, 3))).toBe('1/4');
+    expect(nomCr(estimerRang(26, 13, 12, 3))).toBe('1');
+    expect(nomCr(estimerRang(45, 13, 17, 3))).toBe('2');
+    expect(nomCr(estimerRang(65, 13, 23, 4))).toBe('3');
+    expect(nomCr(estimerRang(104, 15, 35, 6))).toBe('5');
     // Très fragile et inoffensif : CR 0. Énorme sur les quatre chiffres : le plafond, CR 20.
     expect(nomCr(estimerRang(4, 10, 1, 2))).toBe('0');
     expect(nomCr(estimerRang(900, 22, 300, 14))).toBe('20');

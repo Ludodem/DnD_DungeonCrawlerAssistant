@@ -3,24 +3,51 @@ import type { Base, Reglages } from './types';
 
 /* L'échelle : les chiffres d'un monstre ordinaire selon le niveau du groupe. Chaque monstre les module. */
 
+/** Le renfort des monstres ordinaires à partir du niveau 5. */
+export const PALIER = { niveau: 5, pv: 1.25, degats: 1.15 };
+
 export function base(L: number): Base {
+  // À partir du niveau 5, les PJ changent de catégorie (attaque supplémentaire, sorts de niveau 3) : les monstres aussi.
+  const palier = L >= PALIER.niveau;
   return {
     atk: 3 + Math.floor(L / 2),
     dd: 11 + Math.floor(L / 2),
     ca: 12 + Math.floor(L / 4),
-    pv: 8 + 7 * L,
-    degats: 3 + 1.6 * L,
+    pv: Math.round((8 + 7 * L) * (palier ? PALIER.pv : 1)),
+    degats: (3 + 1.6 * L) * (palier ? PALIER.degats : 1),
     hi: 3 + Math.floor(L / 2),
     mid: 1 + Math.floor(L / 3),
     lo: -1,
   };
 }
 
-export const DIFF: Record<Reglages['difficulte'], { budget: number; pv: number; nom: string }> = {
-  doux: { budget: 0.9, pv: 0.85, nom: 'Tranquille' },
-  std: { budget: 1.25, pv: 1, nom: 'Standard' },
-  rude: { budget: 1.7, pv: 1.2, nom: 'Rude' },
+export const DIFF: Record<Reglages['difficulte'], { pv: number; nom: string }> = {
+  doux: { pv: 0.85, nom: 'Tranquille' },
+  std: { pv: 1, nom: 'Standard' },
+  rude: { pv: 1.2, nom: 'Rude' },
 };
+
+/*
+ * Le budget d'XP d'un combat, par personnage (SRD 5.2.1, table « XP Budget per Character ») :
+ * difficulté faible, modérée, élevée. Tranquille, Standard et Rude s'y calent dans cet ordre.
+ */
+const BUDGET_XP: [number, number, number][] = [
+  [50, 75, 100],
+  [100, 150, 200],
+  [150, 225, 400],
+  [250, 375, 500],
+  [500, 750, 1100],
+  [600, 1000, 1400],
+  [750, 1300, 1700],
+  [1000, 1700, 2100],
+  [1300, 2000, 2600],
+  [1600, 2300, 3100],
+];
+const COLONNE: Record<Reglages['difficulte'], number> = { doux: 0, std: 1, rude: 2 };
+/** Le budget d'XP d'un combat pour tout le groupe, à la difficulté choisie. */
+export function budgetXp(c: Pick<Reglages, 'n' | 'niveau' | 'difficulte'>): number {
+  return c.n * BUDGET_XP[Math.max(1, Math.min(10, c.niveau)) - 1][COLONNE[c.difficulte]];
+}
 
 /** Lance des d6 autour d'une moyenne visée. `extra` : les dés en plus d'un coup critique. */
 export function lancerDegats(moyenne: number): { total: number; extra: number } {

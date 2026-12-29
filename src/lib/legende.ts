@@ -1,6 +1,7 @@
-import { themeDe } from '../contenu';
+import { DEFS, themeDe } from '../contenu';
 import { regleDanger } from '../moteur/echelle';
 import type { Partie, Salle } from '../moteur/types';
+import { couleurPion } from './couleurs';
 import { degatsDe, metres } from './format';
 
 /* Ce que la table doit savoir pour redessiner la salle et la jouer : chaque élément présent, son nom ici, sa règle. */
@@ -10,6 +11,8 @@ export interface Element {
   cle: 'entree' | 'porte' | 'obstacle' | 'difficile' | 'abri' | 'danger' | 'haut' | 'bas' | 'escalier' | 'ennemis';
   nom: string;
   regle: string;
+  /** Pour les ennemis : la couleur de leurs pions. */
+  couleur?: string;
 }
 
 const maj = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
@@ -37,7 +40,13 @@ export function elements(p: Partie, s: Salle): Element[] {
     out.push({ cle: z.t, nom: `${maj(z.nom)}, ${ou} de ${metres(z.hauteur / 1.5)} m`, regle });
   }
   if (s.zones.some((z) => z.escaliers.length)) out.push({ cle: 'escalier', nom: 'Escalier', regle: '' });
-  if (s.combat && !s.combat.fini && s.combat.round === 1) out.push({ cle: 'ennemis', nom: 'Ennemis, positions de départ', regle: '' });
+  if (s.combat && !s.combat.fini && s.combat.round === 1) {
+    // Une ligne par type d'ennemi, à la couleur de ses pions.
+    const f = s.combat;
+    const places = new Set(f.monstres.filter((m) => m.pos && !m.mort && !m.parti).map((m) => m.type));
+    for (const t of Object.keys(f.lettres).filter((x) => places.has(x)))
+      out.push({ cle: 'ennemis', nom: `Pions ${f.lettres[t]} : ${DEFS[t].pluriel}, positions de départ`, regle: '', couleur: couleurPion(f.lettres[t]) });
+  }
   return out;
 }
 

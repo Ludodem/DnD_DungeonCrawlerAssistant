@@ -67,7 +67,7 @@
     <div class="plan"><Plan {p} {salle} /></div>
     <ul class="regles">
       {#each legende as e}
-        <li><i class="pastille {e.cle}"></i><span><b>{e.nom}</b>{e.regle ? ` : ${e.regle}.` : ''}</span></li>
+        <li><i class="pastille {e.cle}" style={e.couleur ? `--pion: ${e.couleur}` : undefined}></i><span><b>{e.nom}</b>{e.regle ? ` : ${e.regle}.` : ''}</span></li>
       {/each}
     </ul>
     {#if reliefGenant(salle) && salle.combat && !salle.combat.fini}

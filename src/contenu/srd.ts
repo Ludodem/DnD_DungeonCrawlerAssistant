@@ -80,7 +80,7 @@ export const BLOCS: Record<string, (p: PeauBloc) => DefMonstre> = {
       },
       {
         bouclier: 3,
-        traits: ["Réaction, 3 fois par combat : le sort Bouclier (Shield ; +5 à la CA jusqu'à son prochain tour), que l'outil déclenche quand vous vérifiez « Ça touche ? ». À la place, il peut lancer Contresort (Counterspell) sur le premier sort qu'un PJ lance à 12 cases ou moins : le lanceur fait une sauvegarde de Constitution DD 14, sinon son sort est perdu."],
+        traits: ["Réaction, 3 fois par combat : le sort Bouclier (Shield ; +5 à la CA jusqu'à son prochain tour), que l'outil déclenche quand vous saisissez sur sa fiche un jet d'attaque qui le touche. À la place, il peut lancer Contresort (Counterspell) sur le premier sort qu'un PJ lance à 12 cases ou moins : le lanceur fait une sauvegarde de Constitution DD 14, sinon son sort est perdu."],
       },
     ),
 

@@ -92,6 +92,10 @@ export interface Monstre {
   conc?: string;
   /** Mémoire chiffrée du script : usages déjà dépensés, réaction en cours. */
   mem?: Record<string, number>;
+  /** Sa réaction du round est dépensée. Elle revient au début de son tour. */
+  reaction?: boolean;
+  /** Ce que sa réaction a produit (une attaque d'opportunité), affiché jusqu'à son prochain tour. */
+  reac?: Ligne[];
 }
 
 export interface Combat {

@@ -3,6 +3,7 @@ import { DEFS, THEMES } from '../src/contenu';
 import { bilan } from '../src/moteur/bilan';
 import { caseDePorte, DIRS, ORDRE_DIRS } from '../src/moteur/generation';
 import { gagner, objetsDe, vivant } from '../src/moteur/combat';
+import { budgetXp } from '../src/moteur/echelle';
 import * as A from '../src/moteur/partie';
 import { EXCEDENT, lots, objetsAttendus, RARETES, rythme, tirerObjet, XP_POUR_MONTER, xpDuDonjon } from '../src/moteur/tresor';
 import { mulberry } from '../src/moteur/hasard';
@@ -186,8 +187,7 @@ describe('fouilles et patrouilles', () => {
     expect(f.monstres.length).toBeLessThanOrEqual(5);
     // Légère : aucun monstre spécial, et moins lourde qu'un combat ordinaire du donjon.
     expect(f.monstres.every((m) => !DEFS[m.type].fixe)).toBe(true);
-    const poids = f.monstres.reduce((a, m) => a + DEFS[m.type].poids, 0);
-    expect(poids).toBeLessThanOrEqual(0.5 * 4 * 1.25);
+    expect(f.monstres.reduce((a, m) => a + m.xp!, 0)).toBeLessThanOrEqual(0.6 * budgetXp(p.reglages));
     expect(p.annonce).toContain('patrouille');
     // Elle compte dans le bilan comme n'importe quel combat.
     expect(bilan(p).nbRencontres).toBe(f.monstres.length);

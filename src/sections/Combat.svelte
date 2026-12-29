@@ -1,5 +1,6 @@
 <script lang="ts">
   import { DEFS } from '../contenu';
+  import { couleurPion } from '../lib/couleurs';
   import { agir } from '../lib/partie.svelte';
   import * as A from '../moteur/partie';
   import type { Partie, Salle } from '../moteur/types';
@@ -18,22 +19,21 @@
     <h3 class="pousse">Combat, round {f.round}</h3>
     {#if !f.fini}<button class="btn" onclick={() => agir(A.roundSuivant)}>Round suivant</button>{/if}
   </div>
-  <div>
-    <div class="lab">Initiative des ennemis</div>
-    <div class="chips">
-      {#each types as t}
-        <span class="chip"><b>{f.inits[t]}{DEFS[t].tpr === 2 ? ` et ${Math.max(1, f.inits[t] - 10)}` : ''}</b> · {f.lettres[t]} · {DEFS[t].pluriel}</span>
-      {/each}
-    </div>
-  </div>
+  <p class="meta">Les ennemis sont rangés par initiative, la plus haute d'abord. La CA est affichée sur chaque fiche : à vous de dire si une attaque touche.</p>
+  <p class="meta"><b>Réactions.</b> Chaque ennemi en a une par round. Si un PJ sort de son allonge sans se désengager, appuyez sur « Attaque d'opportunité » sur sa fiche.</p>
   <p class="meta"><span class="tag magie">Sort</span> un sort officiel : il se contre, et s'il demande de la concentration, blesser son lanceur peut le rompre. <span class="tag">Capacité</span> un pouvoir propre au monstre : rien de tout cela ne s'y applique.</p>
-  <ul class="see">
-    {#each types as t}
-      <li><b>Pions {f.lettres[t]}, {DEFS[t].pluriel}.</b> {DEFS[t].allure} <span class="meta">{DEFS[t].taille}.</span></li>
+  {#each types as t (t)}
+    <div class="groupe" style="--pion: {couleurPion(f.lettres[t])}">
+      <div class="tete">
+        <span class="tok">{f.lettres[t]}</span>
+        <span class="init">Initiative {f.inits[t]}{DEFS[t].tpr === 2 ? ` et ${Math.max(1, f.inits[t] - 10)}` : ''}</span>
+        <span>{DEFS[t].pluriel}</span>
+      </div>
+      <p class="meta">{DEFS[t].allure} {DEFS[t].taille}.</p>
+    </div>
+    {#each f.monstres.filter((m) => m.type === t) as m (m.id)}
+      <Monstre {p} {m} />
     {/each}
-  </ul>
-  {#each f.monstres as m (m.id)}
-    <Monstre {p} {m} />
   {/each}
   {#if !f.fini}
     <details>

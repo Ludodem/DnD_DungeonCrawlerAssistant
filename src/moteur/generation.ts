@@ -1,5 +1,6 @@
 import { DEFS, GABARITS, GABARITS_DURS, GABARITS_FACILES, THEMES, themeDe } from '../contenu';
-import { DIFF } from './echelle';
+import { base, budgetXp, DIFF, PALIER } from './echelle';
+import { valeurType } from './xp';
 import { type Alea, choisir, entier, hacher, melanger, mulberry } from './hasard';
 import type { Decor, Dir, Genre, Partie, Reglages, Salle, Theme, TypeDecor, TypeSalle, Zone } from './types';
 
@@ -415,12 +416,28 @@ export function compositionBoss(p: Partie): { type: string; n: number }[] {
 }
 
 /** Une patrouille attirée par le bruit : un combat léger, cinq pions au plus. */
+/** Les PV d'un monstre de ce type dans cette salle, avant le petit aléa individuel. */
+export function pvNominaux(p: Partie, s: Salle, type: string): number {
+  const c = p.reglages;
+  const def = DEFS[type];
+  const B = base(c.niveau);
+  // Un adversaire seul suit le nombre de PJ. Il était déjà à la hauteur : le renfort du niveau 5 n'est pas pour lui.
+  if (def.solo) return (B.pv / (c.niveau >= PALIER.niveau ? PALIER.pv : 1)) * def.pvM * def.solo * c.n * DIFF[c.difficulte].pv;
+  return B.pv * def.pvM * (s.echellePv ?? 1);
+}
+
+/** L'XP d'un monstre de ce type pour ce groupe, avec des PV multipliés par `echelle`. */
+function xpDe(p: Partie, type: string, echelle = 1): number {
+  return valeurType(p, type, base(p.reglages.niveau).pv * DEFS[type].pvM * echelle).xp;
+}
+
 export function composerPatrouille(p: Partie): { type: string; n: number }[] {
   const c = p.reglages;
-  const budget = c.n * DIFF[c.difficulte].budget * 0.4 * (c.niveau <= 2 ? 0.75 : 1);
+  // Légère : moins de la moitié du budget d'un combat ordinaire.
+  const cible = budgetXp(c) * 0.4;
   const parts = GABARITS.nuee.map(([chassis, part]) => {
     const type = `${c.theme}.${chassis}`;
-    return { type, n: Math.max(1, Math.round((budget * part) / DEFS[type].poids)) };
+    return { type, n: Math.max(1, Math.round((cible * part) / xpDe(p, type))) };
   });
   while (parts.reduce((a, x) => a + x.n, 0) > 5) {
     parts.sort((a, b) => b.n - a.n);
@@ -435,40 +452,49 @@ const valeurCr = (cr: string): number => (cr.includes('/') ? 1 / Number(cr.split
  * Le monstre spécial d'un combat surprenant, choisi dans l'échelle de son rôle selon le niveau du groupe :
  * le plus fort dont le CR reste à la portée du groupe. Rien si même le plus faible est trop fort.
  */
-export function choisirSpecial(p: Partie, role: string): { type: string; n: number; escorte: number } | null {
+export function choisirSpecial(p: Partie, role: string): { type: string; n: number } | null {
   const c = p.reglages;
   const theme = themeDe(p);
   const echelle = theme.speciaux[role] ?? [];
   // Un monstre inventé suit le niveau du groupe : toujours à sa portée, sauf au niveau 1, trop fragile pour ses sorts.
   const invente = echelle.find((id) => theme.defs[id]);
-  if (invente) return c.niveau < 2 ? null : { type: `${c.theme}.${invente}`, n: c.n >= 6 ? 2 : 1, escorte: 0.5 };
+  if (invente) return c.niveau < 2 ? null : { type: `${c.theme}.${invente}`, n: c.n >= 6 ? 2 : 1 };
   const plafond = Math.max(c.niveau / 2 + 0.5, c.niveau - 2.5);
   const bloc = [...echelle].reverse().find((id) => valeurCr(theme.blocs[id].fixe!.cr) <= plafond);
   if (!bloc) return null;
   const cr = valeurCr(theme.blocs[bloc].fixe!.cr);
   // Un de plus pour un grand groupe, et le double s'il est nettement plus faible que le groupe.
   const n = Math.min(3, (c.n >= 6 ? 2 : 1) * (cr <= c.niveau / 4 ? 2 : 1));
-  return { type: `${c.theme}.${bloc}`, n, escorte: cr >= 1 ? 0.5 : 0.8 };
+  return { type: `${c.theme}.${bloc}`, n };
 }
 
 /** Combien de monstres de chaque type pour cette salle et ce groupe. Fixe aussi l'échelle de PV de la salle. */
+/** L'XP visé pour le combat de cette salle : le budget officiel, un peu moins près de l'entrée, un peu plus au fond. */
+export function cibleXp(p: Partie, s: Salle): number {
+  return budgetXp(p.reglages) * Math.min(1.2, 0.8 + 0.1 * s.profondeur);
+}
+const ECHELLES_PV = [1, 0.85, 1.15, 1.3, 1.5, 1.75, 2];
+
 export function composer(p: Partie, s: Salle): { type: string; n: number }[] {
   const c = p.reglages;
   const special = s.special ? choisirSpecial(p, s.special) : null;
-  // Dans un combat surprenant, le monstre spécial prend la place d'une partie de l'escorte.
-  const budget = c.n * DIFF[c.difficulte].budget * Math.min(1.25, 0.85 + 0.1 * s.profondeur) * (c.niveau <= 2 ? 0.75 : 1) * (1 + Math.max(0, c.niveau - 5) * 0.07) * (special?.escorte ?? 1);
+  const cible = cibleXp(p, s);
+  // Dans un combat surprenant, le monstre spécial prend sa part du budget ; l'escorte en garde au moins un tiers.
+  const reste = special ? Math.max(cible / 3, cible - xpDe(p, special.type) * special.n) : cible;
   const parts = GABARITS[s.gabarit ?? 'equipe'].map(([chassis, part]) => {
     const type = `${c.theme}.${chassis}`;
-    return { type, n: Math.max(1, Math.round((budget * part) / DEFS[type].poids)) };
+    return { type, n: Math.max(1, Math.round((reste * part) / xpDe(p, type))) };
   });
   const total = () => parts.reduce((a, x) => a + x.n, 0) + (special?.n ?? 0);
-  // Pas plus de 9 pions : au-delà, on garde moins de monstres mais plus solides.
-  while (total() > 9 && parts.some((x) => x.n > 1)) {
+  // Pas plus de trois pions de plus que de PJ, et jamais plus de 9 : au-delà, moins de monstres mais plus solides.
+  const plafond = Math.min(9, c.n + 3);
+  while (total() > plafond && parts.some((x) => x.n > 1)) {
     parts.sort((a, b) => b.n - a.n);
     parts[0].n--;
   }
-  const poids = parts.reduce((a, x) => a + x.n * DEFS[x.type].poids, 0);
-  s.echellePv = budget / poids > 1.1 ? Math.min(2, budget / poids) : 1;
+  // Les PV de l'escorte comblent l'écart qui reste avec le budget.
+  const xp = (e: number) => parts.reduce((a, x) => a + x.n * xpDe(p, x.type, e), 0);
+  s.echellePv = ECHELLES_PV.reduce((mieux, e) => (Math.abs(xp(e) - reste) < Math.abs(xp(mieux) - reste) ? e : mieux), 1);
   return special ? [{ type: special.type, n: special.n }, ...parts] : parts;
 }
 

@@ -1,6 +1,6 @@
 import { CONSOMMABLES, DEFS, FAMILLES, themeDe } from '../contenu';
 import { base, DIFF } from './echelle';
-import { composer, compositionBoss } from './generation';
+import { composer, compositionBoss, pvNominaux } from './generation';
 import { type Alea, choisir, entier, hacher, melanger, mulberry } from './hasard';
 import type { Lot, Objet, Partie, Rarete } from './types';
 import { valeurType } from './xp';
@@ -40,9 +40,7 @@ export function xpDuDonjon(p: Partie): number {
   for (const s of p.salles) {
     const parts = s.genre === 'combat' ? composer(p, s) : s.genre === 'boss' ? compositionBoss(p) : [];
     for (const part of parts) {
-      const def = DEFS[part.type];
-      const echelle = def.solo ? def.solo * c.n * DIFF[c.difficulte].pv : s.echellePv ?? 1;
-      total += valeurType(p, part.type, B.pv * def.pvM * echelle).xp * part.n;
+      total += valeurType(p, part.type, pvNominaux(p, s, part.type)).xp * part.n;
     }
   }
   return total;

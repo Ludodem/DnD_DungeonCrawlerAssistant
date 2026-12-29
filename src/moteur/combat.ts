@@ -1,9 +1,9 @@
 import { DEFS } from '../contenu';
 import { base, DIFF, lancer, lancerDegats } from './echelle';
-import { caseDePorte, zoneEn } from './generation';
+import { caseDePorte, pvNominaux, zoneEn } from './generation';
 import { de } from './hasard';
 import { bilingue, lireNom } from './sorts';
-import type { Carac, CtxTour, Ligne, Lot, Monstre, Objet, Partie, Salle } from './types';
+import type { Carac, CtxTour, DefMonstre, Ligne, Lot, Monstre, Objet, Partie, Salle } from './types';
 import { valeurType } from './xp';
 
 /* Le combat : l'outil tient les PV et joue les scripts ; la table peut toujours passer outre. */
@@ -72,11 +72,11 @@ export function ajouterMonstres(p: Partie, s: Salle, type: string, n: number, en
     f.lettres[type] = String.fromCharCode(65 + Object.keys(f.lettres).length);
     f.comptes[type] = 0;
   }
-  const echelle = def.solo ? def.solo * p.reglages.n * DIFF[p.reglages.difficulte].pv : s.echellePv ?? 1;
-  const v = valeurType(p, type, B.pv * def.pvM * echelle);
+  const nominal = pvNominaux(p, s, type);
+  const v = valeurType(p, type, nominal);
   for (let i = 0; i < n; i++) {
     // Un monstre du SRD a les PV de son bloc ; les autres suivent le niveau du groupe, à 10 % près.
-    const pv = def.fixe ? def.fixe.pv : Math.max(1, Math.round(B.pv * def.pvM * echelle * (0.9 + Math.random() * 0.2)));
+    const pv = def.fixe ? def.fixe.pv : Math.max(1, Math.round(nominal * (0.9 + Math.random() * 0.2)));
     f.monstres.push({
       id: `m${f.seq++}`,
       type,
@@ -125,6 +125,75 @@ export function finirConcentration(s: Salle, m: Monstre): string | undefined {
   return sort;
 }
 
+/*
+ * Les réactions. Chaque ennemi en a une par round, qui lui revient au début de son tour. L'outil ne connaît
+ * pas les positions : c'est la table qui dit qu'un PJ vient de sortir de son allonge, et l'ennemi frappe
+ * alors avec la première attaque de corps à corps de son script. Un monstre qui n'en a pas (tireur, lanceur
+ * de sorts) ne fait pas d'attaque d'opportunité.
+ */
+type Coup = { nom: string; note: string } & ({ mult: number; type: string } | { bonus: number; degats: [string, string][] });
+const A_DISTANCE = /à distance|portée \d+/i;
+
+export function attaqueDeBase(def: DefMonstre, L: number, np: number): Coup | null {
+  const B = base(L);
+  let coup: Coup | null = null;
+  const fictif: Monstre = { id: '', type: '', label: '', pv: 1, pvMax: 1, tour: 0, joue: 0, dernier: null, msg: '', note: '', pos: null };
+  for (let n = 0; n < 6 && !coup; n++) {
+    const T: CtxTour = {
+      n,
+      sang: false,
+      L,
+      np,
+      B,
+      mem: {},
+      allieBlesse: false,
+      move() {},
+      info() {},
+      sign() {},
+      cond() {},
+      atk(nom, mult, type, note = '') {
+        if (!coup && !A_DISTANCE.test(note)) coup = { nom, note, mult, type };
+      },
+      save() {},
+      spawn() {},
+      frappe(brut, bonus, degats, note = '') {
+        const { nom, sort } = lireNom(brut);
+        if (!coup && !sort && !A_DISTANCE.test(note)) coup = { nom, note, bonus, degats };
+      },
+      jet() {},
+      concentrer() {},
+      benir() {},
+      soigner() {},
+    };
+    def.tour(T, fictif);
+  }
+  return coup;
+}
+
+/** L'attaque d'opportunité de ce monstre, dés lancés. `null` s'il n'a pas d'attaque de corps à corps. */
+export function attaqueOpportunite(p: Partie, s: Salle, m: Monstre): Ligne[] | null {
+  const def = DEFS[m.type];
+  const coup = attaqueDeBase(def, p.reglages.niveau, p.reglages.n);
+  if (!coup) return null;
+  const B = base(p.reglages.niveau);
+  const b = estBeni(s, m) ? de(4) : 0;
+  // On garde ce que l'attaque fait quand elle touche, pas la consigne de cible de son tour normal.
+  const effet = /cible/i.test(coup.note) ? '' : coup.note;
+  const note = `Contre le PJ qui s'éloigne.${effet ? ` ${effet}` : ''}${b ? ` Bénédiction : +${b} déjà compté.` : ''}`;
+  if ('mult' in coup) {
+    const d = lancerDegats(B.degats * def.degatsM * coup.mult);
+    return [{ k: 'atk', nom: coup.nom, d1: de(20), d2: de(20), bonus: B.atk + b, degats: d.total, critique: d.total + d.extra, type: coup.type, note }];
+  }
+  const [premier, second] = coup.degats;
+  const d = lancer(premier[0]);
+  const ligne: Ligne = { k: 'atk', nom: coup.nom, d1: de(20), d2: de(20), bonus: coup.bonus + b, degats: d.total, critique: d.total + d.extra, type: premier[1], note };
+  if (second) {
+    const e = lancer(second[0]);
+    ligne.plus = { degats: e.total, critique: e.total + e.extra, type: second[1] };
+  }
+  return [ligne];
+}
+
 export function jouerTour(p: Partie, s: Salle, m: Monstre): void {
   const def = DEFS[m.type];
   const f = s.combat!;
@@ -133,6 +202,11 @@ export function jouerTour(p: Partie, s: Salle, m: Monstre): void {
   const mem = (m.mem ??= {});
   // Son Bouclier, s'il en avait levé un, tombe au début de son tour.
   if (mem.bouclierActif) mem.bouclierActif = 0;
+  // Sa réaction lui revient au début de son tour (une fois par round, même s'il y joue deux fois).
+  if (m.joue % (def.tpr ?? 1) === 0) {
+    m.reaction = false;
+    delete m.reac;
+  }
   const allies = f.monstres.filter((x) => x !== m && vivant(x));
   /** Le d4 de Bénédiction, tiré à chaque jet d'attaque. */
   const benediction = () => (estBeni(s, m) ? de(4) : 0);

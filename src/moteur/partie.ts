@@ -1,5 +1,5 @@
 import { DEFS, THEMES, themeDe } from '../contenu';
-import { ajouterMonstres, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
+import { ajouterMonstres, attaqueOpportunite, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
 import { base, lancerDegats } from './echelle';
 import { caseDePorte, composer, composerPatrouille, compositionBoss, DIRS, generer, ORDRE_DIRS } from './generation';
 import { repartirTresors } from './tresor';
@@ -95,12 +95,36 @@ export function touche(p: Partie, id: string, total: number): void {
   const ca = caDe(p, m);
   const mem = (m.mem ??= {});
   if (total < ca) m.msg = `Un ${total} ne le touche pas.`;
-  else if (def.bouclier && !mem.bouclierActif && (mem.bouclier ?? 0) < def.bouclier && total < ca + 5) {
+  else if (def.bouclier && !m.reaction && !mem.bouclierActif && (mem.bouclier ?? 0) < def.bouclier && total < ca + 5) {
     // Réaction : le Bouclier dévie cette attaque et tient jusqu'à son prochain tour.
     mem.bouclier = (mem.bouclier ?? 0) + 1;
     mem.bouclierActif = 1;
-    m.msg = `Il lève la main : Bouclier ! Ce ${total} ne le touche plus, et il reste protégé jusqu'à son prochain tour.`;
-  } else m.msg = `Un ${total} le touche.`;
+    m.reaction = true;
+    m.msg = `Il lève la main : Bouclier ! Sa CA passe à ${ca + 5} jusqu'à son prochain tour, et ce ${total} ne le touche plus.`;
+  } else m.msg = `Un ${total} le touche, il ne peut rien y faire.`;
+}
+
+/** Un PJ sort de son allonge sans se désengager : il frappe, s'il a encore sa réaction et de quoi frapper au corps à corps. */
+export function opportunite(p: Partie, id: string): void {
+  const m = monstre(p, id);
+  if (!m || !vivant(m)) return;
+  if (m.reaction) {
+    m.msg = 'Il a déjà utilisé sa réaction ce round.';
+    return;
+  }
+  const lignes = attaqueOpportunite(p, salleIci(p), m);
+  if (!lignes) return;
+  m.reaction = true;
+  m.reac = lignes;
+  m.msg = '';
+}
+
+/** La table note qu'il a dépensé (ou retrouvé) sa réaction : une réaction décrite dans ses traits, ou une erreur à corriger. */
+export function basculerReaction(p: Partie, id: string): void {
+  const m = monstre(p, id);
+  if (!m) return;
+  m.reaction = !m.reaction;
+  if (!m.reaction) delete m.reac;
 }
 export function jetSauvegarde(p: Partie, id: string, carac: Carac): void {
   const m = monstre(p, id);

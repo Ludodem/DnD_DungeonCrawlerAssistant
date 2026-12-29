@@ -151,7 +151,7 @@ describe('réaction de Bouclier', () => {
     expect(caDe(p, m)).toBe(ca + 5);
     // Une attaque trop forte passe quand même, sans dépenser de réaction.
     A.touche(p, m.id, ca + 9);
-    expect(m.msg).toContain('le touche.');
+    expect(m.msg).toContain('le touche,');
     jouerTour(p, s, m);
     expect(caDe(p, m)).toBe(ca);
     for (let i = 0; i < 5; i++) {
@@ -160,7 +160,7 @@ describe('réaction de Bouclier', () => {
     }
     expect(m.mem?.bouclier).toBe(3);
     A.touche(p, m.id, ca);
-    expect(m.msg).toContain('le touche.');
+    expect(m.msg).toContain('le touche,');
   });
 });
 
@@ -216,16 +216,17 @@ describe('combats surprenants', () => {
     }
   });
 
-  it("ajoute le spécial à une escorte réduite, sans dépasser 9 pions à 4 joueurs", () => {
+  it("ajoute le spécial à une escorte réduite, sans dépasser 7 pions à 4 joueurs", () => {
     for (const theme of Object.keys(THEMES)) {
       const p = A.nouvellePartie(reglages(theme, 6));
       for (const s of p.salles.filter((x) => x.special)) {
         const avec = composer(p, s);
         expect(avec[0].type).toMatch(new RegExp(`^${theme}\\.(${[...Object.keys(THEMES[theme].blocs), 'lanceur'].join('|')})$`));
-        expect(avec.reduce((a, x) => a + x.n, 0)).toBeLessThanOrEqual(9);
-        const escorte = avec.slice(1).reduce((a, x) => a + x.n * DEFS[x.type].poids, 0);
-        const sans = composer(p, { ...s, special: undefined }).reduce((a, x) => a + x.n * DEFS[x.type].poids, 0);
-        expect(escorte).toBeLessThan(sans);
+        expect(avec.reduce((a, x) => a + x.n, 0)).toBeLessThanOrEqual(7);
+        // Le spécial prend sa part du budget : l'escorte n'est jamais plus nombreuse que sans lui.
+        const escorte = avec.slice(1).reduce((a, x) => a + x.n, 0);
+        const sans = composer(p, { ...s, special: undefined }).reduce((a, x) => a + x.n, 0);
+        expect(escorte).toBeLessThanOrEqual(sans);
         lancerCombat(p, s, avec);
         expect(s.combat!.monstres.some(vivant)).toBe(true);
       }

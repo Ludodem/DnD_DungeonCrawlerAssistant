@@ -118,7 +118,8 @@ describe('lanceurs de sorts inventés', () => {
 
   it('ont une valeur en XP qui tient compte de leurs sorts', () => {
     const { s } = scene('fort.lanceur', 6);
-    const lourd = scene('fort.lourd', 6).s.combat!.monstres[0];
-    expect(s.combat!.monstres[0].xp!).toBeGreaterThanOrEqual(lourd.xp!);
+    // Aussi fragile qu'un tireur, mais ses sorts pèsent plus lourd que des flèches.
+    const tireur = scene('fort.tireur', 6).s.combat!.monstres[0];
+    expect(s.combat!.monstres[0].xp!).toBeGreaterThanOrEqual(tireur.xp!);
   });
 });

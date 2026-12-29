@@ -13,7 +13,12 @@ import type { CtxTour, DefMonstre, Monstre, Partie } from './types';
 const NOMS = ['0', '1/8', '1/4', '1/2'];
 export const nomCr = (rang: number): string => NOMS[rang] ?? String(rang - 3);
 const XP = [10, 25, 50, 100, 200, 450, 700, 1100, 1800, 2300, 2900, 3900, 5000, 5900, 7200, 8400, 10000, 11500, 13000, 15000, 18000, 20000, 22000, 25000];
-const PV_MAX = [6, 35, 49, 70, 85, 100, 115, 130, 145, 160, 175, 190, 205, 220, 235, 250, 265, 280, 295, 310, 325, 340, 355, 400];
+/*
+ * PV par CR : relevés sur les 329 créatures du SRD 5.2.1 (médianes : 9 PV au CR 1/8, 26 au CR 1, 45 au CR 2,
+ * 65 au CR 3, 104 au CR 5, 178 au CR 10). Chaque seuil est à mi-chemin entre deux médianes. La table du
+ * Dungeon Master's Guide de 2014 demandait bien plus de PV et sous-estimait les petits monstres d'un ou deux rangs.
+ */
+const PV_MAX = [6, 11, 17, 23, 35, 55, 70, 90, 113, 125, 140, 155, 170, 188, 205, 220, 235, 250, 265, 280, 295, 310, 325, 400];
 const DEGATS_MAX = [1, 3, 5, 8, 14, 20, 26, 32, 38, 44, 50, 56, 62, 68, 74, 80, 86, 92, 98, 104, 110, 116, 122, 140];
 const CA = [13, 13, 13, 13, 13, 13, 13, 14, 15, 15, 15, 16, 16, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19];
 const ATK = [3, 3, 3, 3, 3, 3, 4, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 8, 9, 10, 10, 10, 10];

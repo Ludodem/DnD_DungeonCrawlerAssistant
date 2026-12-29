@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { couleurPion } from '../lib/couleurs';
   import { metres } from '../lib/format';
   import { vivant } from '../moteur/combat';
   import type { Dir, Partie, Salle } from '../moteur/types';
@@ -71,7 +72,7 @@
   {#each pions as x (x.id)}
     {@const cx = m + x.pos![0] * c + c / 2}
     {@const cy = m + x.pos![1] * c + c / 2}
-    <circle class="mk" {cx} {cy} r="9.5" />
+    <circle class="mk" style="--pion: {couleurPion(x.label)}" {cx} {cy} r="9.5" />
     <text class="mt" x={cx} y={cy + 3}>{x.label}</text>
   {/each}
 </svg>
