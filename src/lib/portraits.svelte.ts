@@ -1,6 +1,6 @@
 /*
- * Les portraits des personnages. Ils restent sur l'appareil (jamais dans le dépôt ni dans la partie), réduits
- * à un petit carré, et se retrouvent par le nom du personnage d'une partie à l'autre.
+ * Les portraits des personnages. Le médaillon cadré reste sur l'appareil (jamais dans la partie), réduit
+ * à un petit carré, et se retrouve par le nom du personnage d'une partie à l'autre.
  */
 const CLEF = 'donjon-sans-mj:portraits';
 /** Côté du portrait gardé, en pixels : net sur un médaillon de 48 px, même sur un écran très dense. */
@@ -28,18 +28,29 @@ function ecrire(): boolean {
 }
 
 /*
- * Choisir un portrait se fait en deux temps : l'image choisie ouvre le recadrage (`Recadrage.svelte`), et c'est
- * lui qui enregistre le carré retenu.
+ * Choisir un portrait se fait en deux temps, dans la même fenêtre (`Recadrage.svelte`) : on prend une image,
+ * dans la galerie du groupe ou sur l'appareil, puis on la cadre. `url` vide : on en est au choix de l'image.
  */
-export const recadrage = $state<{ demande: { nom: string; url: string } | null }>({ demande: null });
+export const recadrage = $state<{ demande: { nom: string; url: string | null } | null }>({ demande: null });
 
-export function demanderPortrait(nom: string, fichier: File): void {
+const liberer = (url: string | null | undefined): void => {
+  if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+};
+/** Ouvre le choix du portrait d'un personnage. */
+export function ouvrirPortrait(nom: string): void {
   if (!cle(nom)) return;
   annulerRecadrage();
-  recadrage.demande = { nom, url: URL.createObjectURL(fichier) };
+  recadrage.demande = { nom, url: null };
+}
+/** L'image à cadrer : un fichier de l'appareil, ou l'adresse d'une image de la galerie. `null` revient au choix. */
+export function prendreImage(source: File | string | null): void {
+  const d = recadrage.demande;
+  if (!d) return;
+  liberer(d.url);
+  d.url = source instanceof File ? URL.createObjectURL(source) : source;
 }
 export function annulerRecadrage(): void {
-  if (recadrage.demande) URL.revokeObjectURL(recadrage.demande.url);
+  liberer(recadrage.demande?.url);
   recadrage.demande = null;
 }
 /** Garde le portrait recadré (une image en `data:`). Faux si l'appareil a refusé de l'enregistrer. */

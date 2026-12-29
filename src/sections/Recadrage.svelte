@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { annulerRecadrage, COTE, enregistrerPortrait, recadrage } from '../lib/portraits.svelte';
+  import { GALERIE } from '../lib/galerie';
+  import { annulerRecadrage, COTE, enregistrerPortrait, portraitDe, prendreImage, recadrage, retirerPortrait } from '../lib/portraits.svelte';
 
   /*
-   * Le recadrage d'un portrait : l'image glisse sous un médaillon rond, on zoome à la molette, au curseur ou en
-   * pinçant. Ce qu'on voit dans le rond est ce qui sera gardé.
+   * Le portrait d'un personnage, en deux temps. D'abord l'image : une de la galerie du groupe, ou un fichier de
+   * l'appareil. Puis le cadrage : l'image glisse sous un médaillon rond, on zoome à la molette, au curseur ou
+   * en pinçant. Ce qu'on voit dans le rond est ce qui sera gardé.
    */
   const VUE = 260;
   const ZOOM_MAX = 4;
@@ -39,13 +41,28 @@
 
   $effect(() => {
     if (demande && fenetre && !fenetre.open) {
-      largeur = hauteur = 0;
-      zoom = 1;
       erreur = '';
       fenetre.showModal();
     }
     if (!demande && fenetre?.open) fenetre.close();
   });
+
+  // Une autre image (ou le retour au choix) : on repart d'un cadrage neuf.
+  $effect(() => {
+    void demande?.url;
+    largeur = hauteur = 0;
+    zoom = 1;
+  });
+
+  function importer(e: Event & { currentTarget: HTMLInputElement }) {
+    const f = e.currentTarget.files?.[0];
+    if (f) prendreImage(f);
+    e.currentTarget.value = '';
+  }
+  function retirer() {
+    if (demande) retirerPortrait(demande.nom);
+    annulerRecadrage();
+  }
 
   function charge() {
     if (!image) return;
@@ -111,7 +128,23 @@
 </script>
 
 <dialog class="recadrage" bind:this={fenetre} onclose={annulerRecadrage} aria-labelledby="recadrage-titre">
-  {#if demande}
+  {#if demande && !demande.url}
+    <h2 id="recadrage-titre">Portrait de {demande.nom}</h2>
+    <p class="meta">Choisissez une image, vous la cadrerez ensuite.</p>
+    <ul class="galerie">
+      {#each GALERIE as g (g.url)}
+        <li><button type="button" onclick={() => prendreImage(g.url)}><img src={g.url} alt={g.description} loading="lazy" /></button></li>
+      {/each}
+    </ul>
+    <label class="btn">
+      Importer une image de cet appareil
+      <input type="file" accept="image/*" hidden onchange={importer} />
+    </label>
+    <div class="row">
+      {#if portraitDe(demande.nom)}<button class="btn d" type="button" onclick={retirer}>Retirer son portrait</button>{/if}
+      <button class="btn" type="button" onclick={annulerRecadrage}>Annuler</button>
+    </div>
+  {:else if demande}
     <h2 id="recadrage-titre">Portrait de {demande.nom}</h2>
     <p class="meta">Faites glisser l'image pour la placer dans le médaillon. Zoomez avec le curseur, la molette, ou en pinçant.</p>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -144,7 +177,7 @@
     </label>
     {#if erreur}<p class="flash" role="alert">{erreur}</p>{/if}
     <div class="row">
-      <button class="btn" type="button" onclick={annulerRecadrage}>Annuler</button>
+      <button class="btn" type="button" onclick={() => prendreImage(null)}>Autre image</button>
       <button class="btn p" type="button" disabled={!largeur} onclick={valider}>Garder ce cadrage</button>
     </div>
   {/if}
