@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ATTRIBUTION, THEMES } from '../contenu';
+  import { imageDuDonjon } from '../lib/decor';
   import { commencer, lireGroupe, type Nom } from '../lib/partie.svelte';
   import { ouvrirPortrait, portraitDe } from '../lib/portraits.svelte';
   import type { Reglages } from '../moteur/types';
@@ -25,7 +26,8 @@
   }
 </script>
 
-<header class="top">
+<div class="ecran" data-donjon={theme}>
+<header class="top hero grand" style={imageDuDonjon(theme) ? `background-image: url(${imageDuDonjon(theme)})` : undefined}>
   <h1>Donjon sans MJ</h1>
   <p>Des donjons pour D&amp;D 2024, sans maître du jeu. L'outil garde les secrets et dit ce que font les monstres. Vous jouez sur votre grille, et c'est toujours la table qui tranche.</p>
 </header>
@@ -106,3 +108,4 @@
 </section>
 
 <p class="pied">{ATTRIBUTION}</p>
+</div>

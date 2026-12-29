@@ -1,8 +1,11 @@
 import '@fontsource/atkinson-hyperlegible/latin-400.css';
 import '@fontsource/atkinson-hyperlegible/latin-700.css';
-import '@fontsource/bricolage-grotesque/latin-600.css';
-import '@fontsource/bricolage-grotesque/latin-800.css';
+import '@fontsource/alegreya/latin-500.css';
+import '@fontsource/alegreya/latin-500-italic.css';
+import '@fontsource/alegreya/latin-700.css';
+import '@fontsource/alegreya/latin-800.css';
 import './styles/base.css';
+import './styles/lanterne.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
 

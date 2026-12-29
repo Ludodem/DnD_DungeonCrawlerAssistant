@@ -2,6 +2,7 @@
   import { themeDe } from '../contenu';
   import { metres } from '../lib/format';
   import { affichage, basculerLegende } from '../lib/affichage.svelte';
+  import { imageDuDonjon } from '../lib/decor';
   import { elements, reliefGenant } from '../lib/legende';
   import { agir, annuler, jeu } from '../lib/partie.svelte';
   import { ordreConnu } from '../moteur/ordre';
@@ -25,6 +26,7 @@
   const theme = $derived(themeDe(p));
   const salle = $derived(p.salles[p.ici]);
   const legende = $derived(elements(p, salle));
+  const image = $derived(imageDuDonjon(p.reglages.theme));
   const bandeau = $derived(!!p.persos?.length && ordreConnu(salle.combat));
   let voirButin = $state(false);
 
@@ -38,15 +40,24 @@
   }
 </script>
 
+<div class="ecran" data-donjon={p.reglages.theme}>
 <div class="bar">
   <span class="name">{theme.titre}</span>
-  <button class="btn s" disabled={!jeu.annulables} onclick={annuler}>Annuler</button>
+  <button class="outil" disabled={!jeu.annulables} aria-label="Annuler" onclick={annuler}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg><span>Annuler</span>
+  </button>
   {#if p.sorti}
     <button class="btn s" onclick={versDonjon}>Revenir dans le donjon</button>
   {:else}
-    <button class="btn s" aria-expanded={voirButin} onclick={() => (voirButin = !voirButin)}>Butin · {p.or} po</button>
-    <button class="btn s" aria-pressed={p.arbitre} onclick={() => agir(basculerArbitre)}>Vue arbitre : {p.arbitre ? 'oui' : 'non'}</button>
-    <button class="btn s" onclick={versBilan}>Sortir du donjon</button>
+    <button class="outil" aria-expanded={voirButin} aria-label="Butin · {p.or} po" onclick={() => (voirButin = !voirButin)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M9.5 14.3c.5 1 1.4 1.5 2.5 1.5 1.4 0 2.5-.8 2.5-1.9s-1-1.6-2.5-1.9-2.5-.8-2.5-1.9 1.1-1.9 2.5-1.9c1.1 0 2 .5 2.5 1.5M12 6.5v11" /></svg><span>{p.or} po</span>
+    </button>
+    <button class="outil" aria-pressed={p.arbitre} aria-label="Vue arbitre : {p.arbitre ? 'oui' : 'non'}" onclick={() => agir(basculerArbitre)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg><span>Arbitre</span>
+    </button>
+    <button class="outil" aria-label="Sortir du donjon" onclick={versBilan}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h5v18h-5M10 17l5-5-5-5M15 12H3" /></svg><span>Sortir</span>
+    </button>
     {#if bandeau}<Ordre {p} {salle} />{/if}
     <Groupe {p} puces={!bandeau} />
   {/if}
@@ -65,13 +76,13 @@
     </section>
   {/if}
 
-  <section class="card">
-    <div class="row">
-      <h2 class="pousse">{salle.nom}</h2>
+  <section class="card salle">
+    <div class="hero" style={image ? `background-image: url(${image})` : undefined}>
+      <h2>{salle.nom}</h2>
       <span class="meta">{salle.l} × {salle.h} cases, soit {metres(salle.l)} m × {metres(salle.h)} m</span>
     </div>
-    {#if salle.genre === 'entree'}<p>{theme.intro}</p>{/if}
-    <p class="read">{salle.texte}</p>
+    {#if salle.genre === 'entree'}<p class="intro">{theme.intro}</p>{/if}
+    <p class="read lettrine">{salle.texte}</p>
     <div class="plan"><Plan {p} {salle} /></div>
     <div class="row">
       <span class="meta pousse">Touchez une case du plan pour savoir ce qui s'y trouve.</span>
@@ -98,3 +109,4 @@
   <Sorties {p} {salle} />
   <Carte {p} />
 {/if}
+</div>

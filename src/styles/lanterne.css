@@ -1,0 +1,246 @@
+/*
+ * L'habillage « à la lueur de la lanterne » : fond sombre et chaud, parchemin pour ce qui se lit à voix haute
+ * et pour le plan, or pour les titres, une teinte par donjon. La mise en page reste dans base.css : ce fichier
+ * ne fait que l'habiller.
+ */
+
+/* ---------- une teinte par donjon ---------- */
+.ecran { display: contents; }
+[data-donjon='saline'] { --brine: #6fd0c8; }
+[data-donjon='fort'] { --brine: #ff9257; }
+[data-donjon='tour'] { --brine: #8fb8ff; }
+[data-donjon='crypte'] { --brine: #a9cf9f; }
+
+/* ---------- fond et texte ---------- */
+body {
+  background:
+    radial-gradient(900px 520px at 50% -120px, #3a2712 0%, transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+h1, h2, h3, h4 { font-weight: 800; letter-spacing: 0.005em; }
+.meta { color: var(--muted); }
+.field label, .lab { color: var(--or); letter-spacing: 0.08em; font-size: 0.78rem; }
+::selection { background: var(--lamp); color: var(--on); }
+
+/* ---------- cartes ---------- */
+.card {
+  background: linear-gradient(180deg, #261e15 0%, #1d1610 100%);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 26px rgb(0 0 0 / 0.38);
+}
+.card h2 { font-size: 1.5rem; color: var(--or); }
+.card h3 { font-size: 1.22rem; color: var(--or); }
+/* Les actions d'à-côté (fouille, repos, carte) : en retrait, pour laisser la salle et le combat devant. */
+.card.sec { background: #18120c; border-color: #382c1e; box-shadow: none; padding: 14px; gap: 10px; }
+.card.sec h3 { font-size: 1.08rem; color: var(--muted); }
+
+/* ---------- en-têtes illustrés ---------- */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  min-height: 156px;
+  margin: -16px -16px 0;
+  padding: 14px 16px 12px;
+  border-radius: 13px 13px 0 0;
+  background-color: #1a130c;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(18 14 10 / 0) 0%, rgb(18 14 10 / 0.3) 50%, #251d14 100%);
+}
+.hero h2, .hero h1 { color: #fff3dc; text-shadow: 0 2px 10px rgb(0 0 0 / 0.9); }
+.card .hero h2 { font-size: 1.7rem; }
+.hero .meta { color: #e2d3b6; text-shadow: 0 1px 6px rgb(0 0 0 / 0.9); }
+.top.hero.grand {
+  margin: -16px -16px 0;
+  min-height: 230px;
+  border-radius: 0 0 18px 18px;
+  padding: 18px 16px 16px;
+}
+.top.hero.grand::after { background: linear-gradient(180deg, rgb(18 14 10 / 0) 0%, rgb(18 14 10 / 0.35) 45%, rgb(18 14 10 / 0.92) 100%); }
+.top.hero.grand p { color: #eadcc2; text-shadow: 0 1px 6px rgb(0 0 0 / 0.9); }
+
+/* ---------- ce qui se lit à voix haute : sur parchemin ---------- */
+.read {
+  max-width: none;
+  border: 0;
+  border-radius: 4px;
+  padding: 14px 16px;
+  background: var(--parch) url('../assets/parchemin.jpg') center / 320px;
+  color: var(--encre);
+  font: 500 1.16rem/1.5 var(--fd);
+  box-shadow: inset 0 0 28px rgb(122 84 32 / 0.45), 0 3px 12px rgb(0 0 0 / 0.5);
+}
+.read.lettrine::first-letter {
+  float: left;
+  font-size: 3.1em;
+  line-height: 0.82;
+  font-weight: 800;
+  padding: 4px 8px 0 0;
+  color: #8a2f14;
+}
+.intro { font: italic 500 1.08rem/1.5 var(--fd); color: #e2d3b6; }
+
+/* ---------- champs et boutons ---------- */
+input, select { background: var(--creux); border-color: var(--line); color: var(--ink); border-radius: 10px; }
+input::placeholder { color: #8f8069; }
+input:focus, select:focus { border-color: var(--brine); }
+.btn {
+  background: linear-gradient(180deg, #352a1d 0%, #261d14 100%);
+  border: 1px solid #604c34;
+  border-radius: 10px;
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 0 rgb(0 0 0 / 0.35);
+}
+.btn:hover:not(:disabled) { border-color: var(--brine); }
+.btn:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05); }
+.btn.p {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brine) 88%, #fff) 0%, color-mix(in srgb, var(--brine) 82%, #000) 100%);
+  border-color: color-mix(in srgb, var(--brine) 55%, #000);
+  color: var(--on);
+}
+.btn.l {
+  background: linear-gradient(180deg, #f6bd62 0%, #d58f2c 100%);
+  border-color: #8a5a14;
+  color: var(--on);
+}
+.btn.d { color: var(--bad); border-color: #7d3c34; background: linear-gradient(180deg, #2d1a16 0%, #231411 100%); }
+
+/* ---------- barre du haut ---------- */
+.bar {
+  background: #120e0a;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 10px 18px -12px #000;
+  margin: 0 -16px;
+  padding: 8px 16px;
+  gap: 6px;
+}
+.bar .name { font-size: 1.12rem; color: var(--or); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 0; }
+.outil {
+  flex: none;
+  min-width: 52px;
+  min-height: 46px;
+  padding: 4px 6px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--ink);
+  font: 700 0.68rem var(--fb);
+  cursor: pointer;
+}
+.outil svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.outil:hover:not(:disabled) { border-color: var(--line); background: #1f1810; }
+.outil:disabled { opacity: 0.35; cursor: default; }
+.outil[aria-pressed='true'], .outil[aria-expanded='true'] { color: var(--on); background: var(--lamp); border-color: var(--lamp); }
+
+/* ---------- annonces ---------- */
+.flash { background: var(--lampbg); border-left-color: var(--lamp); border-radius: 8px; }
+.trait { border-left-color: #6a5233; color: #e2d3b6; }
+
+/* ---------- le plan : une carte à l'encre sur parchemin ---------- */
+.plan, .regles {
+  /* Sur le parchemin, les pions reprennent des couleurs franches et un chiffre clair. */
+  --pA: #a3271f; --pB: #1f4f96; --pC: #5f3190; --pD: #1e6a3c; --pE: #7a5600; --pF: #3b4650;
+}
+.plan {
+  background: var(--parch) url('../assets/parchemin.jpg') center / 360px;
+  border: 1px solid #7a5f38;
+  border-radius: 6px;
+  box-shadow: inset 0 0 36px rgb(122 84 32 / 0.5), 0 3px 12px rgb(0 0 0 / 0.5);
+}
+.fl { fill: #fff8e6; opacity: 0.32; }
+.gl { stroke: #5a4326; opacity: 0.32; }
+.wl { stroke: var(--encre); stroke-width: 3.6; stroke-linejoin: round; }
+.fp { fill: #3a2a18; }
+.fe { fill: #6a5233; opacity: 0.4; }
+.fw { fill: #9a5a1c; opacity: 0.85; }
+.fd { fill: #b0362e; opacity: 0.3; }
+.fdx { stroke: #9c2f28; }
+.zh { fill: #fffdf2; opacity: 0.45; }
+.zb { fill: var(--encre); opacity: 0.26; }
+.zhb { stroke: var(--encre); stroke-width: 2; }
+.zbb { stroke: var(--encre); }
+.zt { fill: var(--encre); }
+.es { stroke: var(--encre); }
+.ct { fill: var(--encre2); font-weight: 700; }
+.dr { fill: var(--encre); }
+.de { fill: #9c2f16; }
+.dt, .mt { fill: #fff8e6; }
+.sel { stroke: #9c2f16; }
+.regles {
+  background: var(--parch) url('../assets/parchemin.jpg') center / 360px;
+  color: var(--encre);
+  border-radius: 6px;
+  padding: 10px 12px;
+  box-shadow: inset 0 0 28px rgb(122 84 32 / 0.4);
+}
+.pastille.entree { background: #9c2f16; }
+.pastille.porte { background: var(--encre); }
+.pastille.obstacle { background: #3a2a18; }
+.pastille.abri { background: #9a5a1c; opacity: 1; }
+.pastille.difficile { background: #6a5233; opacity: 0.55; }
+.pastille.danger { background: #b0362e; opacity: 0.6; }
+.pastille.haut { border-color: var(--encre); background: #fffdf2; }
+.pastille.bas { border-color: var(--encre); background: rgb(43 29 15 / 0.26); }
+.pastille.escalier { border-color: var(--encre); }
+.bulle { background: #17110b; color: var(--ink); border: 1px solid var(--or); box-shadow: 0 6px 18px rgb(0 0 0 / 0.6); }
+.bulle b { color: var(--or); }
+
+/* ---------- carte du donjon ---------- */
+.mr { fill: #2b2118; stroke: var(--or); } .mc { fill: var(--lamp); stroke: var(--or); }
+.mu { fill: none; stroke: #7a6a52; } .ml { stroke: var(--or); } .mx { fill: var(--ink); }
+
+/* ---------- combat ---------- */
+.mon { background: #1a140e; border-color: #3d3021; border-left-width: 6px; border-radius: 12px; }
+.mon h4 { font-size: 1.2rem; }
+.tok { box-shadow: 0 0 0 2px #17110b, 0 0 0 3.5px var(--pion, var(--bad)); font-family: var(--fb); }
+.mon .pill.ca { border-color: var(--or); color: var(--or); }
+.lines { background: #2c2110; border: 1px solid #5c451d; border-radius: 10px; }
+.lines .big, .dd { color: var(--lamp); font-family: var(--fb); font-weight: 700; }
+.lines small { color: #c9b891; }
+.tag { border-color: #8f8069; color: #c9b891; }
+.groupe .tete { font-size: 1.1rem; }
+.chip { background: var(--creux); border-color: var(--line); }
+.aide summary { font-size: 0.9rem; }
+.victoire { background: linear-gradient(180deg, #45300f 0%, #2d200c 100%); border-color: var(--lamp); box-shadow: 0 0 28px rgb(235 169 74 / 0.25); }
+.victoire h3 { color: #ffe2a6; font-size: 1.5rem; }
+.etats li { background: #33250f; border: 1px solid #5c451d; }
+
+/* ---------- ordre de jeu ---------- */
+.medaillon .face { border-color: #120e0a; outline-color: #6a5233; box-shadow: 0 3px 8px rgb(0 0 0 / 0.6); }
+.medaillon .init { background: #0c0906; color: var(--or); border: 1px solid var(--or); }
+.medaillon .reac { border-color: #120e0a; }
+.medaillon .reac.vide { background: #1a140e; border-color: #4d3d2a; color: #6a5a45; }
+.medaillon.actif .face { outline-color: var(--lamp); box-shadow: 0 0 0 5px rgb(235 169 74 / 0.22), 0 0 18px rgb(235 169 74 / 0.6); }
+.medaillon .nom { color: var(--muted); }
+.medaillon.actif .nom { color: var(--lamp); }
+
+/* ---------- bilan ---------- */
+.tile { background: var(--creux); border-color: var(--line); border-radius: 10px; }
+.tile .num { color: var(--or); font-family: var(--fb); font-weight: 700; }
+.perso { border-top-color: var(--line); }
+
+/* ---------- fenêtres ---------- */
+.recadrage { background: #211a13; border-color: var(--or); box-shadow: 0 20px 60px #000; }
+.recadrage::backdrop { background: rgb(8 5 3 / 0.78); }
+.rond { background: var(--creux); }
+
+/* ---------- le volet du personnage désigné : une seule ligne dans la barre ---------- */
+.equipe summary { font-size: 0.82rem; min-height: 26px; }

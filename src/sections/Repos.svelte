@@ -17,7 +17,7 @@
 </script>
 
 {#if possible}
-  <section class="card">
+  <section class="card sec">
     <h3>Repos court</h3>
     <p class="meta">
       Une heure dans cette salle : dés de vie, et tout ce qui revient après un repos court.

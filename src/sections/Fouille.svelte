@@ -23,7 +23,7 @@
 </script>
 
 {#if possible}
-  <section class="card">
+  <section class="card sec">
     <h3>Fouiller la salle</h3>
     {#if salle.fouillee}
       <p>{salle.trouve ? `Vous trouvez ${salle.trouve}, ajoutés au butin.` : 'Vous ne trouvez rien de plus ici.'}</p>

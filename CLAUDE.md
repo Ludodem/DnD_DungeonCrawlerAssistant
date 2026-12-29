@@ -28,6 +28,7 @@ Outil de table pour jouer un donjon de D&D 2024 sans maître du jeu. Ludovic en 
 - `src/moteur/` ne dépend d'aucune interface et tout y est testé. Une règle nouvelle arrive avec son test.
 - La partie est du JSON pur (c'est la sauvegarde) : pas de classes ni de fonctions dedans. Si sa forme change, convertir les parties déjà enregistrées ou changer `v`.
 - Avant de pousser : `npm test` et `npm run build`.
+- Habillage : `styles/base.css` porte la mise en page et les jetons de couleur, `styles/lanterne.css` l'habillage « à la lueur de la lanterne » (un seul thème, sombre ; parchemin pour ce qui se lit à voix haute et pour le plan ; une teinte par donjon via `data-donjon`). L'image d'en-tête de chaque donjon est dans `src/assets/themes/`, branchée dans `lib/decor.ts`. Pas d'image de monstre fournie par Ludovic : il devrait lire leur description.
 
 ## Contenu
 

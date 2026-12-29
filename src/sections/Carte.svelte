@@ -36,7 +36,7 @@
   const c = $derived(p.reglages);
 </script>
 
-<section class="card mini">
+<section class="card sec mini">
   <div class="row">
     <h3 class="pousse">Carte</h3>
     <span class="meta">{c.n} PJ niveau {c.niveau} · {DIFF[c.difficulte].nom} · graine {c.graine}</span>

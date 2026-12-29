@@ -63,9 +63,14 @@
     {#key `${salle.id}:${f.num}`}<Initiative {p} {salle} />{/key}
   {/if}
   {#if !f.fini}
-    <p class="meta">Les ennemis sont rangés par initiative, la plus haute d'abord. La CA est affichée sur chaque fiche : à vous de dire si une attaque touche.</p>
-    <p class="meta"><b>Réactions.</b> Chaque ennemi en a une par round. Si un PJ sort de son allonge sans se désengager, appuyez sur « Attaque d'opportunité » sur sa fiche.</p>
-    <p class="meta"><span class="tag magie">Sort</span> un sort officiel : il se contre, et s'il demande de la concentration, blesser son lanceur peut le rompre. <span class="tag">Capacité</span> un pouvoir propre au monstre : rien de tout cela ne s'y applique.</p>
+    <details class="aide">
+      <summary>Aide : initiative, réactions, sorts</summary>
+      <div class="in">
+        <p class="meta">Les ennemis sont rangés par initiative, la plus haute d'abord. La CA est affichée sur chaque fiche : à vous de dire si une attaque touche.</p>
+        <p class="meta"><b>Réactions.</b> Chaque ennemi en a une par round. Si un PJ sort de son allonge sans se désengager, appuyez sur « Attaque d'opportunité » sur sa fiche.</p>
+        <p class="meta"><span class="tag magie">Sort</span> un sort officiel : il se contre, et s'il demande de la concentration, blesser son lanceur peut le rompre. <span class="tag">Capacité</span> un pouvoir propre au monstre : rien de tout cela ne s'y applique.</p>
+      </div>
+    </details>
   {/if}
   {#each types as t (t)}
     <div class="groupe" style="--pion: {couleurPion(f.lettres[t])}">

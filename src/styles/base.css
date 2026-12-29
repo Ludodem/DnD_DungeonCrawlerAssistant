@@ -1,18 +1,13 @@
-/* Outil de table : une colonne, gros boutons, l'ambre réservé à ce que font les monstres. */
+/* Outil de table : une colonne, gros boutons, l'ambre réservé à ce que font les monstres. L'habillage est dans lanterne.css. */
 :root {
-  --bg: #e8eeec; --surface: #f9fbfa; --ink: #14282b; --muted: #566b6d; --line: #c5d1cf;
-  --brine: #0c6b6c; --on: #fff; --lamp: #a85f0c; --lampbg: #fbefd9; --bad: #b0362e; --good: #2b7748;
-  --pA: #b0362e; --pB: #2a62b0; --pC: #6f3fa0; --pD: #2b7748; --pE: #8a6200; --pF: #46525e;
-  --fd: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif;
+  color-scheme: dark;
+  --bg: #120e0a; --surface: #211a13; --ink: #f1e8d8; --muted: #b9a98f; --line: #4d3d2a;
+  --brine: #6fd0c8; --on: #17110a; --lamp: #eba94a; --lampbg: #36270f; --bad: #f2877b; --good: #86d29f;
+  --pA: #f08277; --pB: #86b6f2; --pC: #c9a2f0; --pD: #70c893; --pE: #e0b34f; --pF: #b5c2cc;
+  /* Le parchemin et son encre, l'or des titres, le fond des champs. */
+  --parch: #e9d6ae; --encre: #2b1d0f; --encre2: #644b2c; --or: #dcb974; --creux: #17110b;
+  --fd: 'Alegreya', Georgia, 'Times New Roman', serif;
   --fb: 'Atkinson Hyperlegible', Verdana, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #0d191c; --surface: #16282c; --ink: #e3ecea; --muted: #93a9a9; --line: #2c4449;
-    --pA: #f08277; --pB: #86b6f2; --pC: #c9a2f0; --pD: #70c893; --pE: #e0b34f; --pF: #b5c2cc;
-    --brine: #58c6bf; --on: #07201f; --lamp: #eeb056; --lampbg: #33290f; --bad: #f08277; --good: #70c893;
-  }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
