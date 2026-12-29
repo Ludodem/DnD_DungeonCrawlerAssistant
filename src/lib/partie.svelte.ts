@@ -25,8 +25,35 @@ export function annuler(): void {
   ecrire(jeu.p);
 }
 
-export function commencer(r: Reglages): void {
-  jeu.p = nouvellePartie(r);
+/** Un réglage qui ne mérite pas un « Annuler » (désigner un personnage) : enregistré, mais hors de l'historique. */
+export function noter(f: (p: Partie) => void): void {
+  if (!jeu.p) return;
+  f(jeu.p);
+  ecrire(jeu.p);
+}
+
+const CLEF_GROUPE = 'donjon-sans-mj:groupe';
+export interface Nom {
+  nom: string;
+  joueur: string;
+}
+/** Le groupe de la dernière partie, pour ne pas le ressaisir. */
+export function lireGroupe(): Nom[] {
+  try {
+    const o = JSON.parse(localStorage.getItem(CLEF_GROUPE) ?? '[]') as unknown;
+    return Array.isArray(o) ? o.map((x) => ({ nom: String(x?.nom ?? ''), joueur: String(x?.joueur ?? '') })) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function commencer(r: Reglages, noms: Nom[] = []): void {
+  try {
+    localStorage.setItem(CLEF_GROUPE, JSON.stringify(noms));
+  } catch {
+    /* stockage refusé : on ne retient pas le groupe */
+  }
+  jeu.p = nouvellePartie(r, noms);
   historique = [];
   jeu.annulables = 0;
   ecrire(jeu.p);

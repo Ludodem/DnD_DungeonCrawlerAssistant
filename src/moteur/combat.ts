@@ -3,7 +3,7 @@ import { base, DIFF, lancer, lancerDegats } from './echelle';
 import { caseDePorte, pvNominaux, zoneEn } from './generation';
 import { de } from './hasard';
 import { bilingue, lireNom } from './sorts';
-import type { Carac, CtxTour, DefMonstre, Ligne, Lot, Monstre, Objet, Partie, Salle } from './types';
+import type { Carac, CtxTour, DefMonstre, Ligne, Lot, Monstre, Objet, Partie, Salle, Savoir } from './types';
 import { valeurType } from './xp';
 
 /* Le combat : l'outil tient les PV et joue les scripts ; la table peut toujours passer outre. */
@@ -54,8 +54,10 @@ function caseLibre(p: Partie, s: Salle, enHauteur: boolean): [number, number] | 
   return c ? [c[0], c[1]] : null;
 }
 
+export const numeroDeCombat = (p: Partie): number => (p.combats = (p.combats ?? 0) + 1);
+
 export function lancerCombat(p: Partie, s: Salle, parts: { type: string; n: number }[]): void {
-  s.combat = { round: 1, monstres: [], inits: {}, lettres: {}, comptes: {}, seq: 0, fini: false };
+  s.combat = { num: numeroDeCombat(p), round: 1, monstres: [], inits: {}, lettres: {}, comptes: {}, seq: 0, fini: false };
   for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false);
 }
 
@@ -281,24 +283,26 @@ export function jouerTour(p: Partie, s: Salle, m: Monstre): void {
 }
 
 /** Applique des dégâts. Avec un type, les résistances jouent et la table les découvre. */
-export function infligerDegats(p: Partie, s: Salle, m: Monstre, montant: number, type: string): void {
+/** Rend ce que le monstre a réellement encaissé, l'effet de sa résistance ou de sa faiblesse, et s'il en est mort. */
+export function infligerDegats(p: Partie, s: Salle, m: Monstre, montant: number, type: string): { montant: number; effet?: Savoir; tue: boolean } {
   const def = DEFS[m.type];
   let x = montant;
   let txt = '';
+  let effet: Savoir | undefined;
   if (type) {
     const connu = (p.connu[m.type] ??= {});
     if (def.imm.includes(type)) {
       x = 0;
-      txt = 'Aucun effet : cela ne lui fait rien.';
-      connu[type] = 'imm';
+      txt = 'Sans effet : cela ne lui fait rien.';
+      connu[type] = effet = 'imm';
     } else if (def.res.includes(type)) {
       x = Math.floor(montant / 2);
-      txt = `Il résiste : ${x} dégâts seulement.`;
-      connu[type] = 'res';
+      txt = `Peu efficace, il résiste : ${x} dégâts seulement.`;
+      connu[type] = effet = 'res';
     } else if (def.vul.includes(type)) {
       x = montant * 2;
-      txt = `Point faible ! ${x} dégâts.`;
-      connu[type] = 'vul';
+      txt = `Très efficace, c'est son point faible : ${x} dégâts !`;
+      connu[type] = effet = 'vul';
     }
   }
   const avant = m.pv;
@@ -318,7 +322,9 @@ export function infligerDegats(p: Partie, s: Salle, m: Monstre, montant: number,
     else txt += ` Il garde sa concentration (${jet} contre DD ${dd}).`;
   }
   m.msg = txt;
+  const tue = m.pv === 0;
   verifierFin(p, s);
+  return { montant: x, effet, tue };
 }
 
 export function verifierFin(p: Partie, s: Salle): void {

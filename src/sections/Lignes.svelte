@@ -1,12 +1,18 @@
 <script lang="ts">
   import { degatsDe } from '../lib/format';
-  import type { Ligne } from '../moteur/types';
+  import type { Ligne, Perso } from '../moteur/types';
 
-  let { lignes }: { lignes: Ligne[] } = $props();
+  interface Touches {
+    persos: Perso[];
+    etat: (i: number, pj: string) => { cran: 0 | 1 | 2; montant: number };
+    basculer: (i: number, pj: string) => void;
+  }
+  /* `touches` : sous chaque attaque, un bouton par personnage pour noter qui l'a prise. */
+  let { lignes, touches }: { lignes: Ligne[]; touches?: Touches } = $props();
 </script>
 
 <ul class="lines">
-  {#each lignes as l}
+  {#each lignes as l, i}
     {#if l.k === 'move'}
       <li><b>Déplacement.</b> {l.t}</li>
     {:else if l.k === 'info'}
@@ -28,6 +34,15 @@
           Avec avantage : {haut + l.bonus}{#if haut === 20 && l.d1 !== 20}&nbsp;(20 naturel, {critique} dégâts){/if} · avec désavantage : {bas + l.bonus}{#if bas === 1 && l.d1 !== 1}&nbsp;(1 naturel){/if} · en cas de critique : {critique} dégâts
         </small>
         {#if l.note}<small>{l.note}</small>{/if}
+        {#if touches}
+          <div class="chips qui-touche">
+            <span class="meta">Touché :</span>
+            {#each touches.persos as x (x.id)}
+              {@const e = touches.etat(i, x.id)}
+              <button class="chip pj" class:on={e.cran > 0} aria-pressed={e.cran > 0} onclick={() => touches.basculer(i, x.id)}>{x.nom}{e.cran ? ` −${e.montant}${e.cran === 2 ? ' critique' : ''}` : ''}</button>
+            {/each}
+          </div>
+        {/if}
       </li>
     {:else if l.k === 'save'}
       <li>
@@ -35,6 +50,15 @@
         <b>{l.nom}</b>{#if l.en && l.en !== l.nom}&nbsp;<span class="en">{l.en}</span>{/if}<b>.</b> Cible : {l.zone}. Sauvegarde de {l.carac} <span class="big">DD {l.dd}</span>.
         {#if l.degats}
           Échec : <span class="big">{l.degats}</span> {degatsDe(l.type)}{l.echec ? `, et ${l.echec}` : ''}. Réussite : {l.moitie ? 'moitié des dégâts' : 'aucun effet'}.
+          {#if touches}
+            <div class="chips qui-touche">
+              <span class="meta">Dans la zone :</span>
+              {#each touches.persos as x (x.id)}
+                {@const e = touches.etat(i, x.id)}
+                <button class="chip pj" class:on={e.cran > 0} aria-pressed={e.cran > 0} onclick={() => touches.basculer(i, x.id)}>{x.nom}{e.cran ? ` −${e.montant}${e.cran === 2 ? ' moitié' : ''}` : ''}</button>
+              {/each}
+            </div>
+          {/if}
         {:else}
           Échec : {l.echec}. Réussite : aucun effet.
         {/if}

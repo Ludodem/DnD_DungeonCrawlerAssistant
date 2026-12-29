@@ -11,6 +11,7 @@
   import Coffre from './Coffre.svelte';
   import Combat from './Combat.svelte';
   import Fouille from './Fouille.svelte';
+  import Groupe from './Groupe.svelte';
   import Piege from './Piege.svelte';
   import Plan from './Plan.svelte';
   import Rencontre from './Rencontre.svelte';
@@ -41,6 +42,7 @@
     <button class="btn s" aria-expanded={voirButin} onclick={() => (voirButin = !voirButin)}>Butin · {p.or} po</button>
     <button class="btn s" aria-pressed={p.arbitre} onclick={() => agir(basculerArbitre)}>Vue arbitre : {p.arbitre ? 'oui' : 'non'}</button>
     <button class="btn s" onclick={versBilan}>Sortir du donjon</button>
+    <Groupe {p} />
   {/if}
 </div>
 

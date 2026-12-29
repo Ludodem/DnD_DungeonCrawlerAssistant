@@ -1,18 +1,24 @@
 import { DEFS, THEMES, themeDe } from '../contenu';
-import { ajouterMonstres, attaqueOpportunite, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
+import { ajouterMonstres, attaqueOpportunite, numeroDeCombat, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
 import { base, lancerDegats } from './echelle';
 import { caseDePorte, composer, composerPatrouille, compositionBoss, DIRS, generer, ORDRE_DIRS } from './generation';
 import { repartirTresors } from './tresor';
 import { de } from './hasard';
-import type { Carac, Dir, Monstre, Partie, Reglages, Salle } from './types';
+import type { Carac, Dir, Fait, Ligne, Monstre, Partie, Perso, Reglages, Salle } from './types';
+import { valeur } from './xp';
 
 /* La partie et tout ce que la table peut y faire. Chaque action modifie la partie en place. */
 
 export const NOMS_CARAC: Record<Carac, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' };
 
-export function nouvellePartie(voulu: Reglages): Partie {
+/** `noms` : les personnages présents, dans l'ordre. Ceux qui manquent s'appellent « PJ 1 », « PJ 2 »… */
+export function nouvellePartie(voulu: Reglages, noms: { nom: string; joueur?: string }[] = []): Partie {
   const reglages: Reglages = { ...voulu, theme: THEMES[voulu.theme] ? voulu.theme : 'saline' };
-  const p: Partie = { v: 2, reglages, salles: generer(reglages), ici: 0, depuis: null, or: 0, butin: [], clef: false, plan: false, connu: {}, gagne: false, annonce: '', ordre: 1, arbitre: false };
+  const persos: Perso[] = Array.from({ length: reglages.n }, (_, i) => {
+    const joueur = noms[i]?.joueur?.trim();
+    return { id: `j${i}`, nom: noms[i]?.nom?.trim() || `PJ ${i + 1}`, ...(joueur ? { joueur } : {}) };
+  });
+  const p: Partie = { v: 2, reglages, salles: generer(reglages), ici: 0, depuis: null, or: 0, butin: [], clef: false, plan: false, connu: {}, gagne: false, annonce: '', ordre: 1, arbitre: false, persos, journal: [] };
   Object.assign(p.salles[0], { exploree: true, faite: true, ordre: 1 });
   repartirTresors(p);
   return p;
@@ -78,9 +84,91 @@ export function tourMonstre(p: Partie, id: string): void {
   const m = monstre(p, id);
   if (m) jouerTour(p, salleIci(p), m);
 }
-export function degats(p: Partie, id: string, montant: number, type: string): void {
+/* ---------- le journal : qui a fait quoi, pour les statistiques ---------- */
+
+function lieu(p: Partie): { salle: number; combat: number; round: number } {
+  const s = salleIci(p);
+  const f = s.combat && !s.combat.fini ? s.combat : null;
+  return { salle: s.id, combat: f?.num ?? 0, round: f?.round ?? 0 };
+}
+const ecrire = (p: Partie, fait: Fait): void => void (p.journal ??= []).push(fait);
+
+/** Désigne le personnage qui agit ou qui subit. Le désigner une seconde fois le lâche. */
+export function designer(p: Partie, id: string): void {
+  p.choisi = p.choisi === id ? undefined : p.persos?.some((x) => x.id === id) ? id : undefined;
+}
+
+/** Vrai si de nouveaux dégâts peuvent se rattacher à l'attaque précédente : même personnage, même combat, même tour. */
+export function attaqueEnCours(p: Partie): boolean {
+  const d = p.derniereAttaque;
+  const ici = lieu(p);
+  return !!d && d.pj === p.choisi && d.combat === ici.combat && d.round === ici.round;
+}
+
+/**
+ * La table inflige des dégâts à un monstre. `suite` : ils font partie de la même attaque que les précédents
+ * (une zone qui touche plusieurs ennemis). `nom` : le nom de l'attaque, si la table veut le garder.
+ */
+export function degats(p: Partie, id: string, montant: number, type: string, opt: { suite?: boolean; nom?: string } = {}): void {
   const m = monstre(p, id);
-  if (m && montant > 0) infligerDegats(p, salleIci(p), m, montant, type);
+  if (!m || !(montant > 0)) return;
+  // Le lieu se lit avant le coup : s'il est fatal au dernier ennemi, le combat est déjà clos après.
+  const ici = lieu(p);
+  const suite = !!opt.suite && attaqueEnCours(p);
+  const v = valeur(p, m);
+  const r = infligerDegats(p, salleIci(p), m, montant, type);
+  const attaque = suite ? p.derniereAttaque!.id : (p.attaques = (p.attaques ?? 0) + 1);
+  const nom = opt.nom?.trim() || undefined;
+  p.derniereAttaque = { id: attaque, pj: p.choisi, combat: ici.combat, round: ici.round };
+  ecrire(p, { k: 'degats', ...ici, pj: p.choisi, attaque, ...(nom ? { nom } : {}), cible: m.label, type, saisi: montant, montant: r.montant, ...(r.effet ? { effet: r.effet } : {}) });
+  if (r.tue) ecrire(p, { k: 'tue', ...ici, pj: p.choisi, cible: m.label, nom: DEFS[m.type].nom, cr: v.cr, xp: v.xp });
+}
+
+/** Le personnage désigné subit des dégâts saisis à la main (piège, zone dangereuse, correction). */
+export function pjSubit(p: Partie, montant: number, source?: string): void {
+  if (p.choisi && montant > 0) ecrire(p, { k: 'subi', ...lieu(p), pj: p.choisi, montant, ...(source ? { source } : {}) });
+}
+/** Le personnage désigné rend des PV à quelqu'un. */
+export function pjSoigne(p: Partie, montant: number): void {
+  if (p.choisi && montant > 0) ecrire(p, { k: 'soin', ...lieu(p), pj: p.choisi, montant });
+}
+/** Le personnage désigné tombe à 0 PV. */
+export function pjTombe(p: Partie): void {
+  if (p.choisi) ecrire(p, { k: 'ko', ...lieu(p), pj: p.choisi });
+}
+
+/** Ce qu'une ligne d'attaque de monstre inflige : touché puis critique ; pour une sauvegarde, échec puis réussite. */
+function crans(l: Ligne): number[] {
+  if (l.k === 'atk') return [l.degats + (l.plus?.degats ?? 0), l.critique + (l.plus?.critique ?? 0)];
+  if (l.k === 'save' && l.degats) return l.moitie ? [l.degats, Math.floor(l.degats / 2)] : [l.degats];
+  return [];
+}
+const refLigne = (m: Monstre, reaction: boolean, i: number): string => `${m.id}:${reaction ? 'r' : 't'}${m.tour}:${i}`;
+
+/** Ce que le journal a retenu pour ce personnage sur cette ligne : 0 (rien), 1 ou 2, et le montant. */
+export function toucheNotee(p: Partie, m: Monstre, reaction: boolean, i: number, pj: string): { cran: 0 | 1 | 2; montant: number } {
+  const ref = refLigne(m, reaction, i);
+  const fait = p.journal?.find((x) => x.k === 'subi' && x.ref === ref && x.pj === pj);
+  return fait && fait.k === 'subi' ? { cran: fait.cran ?? 1, montant: fait.montant } : { cran: 0, montant: 0 };
+}
+
+/**
+ * Un personnage est touché par une ligne du tour (ou de la réaction) d'un monstre. Chaque appui passe au cran
+ * suivant : touché, puis coup critique (ou réussite à moitié), puis plus rien.
+ */
+export function pjTouche(p: Partie, id: string, reaction: boolean, i: number, pj: string): void {
+  const m = monstre(p, id);
+  const l = m && (reaction ? m.reac : m.dernier)?.[i];
+  if (!m || !l || !p.persos?.some((x) => x.id === pj)) return;
+  const paliers = crans(l);
+  if (!paliers.length) return;
+  const ref = refLigne(m, reaction, i);
+  const journal = (p.journal ??= []);
+  const k = journal.findIndex((x) => x.k === 'subi' && x.ref === ref && x.pj === pj);
+  const avant = k < 0 ? 0 : ((journal[k] as Extract<Fait, { k: 'subi' }>).cran ?? 1);
+  if (k >= 0) journal.splice(k, 1);
+  const cran = avant + 1;
+  if (cran <= paliers.length) ecrire(p, { k: 'subi', ...lieu(p), pj, montant: paliers[cran - 1], source: m.label, ref, cran: cran as 1 | 2 });
 }
 export function soin(p: Partie, id: string, montant: number): void {
   const m = monstre(p, id);
@@ -143,6 +231,9 @@ export function finConcentration(p: Partie, id: string): void {
 export function horsCombat(p: Partie, id: string): void {
   const m = monstre(p, id);
   if (!m) return;
+  const ici = lieu(p);
+  const v = valeur(p, m);
+  if (!m.mort) ecrire(p, { k: 'tue', ...ici, pj: p.choisi, cible: m.label, nom: DEFS[m.type].nom, cr: v.cr, xp: v.xp });
   m.pv = 0;
   m.mort = true;
   finirConcentration(salleIci(p), m);
@@ -298,7 +389,8 @@ function patrouille(p: Partie, s: Salle): void {
     // Un nouveau combat dans la même salle : on repart du round 1, le plan montre où ils se placent.
     s.combat.fini = false;
     s.combat.round = 1;
-  } else s.combat = { round: 1, monstres: [], inits: {}, lettres: {}, comptes: {}, seq: 0, fini: false };
+    s.combat.num = numeroDeCombat(p);
+  } else s.combat = { num: numeroDeCombat(p), round: 1, monstres: [], inits: {}, lettres: {}, comptes: {}, seq: 0, fini: false };
   for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false, arrivee);
   p.annonce = dir
     ? `Le bruit de la fouille a attiré une patrouille. Elle entre par la porte ${DIRS[dir].nom} : placez ses pions devant cette porte, comme sur le plan.`

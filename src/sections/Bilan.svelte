@@ -4,6 +4,7 @@
   import * as A from '../moteur/partie';
   import type { Partie } from '../moteur/types';
   import Butin from './Butin.svelte';
+  import Stats from './Stats.svelte';
 
   let { p }: { p: Partie } = $props();
   const b = $derived(bilan(p));
@@ -70,6 +71,8 @@
     </div>
   </section>
 {/each}
+
+<Stats {p} />
 
 <Butin {p} />
 

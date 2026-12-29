@@ -3,6 +3,7 @@
   import { couleurPion } from '../lib/couleurs';
   import { CARACS, etatPv, positif, TYPES_DEGATS } from '../lib/format';
   import { agir } from '../lib/partie.svelte';
+  import { saisie } from '../lib/saisie.svelte';
   import { attaqueDeBase, caDe, vivant } from '../moteur/combat';
   import { base } from '../moteur/echelle';
   import * as A from '../moteur/partie';
@@ -25,10 +26,24 @@
   /** Il a de quoi frapper au corps à corps un PJ qui s'éloigne. */
   const frappeDePres = $derived(!!attaqueDeBase(def, p.reglages.niveau, p.reglages.n));
 
-  function infliger() {
+  const persos = $derived(p.persos ?? []);
+  const auteur = $derived(persos.find((x) => x.id === p.choisi));
+  // Un autre personnage agit : son type de dégâts n'est pas celui du précédent.
+  $effect(() => {
+    void p.choisi;
+    type = '';
+  });
+  /** Pour noter qui un monstre a touché, sous chacune de ses attaques. */
+  const touches = (reaction: boolean) =>
+    persos.length
+      ? { persos, etat: (i: number, pj: string) => A.toucheNotee(p, m, reaction, i, pj), basculer: (i: number, pj: string) => agir((q) => A.pjTouche(q, m.id, reaction, i, pj)) }
+      : undefined;
+
+  /** `suite` : ces dégâts font partie de la même attaque que les précédents (une zone sur plusieurs ennemis). */
+  function infliger(suite = false) {
     if (!positif(montant)) return;
     const v = montant;
-    agir((q) => A.degats(q, m.id, v, type));
+    agir((q) => A.degats(q, m.id, v, type, { suite, nom: saisie.nom }));
     montant = null;
   }
   function soigner() {
@@ -74,7 +89,7 @@
       <button class="btn grow" class:l={!aJoue} onclick={() => agir((q) => A.tourMonstre(q, m.id))}>{aJoue ? 'Rejouer un tour' : 'Jouer son tour'}</button>
       <span class="meta">{tpr > 1 ? `${m.joue} / ${tpr} tours ce round` : aJoue ? 'A joué ce round' : 'Pas encore joué'}</span>
     </div>
-    {#if m.dernier}<Lignes lignes={m.dernier} />{/if}
+    {#if m.dernier}<Lignes lignes={m.dernier} touches={touches(false)} />{/if}
     <div class="row">
       <span class="meta">Réaction : {m.reaction ? 'utilisée ce round' : 'disponible'}</span>
       {#if frappeDePres}<button class="btn s" disabled={m.reaction} onclick={() => agir((q) => A.opportunite(q, m.id))}>Attaque d'opportunité</button>{/if}
@@ -87,7 +102,7 @@
     {/if}
     {#if m.reac}
       <div class="lab">Sa réaction</div>
-      <Lignes lignes={m.reac} />
+      <Lignes lignes={m.reac} touches={touches(true)} />
     {/if}
     <div class="row">
       <input class="grow" type="number" inputmode="numeric" min="0" placeholder="Dégâts" aria-label="Dégâts infligés à {m.label}" bind:value={montant} />
@@ -95,8 +110,14 @@
         <option value="">Type (facultatif)</option>
         {#each TYPES_DEGATS as t}<option>{t}</option>{/each}
       </select>
-      <button class="btn p" onclick={infliger}>Infliger</button>
+      <button class="btn p" onclick={() => infliger()}>Infliger</button>
     </div>
+    {#if persos.length}
+      <div class="row">
+        <span class="meta">{auteur ? `Noté pour ${auteur.nom}.` : 'Personne de désigné : ces dégâts ne seront attribués à personne.'}</span>
+        {#if A.attaqueEnCours(p)}<button class="btn s" onclick={() => infliger(true)}>Même attaque que la précédente</button>{/if}
+      </div>
+    {/if}
     <details>
       <summary>Sauvegardes, options</summary>
       <div class="in">

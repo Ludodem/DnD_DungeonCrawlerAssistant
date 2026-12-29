@@ -133,3 +133,14 @@ input[type='checkbox'] { width: 24px; height: 24px; min-height: 0; padding: 0; f
 .groupe { display: flex; flex-direction: column; gap: 4px; border-top: 3px solid var(--pion, var(--line)); padding-top: 10px; margin-top: 6px; }
 .groupe .tete { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-family: var(--fd); font-weight: 800; }
 .groupe .tete .init { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.equipe { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; }
+.equipe .chips { align-items: center; }
+.equipe details .in { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+button.chip.pj { cursor: pointer; font: inherit; font-size: 0.9rem; font-weight: 700; padding: 6px 12px; min-height: 34px; color: var(--ink); }
+button.chip.pj.on { background: var(--brine); border-color: var(--brine); color: var(--on); }
+.qui-touche { align-items: center; margin-top: 6px; }
+.groupe-noms { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.perso { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.tiles.serre { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.tiles.serre .num { font-size: 1.5rem; }
+.tours { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.92rem; font-variant-numeric: tabular-nums; }

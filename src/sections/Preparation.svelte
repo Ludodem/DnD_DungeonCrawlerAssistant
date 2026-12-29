@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ATTRIBUTION, THEMES } from '../contenu';
-  import { commencer } from '../lib/partie.svelte';
+  import { commencer, lireGroupe, type Nom } from '../lib/partie.svelte';
   import type { Reglages } from '../moteur/types';
 
   const MOTS = ['GEMME', 'CORBEAU', 'CRISTAL', 'GALERIE', 'PUITS', 'LANTERNE', 'CENDRE', 'CUIVRE'];
@@ -12,10 +12,14 @@
   let difficulte = $state<Reglages['difficulte']>('std');
   let longueur = $state<Reglages['longueur']>('moyen');
   let graine = $state(nouvelleGraine());
+  /* Le groupe de la dernière fois, complété ou raccourci selon le nombre de personnages. */
+  const connus = lireGroupe();
+  let noms = $state<Nom[]>(Array.from({ length: 8 }, (_, i) => connus[i] ?? { nom: '', joueur: '' }));
+  if (connus.length >= 2) n = Math.min(8, connus.length);
 
   function partir(e: SubmitEvent) {
     e.preventDefault();
-    commencer({ theme, n, niveau, difficulte, longueur, graine: graine.trim().toUpperCase() || nouvelleGraine() });
+    commencer({ theme, n, niveau, difficulte, longueur, graine: graine.trim().toUpperCase() || nouvelleGraine() }, noms.slice(0, n));
     scrollTo(0, 0);
   }
 </script>
@@ -63,6 +67,16 @@
         <option value="long">Longue, 9 salles</option>
       </select>
     </div>
+    <fieldset class="field large groupe-noms">
+      <legend class="lab">Le groupe</legend>
+      <span class="meta">Facultatif : avec des noms, l'outil tient les statistiques de chacun (dégâts, soins, chutes) et les donne au bilan.</span>
+      {#each noms.slice(0, n) as x, i}
+        <div class="row">
+          <input class="grow" placeholder="Personnage {i + 1}" aria-label="Nom du personnage {i + 1}" maxlength="24" autocomplete="off" bind:value={x.nom} />
+          <input class="grow" placeholder="Joueur" aria-label="Joueur du personnage {i + 1}" maxlength="24" autocomplete="off" bind:value={x.joueur} />
+        </div>
+      {/each}
+    </fieldset>
     <div class="field large">
       <label for="c-graine">Graine du donjon</label>
       <div class="seed">

@@ -99,6 +99,8 @@ export interface Monstre {
 }
 
 export interface Combat {
+  /** Numéro du combat dans la partie, pour le journal. Une patrouille dans la même salle ouvre un nouveau numéro. */
+  num?: number;
   round: number;
   monstres: Monstre[];
   inits: Record<string, number>;
@@ -176,6 +178,30 @@ export interface Salle {
   trouve?: string;
 }
 
+/** Un personnage du groupe, saisi à la préparation. */
+export interface Perso {
+  id: string;
+  nom: string;
+  joueur?: string;
+}
+
+/** Où et quand un fait s'est produit. `combat` : le numéro du combat (0 hors combat). */
+interface Lieu {
+  salle: number;
+  combat: number;
+  round: number;
+}
+/**
+ * Le journal de la partie, pour les statistiques des personnages. `pj` absent : la table n'avait désigné personne.
+ * `attaque` regroupe les dégâts d'une même attaque (une boule de feu sur trois ennemis : trois faits, une attaque).
+ */
+export type Fait =
+  | (Lieu & { k: 'degats'; pj?: string; attaque: number; nom?: string; cible: string; type: string; saisi: number; montant: number; effet?: Savoir })
+  | (Lieu & { k: 'tue'; pj?: string; cible: string; nom: string; cr: string; xp: number })
+  | (Lieu & { k: 'subi'; pj: string; montant: number; source?: string; ref?: string; cran?: 1 | 2 })
+  | (Lieu & { k: 'soin'; pj: string; montant: number })
+  | (Lieu & { k: 'ko'; pj: string });
+
 export interface Partie {
   v: 2;
   reglages: Reglages;
@@ -197,6 +223,14 @@ export interface Partie {
   sorti?: boolean;
   /** Patrouilles déjà attirées par les fouilles. */
   patrouilles?: number;
+  /** Le groupe, et le personnage désigné : c'est à lui que vont les dégâts infligés, subis, les soins. */
+  persos?: Perso[];
+  choisi?: string;
+  journal?: Fait[];
+  /** Compteurs : combats lancés, attaques notées. */
+  combats?: number;
+  attaques?: number;
+  derniereAttaque?: { id: number; pj?: string; combat: number; round: number };
 }
 
 export interface Base {
