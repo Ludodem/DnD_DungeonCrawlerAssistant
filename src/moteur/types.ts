@@ -112,6 +112,8 @@ export interface Combat {
   initsPj?: Record<string, number>;
   jouesPj?: Record<string, boolean>;
   reacPj?: Record<string, boolean>;
+  /** Celui à qui la table a donné la main, hors de l'ordre proposé. */
+  courant?: string;
   /** Le combattant actif au dernier passage de main, pour repérer quand il change. */
   actif?: string;
   /** Une Bénédiction en cours : qui la maintient, qui en profite. */

@@ -51,8 +51,16 @@ export function ordre(p: Partie, s: Salle): Combattant[] {
   return liste.sort((a, b) => valeur(b) - valeur(a) || (a.genre === b.genre ? a.rang - b.rang : a.genre === 'pj' ? -1 : 1)).map(({ rang: _, ...c }) => c);
 }
 
-/** Celui dont c'est le tour : le premier de l'ordre qui n'a pas encore joué. `null` quand tout le monde a joué. */
-export const actif = (p: Partie, s: Salle): Combattant | null => ordre(p, s).find((c) => !c.joue) ?? null;
+/**
+ * Celui dont c'est le tour. L'ordre n'est qu'une proposition : la table peut donner la main à qui elle veut
+ * (`courant`), par exemple quand plusieurs personnages qui se suivent échangent leurs tours. Sans choix de sa
+ * part, c'est le premier de l'ordre qui n'a pas encore joué. `null` quand tout le monde a joué.
+ */
+export function actif(p: Partie, s: Salle): Combattant | null {
+  const liste = ordre(p, s);
+  const voulu = s.combat?.courant;
+  return liste.find((c) => c.cle === voulu && !c.joue) ?? liste.find((c) => !c.joue) ?? null;
+}
 
 /**
  * À appeler après tout ce qui peut faire passer la main. Quand un personnage devient actif, sa réaction lui
@@ -61,6 +69,8 @@ export const actif = (p: Partie, s: Salle): Combattant | null => ordre(p, s).fin
 export function passerLaMain(p: Partie, s: Salle): void {
   const f = s.combat;
   if (!f || !ordreConnu(f)) return;
+  // Celui à qui la table avait donné la main a joué (ou n'est plus là) : on revient à l'ordre proposé.
+  if (f.courant && !ordre(p, s).some((c) => c.cle === f.courant && !c.joue)) delete f.courant;
   const a = actif(p, s);
   const cle = a ? `${f.round}:${a.cle}` : '';
   if (cle === f.actif) return;

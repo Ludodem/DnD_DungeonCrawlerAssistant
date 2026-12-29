@@ -2,7 +2,7 @@ import { DEFS, THEMES, themeDe } from '../contenu';
 import { ajouterMonstres, attaqueOpportunite, numeroDeCombat, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
 import { base, lancerDegats } from './echelle';
 import { caseDePorte, composer, composerPatrouille, compositionBoss, DIRS, generer, ORDRE_DIRS } from './generation';
-import { passerLaMain } from './ordre';
+import { ordre, passerLaMain } from './ordre';
 import { repartirTresors } from './tresor';
 import { de } from './hasard';
 import type { Carac, Dir, Fait, Ligne, Monstre, Partie, Perso, Reglages, Salle } from './types';
@@ -94,14 +94,35 @@ export function fixerInitiatives(p: Partie, valeurs: Record<string, number>): vo
   passerLaMain(p, s);
 }
 
+/**
+ * La table donne la main à un combattant, quel que soit l'ordre proposé. Un personnage est aussi désigné pour
+ * les statistiques ; s'il a déjà joué ce round, il est seulement désigné.
+ */
+export function prendreLaMain(p: Partie, cle: string): void {
+  const s = salleIci(p);
+  const f = s.combat;
+  if (!f || f.fini) return;
+  const liste = ordre(p, s);
+  const vise = liste.find((c) => c.cle === cle);
+  if (!vise) return;
+  if (vise.genre === 'pj') p.choisi = vise.id;
+  // Pour un adversaire qui joue deux fois, la main va à son premier tour encore à jouer.
+  const libre = liste.find((c) => c.id === vise.id && !c.joue);
+  if (libre) f.courant = libre.cle;
+  passerLaMain(p, s);
+}
+
 /** Un personnage finit son tour. Un second appui le rend à nouveau « à jouer » (erreur de saisie). */
 export function tourPj(p: Partie, id: string): void {
   const s = salleIci(p);
   const f = s.combat;
   if (!f || f.fini || !p.persos?.some((x) => x.id === id)) return;
   const joues = (f.jouesPj ??= {});
-  if (joues[id]) delete joues[id];
-  else joues[id] = true;
+  if (joues[id]) {
+    // On lui rend son tour : il reprend la main.
+    delete joues[id];
+    f.courant = id;
+  } else joues[id] = true;
   passerLaMain(p, s);
 }
 
@@ -429,7 +450,7 @@ function patrouille(p: Partie, s: Salle): void {
     s.combat.round = 1;
     s.combat.num = numeroDeCombat(p);
     // Nouveau combat : les personnages relancent l'initiative.
-    for (const k of ['initsPj', 'jouesPj', 'reacPj', 'actif'] as const) delete s.combat[k];
+    for (const k of ['initsPj', 'jouesPj', 'reacPj', 'actif', 'courant'] as const) delete s.combat[k];
   } else s.combat = { num: numeroDeCombat(p), round: 1, monstres: [], inits: {}, lettres: {}, comptes: {}, seq: 0, fini: false };
   for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false, arrivee);
   p.annonce = dir

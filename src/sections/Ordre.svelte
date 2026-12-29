@@ -3,14 +3,16 @@
   import { agir, noter } from '../lib/partie.svelte';
   import { portraitDe } from '../lib/portraits.svelte';
   import { saisie } from '../lib/saisie.svelte';
-  import { ordre, type Combattant } from '../moteur/ordre';
+  import { actif as quiJoue, ordre, type Combattant } from '../moteur/ordre';
   import * as A from '../moteur/partie';
   import type { Partie, Salle } from '../moteur/types';
 
   /* Le bandeau d'ordre de jeu : tous les combattants du plus rapide au plus lent, celui qui joue mis en avant. */
   let { p, salle }: { p: Partie; salle: Salle } = $props();
   const liste = $derived(ordre(p, salle));
-  const actif = $derived(liste.find((c) => !c.joue) ?? null);
+  const actif = $derived(quiJoue(p, salle));
+  /** Le personnage désigné, s'il a déjà joué ce round : on peut lui rendre son tour. */
+  const dejaJoue = $derived(liste.find((c) => c.genre === 'pj' && c.id === p.choisi && c.joue && c.cle !== actif?.cle));
   let bande = $state<HTMLElement>();
 
   // Celui qui joue reste visible dans le bandeau.
@@ -20,10 +22,11 @@
   });
 
   const versFiche = (id: string) => document.getElementById(`mon-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  /** Toucher un médaillon lui donne la main, quel que soit l'ordre proposé. */
   function toucher(c: Combattant) {
-    if (c.genre === 'monstre') return versFiche(c.id);
-    saisie.nom = '';
-    noter((q) => A.designer(q, c.id));
+    if (c.genre === 'pj') saisie.nom = '';
+    noter((q) => A.prendreLaMain(q, c.cle));
+    if (c.genre === 'monstre') versFiche(c.id);
   }
   const reaction = (c: Combattant) => agir((q) => (c.genre === 'pj' ? A.reactionPj(q, c.id) : A.basculerReaction(q, c.id)));
   function jouer(c: Combattant) {
@@ -68,4 +71,10 @@
       <button class="btn s l" onclick={() => jouer(actif)}>Jouer son tour</button>
     {/if}
   </div>
+  {#if dejaJoue}
+    <div class="row">
+      <span class="qui meta">{dejaJoue.nom} a déjà joué ce round.</span>
+      <button class="btn s" onclick={() => agir((q) => A.tourPj(q, dejaJoue.id))}>Lui rendre son tour</button>
+    </div>
+  {/if}
 </div>

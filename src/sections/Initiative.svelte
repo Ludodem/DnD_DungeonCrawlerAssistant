@@ -23,7 +23,7 @@
 <details class="initiative" open={!connu}>
   <summary>Initiative des personnages</summary>
   <form class="in" onsubmit={valider}>
-    <p class="meta">Chacun lance son initiative et donne son résultat. Un champ laissé vide : ce personnage passera en dernier.</p>
+    <p class="meta">Chacun lance son initiative et donne son résultat. Un champ laissé vide : ce personnage passera en dernier. L'ordre du bandeau n'est qu'une proposition : touchez un médaillon pour donner la main à qui vous voulez.</p>
     <div class="inits">
       {#each p.persos ?? [] as x (x.id)}
         <label><span>{x.nom}</span><input type="number" inputmode="numeric" aria-label="Initiative de {x.nom}" bind:value={valeurs[x.id]} /></label>

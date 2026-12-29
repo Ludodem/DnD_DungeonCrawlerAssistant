@@ -93,6 +93,55 @@ describe('passage de main', () => {
   });
 });
 
+describe("l'ordre n'est qu'une proposition", () => {
+  it("la table donne la main à n'importe quel personnage, puis l'ordre reprend", () => {
+    const { p, s } = scene();
+    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    // Tob (le plus lent) joue avant tout le monde.
+    A.prendreLaMain(p, 'j2');
+    expect(actif(p, s)!.id).toBe('j2');
+    expect(p.choisi).toBe('j2');
+    A.tourPj(p, 'j2');
+    // Il est grisé alors que de plus rapides attendent encore : la main revient au premier de l'ordre.
+    expect(ordre(p, s).map((c) => `${c.label}${c.joue ? '-' : ''}`)).toEqual(['MI', 'KS', 'A1', 'A2', 'TO-']);
+    expect(actif(p, s)!.id).toBe('j1');
+    expect(p.choisi).toBe('j1');
+  });
+
+  it("un ennemi peut jouer avant son rang, d'un simple choix de la table", () => {
+    const { p, s } = scene();
+    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    const [a1, a2] = s.combat!.monstres;
+    A.prendreLaMain(p, `${a2.id}:0`);
+    expect(actif(p, s)!.id).toBe(a2.id);
+    // Le dernier personnage désigné le reste pendant le tour d'un ennemi.
+    expect(p.choisi).toBe('j1');
+    A.tourMonstre(p, a2.id);
+    expect(actif(p, s)!.id).toBe('j1');
+    expect(ordre(p, s).find((c) => c.id === a1.id)!.joue).toBe(false);
+  });
+
+  it("toucher un personnage qui a déjà joué le désigne sans lui rendre la main", () => {
+    const { p, s } = scene();
+    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    A.tourPj(p, 'j1');
+    A.prendreLaMain(p, 'j1');
+    expect(p.choisi).toBe('j1');
+    expect(actif(p, s)!.id).toBe('j0');
+    // La table peut lui rendre son tour : il reprend aussitôt la main.
+    A.tourPj(p, 'j1');
+    expect(actif(p, s)!.id).toBe('j1');
+  });
+
+  it('sa réaction revient au personnage qui prend la main', () => {
+    const { p, s } = scene();
+    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    A.reactionPj(p, 'j2');
+    A.prendreLaMain(p, 'j2');
+    expect(ordre(p, s).find((c) => c.id === 'j2')!.reaction).toBe(true);
+  });
+});
+
 describe('réactions des personnages', () => {
   it('se dépense à la main et revient au début de son tour', () => {
     const { p, s } = scene();
