@@ -4,6 +4,7 @@
   import { agir } from '../lib/partie.svelte';
   import * as A from '../moteur/partie';
   import type { Partie, Salle } from '../moteur/types';
+  import Test from './Test.svelte';
 
   let { p, salle }: { p: Partie; salle: Salle } = $props();
   const piege = $derived(salle.piege!);
@@ -29,12 +30,14 @@
   {:else if piege.etape === 'vu'}
     <h3>{t.n}</h3>
     <p class="read">{t.vu}</p>
-    <p>Vous pouvez contourner le danger, ou le neutraliser : {t.parade}, DD {11 + Math.floor(p.reglages.niveau / 2)}.</p>
+    <p>Vous pouvez contourner le danger, ou tenter de le neutraliser. {t.parade}.</p>
     <div class="row">
       <button class="btn" onclick={() => agir((q) => A.piegeRegle(q, 'Le groupe passe sans rien déclencher.'))}>On contourne</button>
+    </div>
+    <Test nom="Neutraliser le danger" dd={11 + Math.floor(p.reglages.niveau / 2)} arbitre={p.arbitre}>
       <button class="btn p" onclick={() => agir((q) => A.piegeRegle(q, 'Le danger est écarté.'))}>Neutralisé</button>
       <button class="btn d" onclick={() => agir(A.piegeRate)}>Raté, ça se déclenche</button>
-    </div>
+    </Test>
   {:else}
     <h3>{t.n}</h3>
     <p class="read">{t.declenche}</p>

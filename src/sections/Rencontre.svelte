@@ -3,6 +3,7 @@
   import { agir } from '../lib/partie.svelte';
   import { type OptionRencontre, peage, rencontre } from '../moteur/partie';
   import type { Partie, Salle } from '../moteur/types';
+  import Test from './Test.svelte';
 
   let { p, salle }: { p: Partie; salle: Salle } = $props();
   const r = $derived(salle.rencontre!);
@@ -20,18 +21,16 @@
     {#if r.note}<p class="msg">{r.note}</p>{/if}
     {#if r.id === 'rescape'}
       <div class="opt">
-        <div class="lab">Rassurer : Persuasion DD {11 + Math.floor(L / 3)}</div>
-        <div class="row">
+        <Test nom="Rassurer (Persuasion)" dd={11 + Math.floor(L / 3)} arbitre={p.arbitre}>
           <button class="btn p" onclick={() => choix('reussi')}>Réussi</button>
           <button class="btn" onclick={() => choix('rate')}>Raté</button>
-        </div>
+        </Test>
       </div>
       <div class="opt">
-        <div class="lab">Faire plier : Intimidation DD {14 + Math.floor(L / 3)}</div>
-        <div class="row">
+        <Test nom="Faire plier (Intimidation)" dd={14 + Math.floor(L / 3)} arbitre={p.arbitre}>
           <button class="btn p" onclick={() => choix('intimide')}>Réussi</button>
           <button class="btn" onclick={() => choix('rate')}>Raté</button>
-        </div>
+        </Test>
       </div>
       <div class="opt">
         <div class="row">
@@ -48,11 +47,10 @@
       </div>
       {#if !r.tente}
         <div class="opt">
-          <div class="lab">Marchander : Persuasion ou Tromperie DD {13 + Math.floor(L / 3)}</div>
-          <div class="row">
+          <Test nom="Marchander (Persuasion ou Tromperie)" dd={13 + Math.floor(L / 3)} arbitre={p.arbitre}>
             <button class="btn p" onclick={() => choix('reussi')}>Réussi</button>
             <button class="btn" onclick={() => choix('rate')}>Raté</button>
-          </div>
+          </Test>
         </div>
       {/if}
       <div class="opt">

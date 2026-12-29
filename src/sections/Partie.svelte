@@ -75,8 +75,8 @@
     {/if}
   </section>
 
-  {#if salle.piege && salle.piege.etape !== 'fini'}<Piege {p} {salle} />{/if}
-  {#if salle.rencontre && salle.rencontre.etape !== 'combat'}<Rencontre {p} {salle} />{/if}
+  {#if salle.piege && salle.piege.etape !== 'fini'}{#key salle.id}<Piege {p} {salle} />{/key}{/if}
+  {#if salle.rencontre && salle.rencontre.etape !== 'combat'}{#key salle.id}<Rencontre {p} {salle} />{/key}{/if}
   {#if salle.combat}<Combat {p} {salle} />{/if}
   {#if salle.coffre}{#key salle.id}<Coffre {p} {salle} />{/key}{/if}
   {#key salle.id}<Fouille {p} {salle} />{/key}

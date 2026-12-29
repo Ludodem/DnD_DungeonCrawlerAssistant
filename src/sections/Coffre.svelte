@@ -4,6 +4,7 @@
   import { agir } from '../lib/partie.svelte';
   import { ouvrirCoffre } from '../moteur/partie';
   import type { Partie, Salle } from '../moteur/types';
+  import Test from './Test.svelte';
 
   let { p, salle }: { p: Partie; salle: Salle } = $props();
   const coffre = $derived(salle.coffre!);
@@ -34,7 +35,9 @@
     <p class="read">Vous apercevez {themeDe(p).coffre}.</p>
     {#if salle.combat && !salle.combat.fini}<p class="meta">Les ennemis sont entre vous et lui.</p>{/if}
     {#if coffre.genre === 'verrou'}
-      <p>Il est verrouillé : crochetage (outils de voleur) DD {12 + Math.floor(L / 3)}, ou Force DD {15 + Math.floor(L / 3)} pour le briser.</p>
+      <p>Il est verrouillé.</p>
+      <Test nom="Crocheter (outils de voleur)" dd={12 + Math.floor(L / 3)} arbitre={p.arbitre} />
+      <Test nom="Le briser (Force)" dd={15 + Math.floor(L / 3)} arbitre={p.arbitre} />
     {/if}
     <p class="meta">Si quelqu'un l'examine avant de l'ouvrir, saisissez son résultat d'Investigation. Sinon, laissez vide.</p>
     <div class="row">

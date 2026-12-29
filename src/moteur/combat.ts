@@ -10,12 +10,36 @@ import { valeurType } from './xp';
 
 export const vivant = (m: Monstre): boolean => !m.mort && !m.parti;
 
-/** Une case de départ libre, plutôt loin de la porte par laquelle le groupe entre. Les tireurs prennent les hauteurs. */
-function caseLibre(p: Partie, s: Salle, enHauteur: boolean): [number, number] | null {
+/** Les cases où un pion ne peut pas commencer : décor, escalier, ou déjà un ennemi debout. */
+function casesPrises(s: Salle): Set<string> {
   const prises = new Set<string>();
   for (const d of s.decors) if (d.t !== 'difficile') prises.add(`${d.x},${d.y}`);
   for (const z of s.zones) for (const [x, y] of z.escaliers) prises.add(`${x},${y}`);
-  for (const m of s.combat?.monstres ?? []) if (m.pos) prises.add(`${m.pos[0]},${m.pos[1]}`);
+  for (const m of s.combat?.monstres ?? []) if (m.pos && vivant(m)) prises.add(`${m.pos[0]},${m.pos[1]}`);
+  return prises;
+}
+
+/** La case libre la plus proche d'une porte, de plain-pied avec elle si possible : pour ceux qui arrivent de dehors. */
+function casePresDe(s: Salle, [ox, oy]: [number, number]): [number, number] | null {
+  const prises = casesPrises(s);
+  const niveau = (x: number, y: number) => zoneEn(s.zones, x, y)?.t ?? '';
+  const seuil = niveau(ox, oy);
+  let mieux: [number, number] | null = null;
+  let score = Infinity;
+  for (let x = 0; x < s.l; x++)
+    for (let y = 0; y < s.h; y++) {
+      if (prises.has(`${x},${y}`)) continue;
+      const dx = Math.abs(ox - x);
+      const dy = Math.abs(oy - y);
+      const v = (niveau(x, y) === seuil ? 0 : 100) + Math.max(dx, dy) + (dx + dy) / 100;
+      if (v < score) [mieux, score] = [[x, y], v];
+    }
+  return mieux;
+}
+
+/** Une case de départ libre, plutôt loin de la porte par laquelle le groupe entre. Les tireurs prennent les hauteurs. */
+function caseLibre(p: Partie, s: Salle, enHauteur: boolean): [number, number] | null {
+  const prises = casesPrises(s);
   const porte = p.depuis ? s.portes[p.depuis] : undefined;
   const e: [number, number] = p.depuis && porte ? caseDePorte(s, p.depuis, porte.pos) : s.entree ? caseDePorte(s, s.entree.dir, s.entree.pos) : [0, 0];
   let cases: [number, number, number][] = [];
@@ -35,8 +59,11 @@ export function lancerCombat(p: Partie, s: Salle, parts: { type: string; n: numb
   for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false);
 }
 
-/** `enRenfort` : arrivés en cours de combat, ils n'agissent qu'au round suivant. */
-export function ajouterMonstres(p: Partie, s: Salle, type: string, n: number, enRenfort: boolean): void {
+/**
+ * `enRenfort` : arrivés en cours de combat, ils n'agissent qu'au round suivant.
+ * `arrivee` : ils entrent par une porte et se placent au plus près de sa case.
+ */
+export function ajouterMonstres(p: Partie, s: Salle, type: string, n: number, enRenfort: boolean, arrivee?: { par: [number, number]; msg: string }): void {
   const f = s.combat!;
   const def = DEFS[type];
   const B = base(p.reglages.niveau);
@@ -59,9 +86,9 @@ export function ajouterMonstres(p: Partie, s: Salle, type: string, n: number, en
       tour: 0,
       joue: enRenfort ? def.tpr ?? 1 : 0,
       dernier: null,
-      msg: enRenfort ? 'Vient de surgir : il agira au prochain round.' : '',
+      msg: enRenfort ? 'Vient de surgir : il agira au prochain round.' : arrivee?.msg ?? '',
       note: '',
-      pos: enRenfort ? null : caseLibre(p, s, !!def.distance),
+      pos: enRenfort ? null : arrivee ? casePresDe(s, arrivee.par) : caseLibre(p, s, !!def.distance),
       cr: v.cr,
       xp: v.xp,
     });

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DEFS, THEMES } from '../src/contenu';
 import { bilan } from '../src/moteur/bilan';
+import { caseDePorte, DIRS, ORDRE_DIRS } from '../src/moteur/generation';
 import { gagner, objetsDe, vivant } from '../src/moteur/combat';
 import * as A from '../src/moteur/partie';
-import { lots, objetsAttendus, RARETES, rythme, tirerObjet, XP_POUR_MONTER, xpDuDonjon } from '../src/moteur/tresor';
+import { EXCEDENT, lots, objetsAttendus, RARETES, rythme, tirerObjet, XP_POUR_MONTER, xpDuDonjon } from '../src/moteur/tresor';
 import { mulberry } from '../src/moteur/hasard';
 import type { Partie, Reglages } from '../src/moteur/types';
 
@@ -21,8 +22,9 @@ describe('calibrage des objets magiques', () => {
     expect(XP_POUR_MONTER[5]).toBe(14000 - 6500);
     expect(XP_POUR_MONTER.slice(1, 5).reduce((a, x) => a + x, 0)).toBe(6500);
     // DMG : 11 objets du niveau 1 au niveau 4, 34 du niveau 5 au niveau 10.
-    expect(rythme(3).poids.reduce((a, x) => a + x, 0)).toBe(11);
-    expect(rythme(7).poids.reduce((a, x) => a + x, 0)).toBe(34);
+    // DMG : seuils du d100 de la rareté aléatoire, par tranche de niveaux.
+    expect(rythme(3).poids).toEqual([54, 37, 9, 0]);
+    expect(rythme(7).poids).toEqual([30, 51, 17, 2]);
     expect(rythme(3).parNiveau * 4).toBeCloseTo(11);
     expect(rythme(7).parNiveau * 6).toBeCloseTo(34);
   });
@@ -30,7 +32,9 @@ describe('calibrage des objets magiques', () => {
   it("donne à un donjon la part d'objets qui correspond à son XP", () => {
     const p = A.nouvellePartie(reglages());
     const part = xpDuDonjon(p) / 4 / XP_POUR_MONTER[5];
-    expect(objetsAttendus(p)).toBeCloseTo(part * (34 / 6));
+    // DMG : une aventure peut contenir 25 % d'objets en plus, tous ne seront pas trouvés.
+    expect(EXCEDENT).toBe(1.25);
+    expect(objetsAttendus(p)).toBeCloseTo(part * (34 / 6) * 1.25);
     // Un donjon plus long, ou un groupe plus nombreux, rapporte plus.
     expect(objetsAttendus(A.nouvellePartie(reglages({ longueur: 'long' })))).toBeGreaterThan(objetsAttendus(A.nouvellePartie(reglages({ longueur: 'court' }))));
   });
@@ -189,6 +193,33 @@ describe('fouilles et patrouilles', () => {
     expect(bilan(p).nbRencontres).toBe(f.monstres.length);
   });
 
+  it('la patrouille entre par une porte, groupée devant elle, et vient plutôt d\'une salle inconnue', () => {
+    for (const theme of Object.keys(THEMES)) {
+      for (let i = 0; i < 40; i++) {
+        const p = A.nouvellePartie(reglages({ theme, graine: `P${i}` }));
+        const s = p.salles.find((x) => x.genre !== 'entree' && x.genre !== 'boss' && x.genre !== 'combat')!;
+        aller(p, s.id);
+        A.fouiller(p, 1, 1);
+        const pions = s.combat!.monstres;
+        const dir = ORDRE_DIRS.find((k) => s.portes[k] && pions[0].msg.includes(`porte ${DIRS[k].nom}`))!;
+        expect(dir).toBeDefined();
+        expect(p.annonce).toContain(`porte ${DIRS[dir].nom}`);
+        const [ox, oy] = caseDePorte(s, dir, s.portes[dir]!.pos);
+        // Tous au plus près de la porte, chacun sur sa case, jamais dans un décor.
+        const cases = pions.map((m) => m.pos!);
+        expect(new Set(cases.map(([x, y]) => `${x},${y}`)).size).toBe(cases.length);
+        for (const [x, y] of cases) {
+          expect(Math.max(Math.abs(x - ox), Math.abs(y - oy))).toBeLessThanOrEqual(3);
+          expect(s.decors.some((d) => d.t !== 'difficile' && d.x === x && d.y === y)).toBe(false);
+        }
+        expect(pions.every((m) => m.msg === pions[0].msg)).toBe(true);
+        // S'il existe une porte ouverte vers une salle jamais vue, c'est par là qu'elle arrive.
+        const versInconnu = ORDRE_DIRS.filter((k) => s.portes[k] && !s.portes[k]!.verrou && !p.salles[s.portes[k]!.vers].exploree);
+        if (versInconnu.length) expect(versInconnu).toContain(dir);
+      }
+    }
+  });
+
   it('rouvre le combat de la salle si elle en avait eu un, sans redonner son butin', () => {
     const p = A.nouvellePartie(reglages());
     const s = p.salles.find((x) => x.genre === 'combat')!;
@@ -198,8 +229,11 @@ describe('fouilles et patrouilles', () => {
     A.clore(p);
     const orAvant = p.or;
     const avant = s.combat!.monstres.length;
+    A.roundSuivant(p);
     A.fouiller(p, 1, 1);
     expect(s.combat!.fini).toBe(false);
+    // Un nouveau combat : on repart du round 1, pour que le plan montre où se placent les arrivants.
+    expect(s.combat!.round).toBe(1);
     expect(s.combat!.monstres.length).toBeGreaterThan(avant);
     for (const m of s.combat!.monstres.filter(vivant)) A.degats(p, m.id, 999, '');
     expect(s.combat!.fini).toBe(true);

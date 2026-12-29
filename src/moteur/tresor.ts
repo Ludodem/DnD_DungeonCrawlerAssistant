@@ -9,11 +9,16 @@ import { valeurType } from './xp';
  * Les trésors, calibrés sur les repères du jeu.
  *
  * Nombre d'objets magiques : le Dungeon Master's Guide 2024 (table « Magic Items Awarded by Level »)
- * prévoit, pour un groupe de quatre, 6 communs, 4 peu communs et 1 rare du niveau 1 au niveau 4, puis
- * 10 communs, 17 peu communs, 6 rares et 1 très rare du niveau 5 au niveau 10. L'outil en tire un
- * rythme par niveau gagné, et donne à chaque donjon la part qui correspond à l'XP qu'il rapporte.
- * Cette traduction en « objets par donjon » est propre à l'outil.
+ * prévoit, pour un groupe de quatre, 11 objets du niveau 1 au niveau 4 et 34 du niveau 5 au niveau 10
+ * (chiffres relus sur le livre). L'outil en tire un rythme par niveau gagné, et donne à chaque donjon
+ * la part qui correspond à l'XP qu'il rapporte. Cette traduction en « objets par donjon » est propre à l'outil.
+ *
+ * Excédent : le livre admet qu'une aventure contienne 25 % d'objets de plus que la table, parce que
+ * certains ne seront pas trouvés. C'est le cas ici (caches, coffres laissés) : l'outil l'applique.
+ *
+ * Rareté : les seuils du d100 de la table de rareté aléatoire du livre, par tranche de niveaux.
  */
+export const EXCEDENT = 1.25;
 
 /** XP à gagner pour passer du niveau N au suivant (SRD 5.2.1, table Character Advancement). */
 export const XP_POUR_MONTER = [0, 300, 600, 1800, 3800, 7500, 9000, 11000, 14000, 16000, 21000];
@@ -22,9 +27,9 @@ const EN_ANGLAIS: Record<Rarete, string> = { commun: 'Common', 'peu commun': 'Un
 /** Part des objets qui sont des consommables nommés par l'outil ; les autres se tirent dans le livre. */
 const PART_CONSOMMABLE: Record<Rarete, number> = { commun: 0.75, 'peu commun': 0.4, rare: 0.25, 'très rare': 0 };
 
-/** Objets par niveau gagné et poids de chaque rareté, pour un groupe de quatre. */
+/** Objets par niveau gagné (pour un groupe de quatre) et part de chaque rareté sur 100. */
 export function rythme(niveau: number): { parNiveau: number; poids: number[] } {
-  return niveau <= 4 ? { parNiveau: 11 / 4, poids: [6, 4, 1, 0] } : { parNiveau: 34 / 6, poids: [10, 17, 6, 1] };
+  return niveau <= 4 ? { parNiveau: 11 / 4, poids: [54, 37, 9, 0] } : { parNiveau: 34 / 6, poids: [30, 51, 17, 2] };
 }
 
 /** L'XP de tous les ennemis du donjon, s'ils sont tous vaincus (sans les patrouilles ni les renforts). */
@@ -43,11 +48,11 @@ export function xpDuDonjon(p: Partie): number {
   return total;
 }
 
-/** Combien d'objets magiques ce donjon doit rapporter. Toujours au moins un, jamais plus de six. */
+/** Combien d'objets magiques ce donjon contient, excédent compris. Toujours au moins un, jamais plus de six. */
 export function objetsAttendus(p: Partie): number {
   const c = p.reglages;
   const partDeNiveau = xpDuDonjon(p) / c.n / XP_POUR_MONTER[Math.min(10, c.niveau)];
-  return partDeNiveau * rythme(c.niveau).parNiveau * (c.n / 4);
+  return partDeNiveau * rythme(c.niveau).parNiveau * (c.n / 4) * EXCEDENT;
 }
 function nombreObjets(p: Partie, r: Alea): number {
   const attendu = objetsAttendus(p);

@@ -1,7 +1,7 @@
 import { DEFS, THEMES, themeDe } from '../contenu';
 import { ajouterMonstres, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
 import { base, lancerDegats } from './echelle';
-import { composer, composerPatrouille, compositionBoss, DIRS, generer } from './generation';
+import { caseDePorte, composer, composerPatrouille, compositionBoss, DIRS, generer, ORDRE_DIRS } from './generation';
 import { repartirTresors } from './tresor';
 import { de } from './hasard';
 import type { Carac, Dir, Monstre, Partie, Reglages, Salle } from './types';
@@ -255,16 +255,30 @@ function reveler(p: Partie, s: Salle): void {
 }
 
 export const MAX_PATROUILLES = 2;
+/** La porte par laquelle une patrouille arrive : de préférence depuis une salle que le groupe n'a pas encore vue. */
+function porteDePatrouille(p: Partie, s: Salle): Dir | null {
+  const dirs = ORDRE_DIRS.filter((k) => s.portes[k]);
+  const ouvertes = dirs.filter((k) => !s.portes[k]!.verrou);
+  const inconnues = ouvertes.filter((k) => !p.salles[s.portes[k]!.vers].exploree);
+  const choix = inconnues.length ? inconnues : ouvertes.length ? ouvertes : dirs;
+  return choix.length ? choix[de(choix.length) - 1] : null;
+}
 function patrouille(p: Partie, s: Salle): void {
   p.patrouilles = (p.patrouilles ?? 0) + 1;
   // Une patrouille reste légère : elle ne reprend pas l'échelle de PV du combat de la salle.
   s.echellePv = 1;
   const parts = composerPatrouille(p);
+  const dir = porteDePatrouille(p, s);
+  const arrivee = dir ? { par: caseDePorte(s, dir, s.portes[dir]!.pos), msg: `Entre par la porte ${DIRS[dir].nom}.` } : undefined;
   if (s.combat) {
+    // Un nouveau combat dans la même salle : on repart du round 1, le plan montre où ils se placent.
     s.combat.fini = false;
-    for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false);
-  } else lancerCombat(p, s, parts);
-  p.annonce = 'Le bruit de la fouille a attiré une patrouille. Elle entre par la porte la plus éloignée de vous.';
+    s.combat.round = 1;
+  } else s.combat = { round: 1, monstres: [], inits: {}, lettres: {}, comptes: {}, seq: 0, fini: false };
+  for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false, arrivee);
+  p.annonce = dir
+    ? `Le bruit de la fouille a attiré une patrouille. Elle entre par la porte ${DIRS[dir].nom} : placez ses pions devant cette porte, comme sur le plan.`
+    : 'Le bruit de la fouille a attiré une patrouille.';
 }
 
 /* ---------- coffres ---------- */

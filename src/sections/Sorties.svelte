@@ -4,6 +4,7 @@
   import { DIRS, ORDRE_DIRS } from '../moteur/generation';
   import { aller, forcerPorte } from '../moteur/partie';
   import type { Dir, Partie, Salle } from '../moteur/types';
+  import Test from './Test.svelte';
 
   let { p, salle }: { p: Partie; salle: Salle } = $props();
   /** La porte verrouillée devant laquelle le groupe hésite. */
@@ -33,7 +34,11 @@
   <h3>Sorties</h3>
   {#if verrou && salle.portes[verrou]}
     <div class="flash">
-      La porte {DIRS[verrou].nom} est verrouillée. Crochetage (outils de voleur) DD {12 + Math.floor(L / 3)}, ou la forcer (Force) DD {15 + Math.floor(L / 3)}.
+      La porte {DIRS[verrou].nom} est verrouillée.
+      {#key `${salle.id}${verrou}`}
+        <Test nom="Crocheter (outils de voleur)" dd={12 + Math.floor(L / 3)} arbitre={p.arbitre} />
+        <Test nom="La forcer (Force)" dd={15 + Math.floor(L / 3)} arbitre={p.arbitre} />
+      {/key}
       <div class="row">
         <button class="btn p" onclick={ouverte}>Elle est ouverte, on passe</button>
         <button class="btn" onclick={() => (verrou = null)}>On la laisse</button>
