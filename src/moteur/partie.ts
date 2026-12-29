@@ -2,6 +2,7 @@ import { DEFS, THEMES, themeDe } from '../contenu';
 import { ajouterMonstres, attaqueOpportunite, numeroDeCombat, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
 import { base, lancerDegats } from './echelle';
 import { caseDePorte, composer, composerPatrouille, compositionBoss, DIRS, generer, ORDRE_DIRS } from './generation';
+import { passerLaMain } from './ordre';
 import { repartirTresors } from './tresor';
 import { de } from './hasard';
 import type { Carac, Dir, Fait, Ligne, Monstre, Partie, Perso, Reglages, Salle } from './types';
@@ -79,10 +80,44 @@ export function roundSuivant(p: Partie): void {
       if (!m.dernier.length) m.dernier = null;
     }
   }
+  f.jouesPj = {};
+  passerLaMain(p, salleIci(p));
+}
+
+/** La table saisit l'initiative des personnages (tout ou partie) : le bandeau d'ordre de jeu s'allume. */
+export function fixerInitiatives(p: Partie, valeurs: Record<string, number>): void {
+  const s = salleIci(p);
+  const f = s.combat;
+  if (!f || f.fini) return;
+  const inits = (f.initsPj ??= {});
+  for (const x of p.persos ?? []) if (Number.isFinite(valeurs[x.id])) inits[x.id] = Math.round(valeurs[x.id]);
+  passerLaMain(p, s);
+}
+
+/** Un personnage finit son tour. Un second appui le rend à nouveau « à jouer » (erreur de saisie). */
+export function tourPj(p: Partie, id: string): void {
+  const s = salleIci(p);
+  const f = s.combat;
+  if (!f || f.fini || !p.persos?.some((x) => x.id === id)) return;
+  const joues = (f.jouesPj ??= {});
+  if (joues[id]) delete joues[id];
+  else joues[id] = true;
+  passerLaMain(p, s);
+}
+
+/** Un personnage dépense sa réaction, ou la table la lui rend. Elle revient seule au début de son tour. */
+export function reactionPj(p: Partie, id: string): void {
+  const f = salleIci(p).combat;
+  if (!f || f.fini || !p.persos?.some((x) => x.id === id)) return;
+  const reac = (f.reacPj ??= {});
+  if (reac[id]) delete reac[id];
+  else reac[id] = true;
 }
 export function tourMonstre(p: Partie, id: string): void {
   const m = monstre(p, id);
-  if (m) jouerTour(p, salleIci(p), m);
+  if (!m) return;
+  jouerTour(p, salleIci(p), m);
+  passerLaMain(p, salleIci(p));
 }
 /* ---------- le journal : qui a fait quoi, pour les statistiques ---------- */
 
@@ -122,6 +157,7 @@ export function degats(p: Partie, id: string, montant: number, type: string, opt
   p.derniereAttaque = { id: attaque, pj: p.choisi, combat: ici.combat, round: ici.round };
   ecrire(p, { k: 'degats', ...ici, pj: p.choisi, attaque, ...(nom ? { nom } : {}), cible: m.label, type, saisi: montant, montant: r.montant, ...(r.effet ? { effet: r.effet } : {}) });
   if (r.tue) ecrire(p, { k: 'tue', ...ici, pj: p.choisi, cible: m.label, nom: DEFS[m.type].nom, cr: v.cr, xp: v.xp });
+  passerLaMain(p, salleIci(p));
 }
 
 /** Le personnage désigné subit des dégâts saisis à la main (piège, zone dangereuse, correction). */
@@ -239,6 +275,7 @@ export function horsCombat(p: Partie, id: string): void {
   finirConcentration(salleIci(p), m);
   m.msg = 'Mis hors de combat par la table.';
   verifierFin(p, salleIci(p));
+  passerLaMain(p, salleIci(p));
 }
 export function retirer(p: Partie, id: string): void {
   const m = monstre(p, id);
@@ -247,6 +284,7 @@ export function retirer(p: Partie, id: string): void {
   finirConcentration(salleIci(p), m);
   m.msg = 'Retiré du combat.';
   verifierFin(p, salleIci(p));
+  passerLaMain(p, salleIci(p));
 }
 export function clore(p: Partie): void {
   const s = salleIci(p);
@@ -390,6 +428,8 @@ function patrouille(p: Partie, s: Salle): void {
     s.combat.fini = false;
     s.combat.round = 1;
     s.combat.num = numeroDeCombat(p);
+    // Nouveau combat : les personnages relancent l'initiative.
+    for (const k of ['initsPj', 'jouesPj', 'reacPj', 'actif'] as const) delete s.combat[k];
   } else s.combat = { num: numeroDeCombat(p), round: 1, monstres: [], inits: {}, lettres: {}, comptes: {}, seq: 0, fini: false };
   for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false, arrivee);
   p.annonce = dir

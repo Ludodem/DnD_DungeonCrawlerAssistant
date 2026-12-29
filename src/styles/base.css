@@ -144,3 +144,27 @@ button.chip.pj.on { background: var(--brine); border-color: var(--brine); color:
 .tiles.serre { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .tiles.serre .num { font-size: 1.5rem; }
 .tours { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.ligne-pj { display: grid; grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1fr); gap: 6px; align-items: center; }
+.rond { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-family: var(--fd); font-weight: 800; color: var(--muted); overflow: hidden; background: var(--bg); }
+.rond.pret { cursor: pointer; border-color: var(--brine); color: var(--brine); }
+.rond img, .medaillon .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ordre { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ordre .qui { margin-right: auto; }
+.bande { list-style: none; margin: 0; padding: 6px 4px 2px; display: flex; gap: 10px; overflow-x: auto; scrollbar-width: thin; }
+.medaillon { position: relative; flex: none; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: opacity 0.2s, transform 0.2s; }
+.medaillon .face { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--surface); outline: 2px solid var(--line); background: var(--pion, var(--bad)); color: var(--on); font: 800 0.95rem var(--fd); display: grid; place-items: center; padding: 0; overflow: hidden; cursor: pointer; }
+.medaillon .face.pj { background: var(--brine); }
+.medaillon .nom { font-size: 0.72rem; font-weight: 700; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.medaillon .init { position: absolute; top: 34px; left: -2px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 0.7rem; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.medaillon .reac { position: absolute; top: -4px; right: -4px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--surface); background: var(--good); color: var(--on); padding: 0; display: grid; place-items: center; cursor: pointer; }
+.medaillon .reac svg { width: 12px; height: 12px; fill: currentColor; }
+.medaillon .reac.vide { background: var(--bg); border-color: var(--line); color: var(--line); }
+.medaillon.actif { transform: translateY(-2px) scale(1.1); }
+.medaillon.actif .face { outline: 3px solid var(--lamp); box-shadow: 0 0 0 6px var(--lampbg); }
+.medaillon.actif .nom { color: var(--lamp); }
+.medaillon.joue { opacity: 0.38; filter: grayscale(1); }
+.medaillon.choisi:not(.actif) .face { outline: 3px solid var(--brine); }
+@media (prefers-reduced-motion: reduce) { .medaillon { transition: none; } }
+.initiative .in { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.inits { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.inits label { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; font-weight: 700; }

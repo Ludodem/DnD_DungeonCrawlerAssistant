@@ -3,6 +3,7 @@
   import { metres } from '../lib/format';
   import { elements, reliefGenant } from '../lib/legende';
   import { agir, annuler, jeu } from '../lib/partie.svelte';
+  import { ordreConnu } from '../moteur/ordre';
   import { basculerArbitre, revenir, sortir } from '../moteur/partie';
   import type { Partie } from '../moteur/types';
   import Bilan from './Bilan.svelte';
@@ -12,6 +13,7 @@
   import Combat from './Combat.svelte';
   import Fouille from './Fouille.svelte';
   import Groupe from './Groupe.svelte';
+  import Ordre from './Ordre.svelte';
   import Piege from './Piege.svelte';
   import Plan from './Plan.svelte';
   import Rencontre from './Rencontre.svelte';
@@ -21,6 +23,7 @@
   const theme = $derived(themeDe(p));
   const salle = $derived(p.salles[p.ici]);
   const legende = $derived(elements(p, salle));
+  const bandeau = $derived(!!p.persos?.length && ordreConnu(salle.combat));
   let voirButin = $state(false);
 
   function versBilan() {
@@ -42,7 +45,8 @@
     <button class="btn s" aria-expanded={voirButin} onclick={() => (voirButin = !voirButin)}>Butin · {p.or} po</button>
     <button class="btn s" aria-pressed={p.arbitre} onclick={() => agir(basculerArbitre)}>Vue arbitre : {p.arbitre ? 'oui' : 'non'}</button>
     <button class="btn s" onclick={versBilan}>Sortir du donjon</button>
-    <Groupe {p} />
+    {#if bandeau}<Ordre {p} {salle} />{/if}
+    <Groupe {p} puces={!bandeau} />
   {/if}
 </div>
 

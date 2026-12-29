@@ -1,13 +1,15 @@
 <script lang="ts">
   import { positif } from '../lib/format';
   import { agir, noter } from '../lib/partie.svelte';
+  import { choisirPortrait, portraitDe, retirerPortrait } from '../lib/portraits.svelte';
   import { saisie } from '../lib/saisie.svelte';
   import * as A from '../moteur/partie';
   import { statistiques } from '../moteur/stats';
   import type { Partie } from '../moteur/types';
 
   /* Le groupe, toujours sous la main : on désigne qui agit, et l'outil note pour lui ce qui se passe. */
-  let { p }: { p: Partie } = $props();
+  /* `puces` : faux pendant un combat ordonné, où le bandeau d'ordre de jeu sert déjà à désigner. */
+  let { p, puces = true }: { p: Partie; puces?: boolean } = $props();
   const persos = $derived(p.persos ?? []);
   const choisi = $derived(persos.find((x) => x.id === p.choisi));
   const compte = $derived(choisi ? statistiques(p).persos.find((x) => x.id === choisi.id) : undefined);
@@ -30,12 +32,14 @@
 
 {#if persos.length}
   <div class="equipe">
-    <div class="chips">
-      <span class="lab">Qui agit ?</span>
-      {#each persos as x (x.id)}
-        <button class="chip pj" class:on={x.id === p.choisi} aria-pressed={x.id === p.choisi} title={x.joueur} onclick={() => designer(x.id)}>{x.nom}</button>
-      {/each}
-    </div>
+    {#if puces}
+      <div class="chips">
+        <span class="lab">Qui agit ?</span>
+        {#each persos as x (x.id)}
+          <button class="chip pj" class:on={x.id === p.choisi} aria-pressed={x.id === p.choisi} title={x.joueur} onclick={() => designer(x.id)}>{x.nom}</button>
+        {/each}
+      </div>
+    {/if}
     {#if choisi && compte}
       <details bind:open={ouvert}>
         <summary>{choisi.nom} : {compte.degats} infligés · {compte.subis} subis · {compte.soins} soignés · {compte.ko} chute{compte.ko > 1 ? 's' : ''}</summary>
@@ -46,7 +50,14 @@
             <button class="btn s" onclick={() => noterMontant((q, v) => A.pjSubit(q, v))}>Il les subit</button>
             <button class="btn s" onclick={() => noterMontant((q, v) => A.pjSoigne(q, v))}>Il les soigne</button>
           </div>
-          <div class="row"><button class="btn s d" onclick={() => (agir(A.pjTombe), (ouvert = false))}>{choisi.nom} tombe à 0 PV</button></div>
+          <div class="row">
+            <button class="btn s d" onclick={() => (agir(A.pjTombe), (ouvert = false))}>{choisi.nom} tombe à 0 PV</button>
+            <label class="btn s">
+              {portraitDe(choisi.nom) ? 'Changer son portrait' : 'Lui donner un portrait'}
+              <input type="file" accept="image/*" hidden onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void choisirPortrait(choisi.nom, f); e.currentTarget.value = ''; }} />
+            </label>
+            {#if portraitDe(choisi.nom)}<button class="btn s" onclick={() => retirerPortrait(choisi.nom)}>Retirer le portrait</button>{/if}
+          </div>
         </div>
       </details>
     {/if}

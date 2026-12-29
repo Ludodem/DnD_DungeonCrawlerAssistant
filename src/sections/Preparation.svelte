@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ATTRIBUTION, THEMES } from '../contenu';
   import { commencer, lireGroupe, type Nom } from '../lib/partie.svelte';
+  import { choisirPortrait, portraitDe } from '../lib/portraits.svelte';
   import type { Reglages } from '../moteur/types';
 
   const MOTS = ['GEMME', 'CORBEAU', 'CRISTAL', 'GALERIE', 'PUITS', 'LANTERNE', 'CENDRE', 'CUIVRE'];
@@ -68,14 +69,25 @@
       </select>
     </div>
     <fieldset class="field large groupe-noms">
-      <legend class="lab">Le groupe</legend>
-      <span class="meta">Facultatif : avec des noms, l'outil tient les statistiques de chacun (dégâts, soins, chutes) et les donne au bilan.</span>
+      <legend class="lab">Le groupe : {n} personnages</legend>
+      <span class="meta">Une ligne par personnage. Les noms sont facultatifs : avec eux, l'outil tient l'ordre de jeu et les statistiques de chacun.</span>
+      <div class="ligne-pj" aria-hidden="true"><span></span><span class="lab">Personnage</span><span class="lab">Joué par</span></div>
       {#each noms.slice(0, n) as x, i}
-        <div class="row">
-          <input class="grow" placeholder="Personnage {i + 1}" aria-label="Nom du personnage {i + 1}" maxlength="24" autocomplete="off" bind:value={x.nom} />
-          <input class="grow" placeholder="Joueur" aria-label="Joueur du personnage {i + 1}" maxlength="24" autocomplete="off" bind:value={x.joueur} />
+        {@const portrait = portraitDe(x.nom)}
+        <div class="ligne-pj">
+          <label class="rond" class:pret={!!x.nom.trim()} title={x.nom.trim() ? 'Choisir un portrait' : "Saisissez d'abord le nom"}>
+            {#if portrait}<img src={portrait} alt="Portrait de {x.nom}" />{:else}{i + 1}{/if}
+            <input type="file" accept="image/*" hidden disabled={!x.nom.trim()} aria-label="Portrait du personnage {i + 1}" onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) void choisirPortrait(x.nom, f); e.currentTarget.value = ''; }} />
+          </label>
+          <input placeholder="Nom du personnage" aria-label="Nom du personnage {i + 1}" maxlength="24" autocomplete="off" bind:value={x.nom} />
+          <input placeholder="Joueur" aria-label="Joueur du personnage {i + 1}" maxlength="24" autocomplete="off" bind:value={x.joueur} />
         </div>
       {/each}
+      <div class="row">
+        <button type="button" class="btn s" disabled={n >= 8} onclick={() => n++}>Ajouter un personnage</button>
+        <button type="button" class="btn s" disabled={n <= 2} onclick={() => n--}>Retirer le dernier</button>
+      </div>
+      <span class="meta">Portrait : une fois le nom saisi, touchez le rond numéroté pour choisir une image. Elle reste sur cet appareil.</span>
     </fieldset>
     <div class="field large">
       <label for="c-graine">Graine du donjon</label>

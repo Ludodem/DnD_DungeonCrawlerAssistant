@@ -1,0 +1,72 @@
+import { DEFS } from '../contenu';
+import { vivant } from './combat';
+import type { Combat, Partie, Salle } from './types';
+
+/*
+ * L'ordre de jeu d'un combat : les personnages (initiative saisie par la table) et les ennemis (initiative
+ * tirée par l'outil), du plus rapide au plus lent. À égalité, les personnages passent avant.
+ */
+
+export interface Combattant {
+  /** Unique dans le round : un adversaire qui joue deux fois a deux entrées. */
+  cle: string;
+  genre: 'pj' | 'monstre';
+  id: string;
+  nom: string;
+  /** Ce qui est écrit dans le médaillon : A1, ou les initiales du personnage. */
+  label: string;
+  /** `null` : un personnage dont la table n'a pas saisi l'initiative. Il passe en dernier. */
+  init: number | null;
+  joue: boolean;
+  /** Sa réaction du round est encore disponible. */
+  reaction: boolean;
+}
+
+const initiales = (nom: string): string => {
+  const mots = nom.trim().split(/\s+/).filter(Boolean);
+  return ((mots.length > 1 ? mots[0][0] + mots[1][0] : nom.trim().slice(0, 2)) || '?').toUpperCase();
+};
+
+/** Vrai dès que la table a saisi au moins une initiative : c'est ce qui allume le bandeau. */
+export const ordreConnu = (f: Combat | undefined): boolean => !!f && !f.fini && Object.keys(f.initsPj ?? {}).length > 0;
+
+export function ordre(p: Partie, s: Salle): Combattant[] {
+  const f = s.combat;
+  if (!f) return [];
+  const liste: (Combattant & { rang: number })[] = [];
+  (p.persos ?? []).forEach((x, i) => {
+    const init = f.initsPj?.[x.id] ?? null;
+    liste.push({ cle: x.id, genre: 'pj', id: x.id, nom: x.nom, label: initiales(x.nom), init, joue: !!f.jouesPj?.[x.id], reaction: !f.reacPj?.[x.id], rang: i });
+  });
+  f.monstres.filter(vivant).forEach((m, i) => {
+    const def = DEFS[m.type];
+    const tours = def.tpr ?? 1;
+    for (let t = 0; t < tours; t++) {
+      // Le second tour d'un adversaire seul arrive dix points d'initiative plus bas.
+      const init = t === 0 ? f.inits[m.type] : Math.max(1, f.inits[m.type] - 10);
+      liste.push({ cle: `${m.id}:${t}`, genre: 'monstre', id: m.id, nom: def.nom, label: m.label, init, joue: m.joue > t, reaction: !m.reaction, rang: 100 + i });
+    }
+  });
+  const valeur = (c: Combattant) => (c.init === null ? -Infinity : c.init);
+  return liste.sort((a, b) => valeur(b) - valeur(a) || (a.genre === b.genre ? a.rang - b.rang : a.genre === 'pj' ? -1 : 1)).map(({ rang: _, ...c }) => c);
+}
+
+/** Celui dont c'est le tour : le premier de l'ordre qui n'a pas encore joué. `null` quand tout le monde a joué. */
+export const actif = (p: Partie, s: Salle): Combattant | null => ordre(p, s).find((c) => !c.joue) ?? null;
+
+/**
+ * À appeler après tout ce qui peut faire passer la main. Quand un personnage devient actif, sa réaction lui
+ * revient et il est désigné : ce qu'il inflige sera noté pour lui.
+ */
+export function passerLaMain(p: Partie, s: Salle): void {
+  const f = s.combat;
+  if (!f || !ordreConnu(f)) return;
+  const a = actif(p, s);
+  const cle = a ? `${f.round}:${a.cle}` : '';
+  if (cle === f.actif) return;
+  f.actif = cle;
+  if (a?.genre === 'pj') {
+    if (f.reacPj) delete f.reacPj[a.id];
+    p.choisi = a.id;
+  }
+}

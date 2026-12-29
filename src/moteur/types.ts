@@ -108,6 +108,12 @@ export interface Combat {
   comptes: Record<string, number>;
   seq: number;
   fini: boolean;
+  /** L'initiative des personnages, saisie par la table ; ceux qui ont fini leur tour ce round ; ceux qui ont dépensé leur réaction. */
+  initsPj?: Record<string, number>;
+  jouesPj?: Record<string, boolean>;
+  reacPj?: Record<string, boolean>;
+  /** Le combattant actif au dernier passage de main, pour repérer quand il change. */
+  actif?: string;
   /** Une Bénédiction en cours : qui la maintient, qui en profite. */
   benis?: { par: string; ids: string[] };
 }

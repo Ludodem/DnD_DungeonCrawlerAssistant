@@ -4,6 +4,7 @@
   import { agir } from '../lib/partie.svelte';
   import * as A from '../moteur/partie';
   import type { Partie, Salle } from '../moteur/types';
+  import Initiative from './Initiative.svelte';
   import Monstre from './Monstre.svelte';
 
   let { p, salle }: { p: Partie; salle: Salle } = $props();
@@ -19,6 +20,9 @@
     <h3 class="pousse">Combat, round {f.round}</h3>
     {#if !f.fini}<button class="btn" onclick={() => agir(A.roundSuivant)}>Round suivant</button>{/if}
   </div>
+  {#if p.persos?.length && !f.fini}
+    {#key `${salle.id}:${f.num}`}<Initiative {p} {salle} />{/key}
+  {/if}
   <p class="meta">Les ennemis sont rangés par initiative, la plus haute d'abord. La CA est affichée sur chaque fiche : à vous de dire si une attaque touche.</p>
   <p class="meta"><b>Réactions.</b> Chaque ennemi en a une par round. Si un PJ sort de son allonge sans se désengager, appuyez sur « Attaque d'opportunité » sur sa fiche.</p>
   <p class="meta"><span class="tag magie">Sort</span> un sort officiel : il se contre, et s'il demande de la concentration, blesser son lanceur peut le rompre. <span class="tag">Capacité</span> un pouvoir propre au monstre : rien de tout cela ne s'y applique.</p>

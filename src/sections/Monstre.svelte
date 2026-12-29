@@ -59,7 +59,7 @@
   }
 </script>
 
-<article class="mon h{etat[0]}" class:out={!vivant(m)}>
+<article id="mon-{m.id}" class="mon h{etat[0]}" class:out={!vivant(m)}>
   <header>
     <span class="tok" style="--pion: {couleurPion(m.label)}">{m.label}</span>
     <h4>{def.nom}</h4>
