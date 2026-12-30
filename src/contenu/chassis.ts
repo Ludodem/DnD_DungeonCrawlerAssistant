@@ -2,11 +2,21 @@
  * ATTENTION, DIVULGÂCHAGE. Les châssis : la mécanique de chaque monstre (chiffres et script),
  * sans son apparence. Chaque thème les habille d'une « peau » différente.
  */
-import type { DefMonstre, Peau } from '../moteur/types';
+import { PALIER } from '../moteur/echelle';
+import type { CtxTour, DefMonstre, Peau } from '../moteur/types';
 import { rangDeSort, TRADITIONS } from './traditions';
 
 const PROCHE = 'le PJ le plus proche (égalité : celui qui a le moins de PV)';
 const DERNIER = `le dernier PJ qui lui a infligé des dégâts (à défaut, ${PROCHE})`;
+
+/*
+ * À partir du niveau 5, les combattants de mêlée frappent deux fois par tour, comme la plupart des créatures
+ * officielles de ce rang : deux coups à 0,8 valent plus qu'un seul, et le second peut changer de cible si le
+ * premier a mis la sienne à terre. Leur valeur en XP monte d'autant, donc ils sont moins nombreux par combat.
+ */
+const DEUX_COUPS = 0.8;
+const SECONDE = 'Même cible. Si elle est tombée ou hors de portée : le PJ le plus proche à portée.';
+const frappeDeux = (T: CtxTour): boolean => T.L >= PALIER.niveau;
 
 const commun = (p: Peau) => ({ nom: p.nom, pluriel: p.pluriel, allure: p.allure, signe: p.signe, mort: p.mort, res: p.res ?? [], vul: p.vul ?? [], imm: p.imm ?? [] });
 const signe = (p: Peau, i: number): string => p.signes?.[i] ?? '';
@@ -20,14 +30,17 @@ export const CHASSIS: Record<string, (p: Peau) => DefMonstre> = {
       T.atk(p.a[0], 1, p.types[0], `+${Math.ceil(T.L / 2)} dégâts si un allié du même type est adjacent à la même cible.`);
     },
   }),
-  /* Lent et solide : deux coups, puis un cône annoncé. */
+  /* Lent et solide : deux tours de coups, puis un cône annoncé. */
   lourd: (p) => ({
     ...commun(p), taille: p.taille ?? 'Moyenne, 1 case', poids: 1, pvM: 1.1, caM: 0, degatsM: 1, init: -1, js: { con: 'hi', for: 'mid' },
     tour(T) {
       const phase = T.n % 3;
       if (phase < 2) {
         T.move(`Marche de 4 cases vers ${DERNIER}.`);
-        T.atk(p.a[0], 1, p.types[0]);
+        if (frappeDeux(T)) {
+          T.atk(p.a[0], DEUX_COUPS, p.types[0]);
+          T.atk(`${p.a[0]}, seconde attaque`, DEUX_COUPS, p.types[0], SECONDE);
+        } else T.atk(p.a[0], 1, p.types[0]);
         if (phase === 1) T.sign(signe(p, 0));
       } else {
         T.move(`Se tourne vers ${DERNIER} et avance de 4 cases au besoin.`);
@@ -62,8 +75,10 @@ export const CHASSIS: Record<string, (p: Peau) => DefMonstre> = {
       }
       T.move("Court jusqu'à 8 cases vers le PJ qui a le moins de PV à 8 cases ou moins (à défaut, le plus proche).");
       const avantage = 'Avantage si un allié du même type est adjacent à la cible.';
-      if (T.n % 2 === 0) T.atk(p.a[0], 1, p.types[0], avantage);
-      else T.atk(p.a[1], 1, p.types[1], `${avantage} Si l'attaque touche : sauvegarde de Force DD ${T.B.dd}, sinon la cible est À terre.`);
+      const coup = frappeDeux(T) ? DEUX_COUPS : 1;
+      if (T.n % 2 === 0) T.atk(p.a[0], coup, p.types[0], avantage);
+      else T.atk(p.a[1], coup, p.types[1], `${avantage} Si l'attaque touche : sauvegarde de Force DD ${T.B.dd}, sinon la cible est À terre.`);
+      if (frappeDeux(T)) T.atk(`${p.a[0]}, seconde attaque`, DEUX_COUPS, p.types[0], `${SECONDE} ${avantage}`);
     },
   }),
   /* Gros, cuirassé, charge ; frénétique une fois blessé. */
