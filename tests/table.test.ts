@@ -202,7 +202,7 @@ describe('typographie', () => {
   });
 });
 
-describe('deux attaques en mêlée à partir du niveau 5', () => {
+describe('deux attaques à partir du niveau 5', () => {
   const coups = (type: string, niveau: number) => {
     const p = A.nouvellePartie({ theme: type.split('.')[0], n: 4, niveau, difficulte: 'std', longueur: 'moyen', graine: 'DEUX' });
     const s = p.salles[0];
@@ -212,18 +212,17 @@ describe('deux attaques en mêlée à partir du niveau 5', () => {
     return (m.dernier ?? []).filter((l) => l.k === 'atk');
   };
 
-  it('les combattants de mêlée frappent deux fois, et le second coup peut changer de cible', () => {
+  it('combattants de mêlée et tireurs attaquent deux fois, et le second coup peut changer de cible', () => {
     for (const theme of Object.keys(THEMES)) {
-      for (const role of ['lourd', 'meute']) {
+      for (const role of ['lourd', 'meute', 'tireur']) {
         expect(coups(`${theme}.${role}`, 4), `${theme}.${role} niveau 4`).toHaveLength(1);
         const deux = coups(`${theme}.${role}`, 5);
         expect(deux, `${theme}.${role} niveau 5`).toHaveLength(2);
         const second = deux[1];
-        if (second.k === 'atk') expect(second.note).toContain('le PJ le plus proche à portée');
+        if (second.k === 'atk') expect(second.note).toMatch(/Si elle est tombée/);
       }
-      // Les petits et les tireurs gardent une seule attaque.
+      // Les petits, qui viennent en nombre, gardent une seule attaque.
       expect(coups(`${theme}.essaim`, 8)).toHaveLength(1);
-      expect(coups(`${theme}.tireur`, 8)).toHaveLength(1);
     }
   });
 });

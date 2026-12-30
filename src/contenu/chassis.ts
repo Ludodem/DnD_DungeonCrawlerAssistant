@@ -10,11 +10,12 @@ const PROCHE = 'le PJ le plus proche (égalité : celui qui a le moins de PV)';
 const DERNIER = `le dernier PJ qui lui a infligé des dégâts (à défaut, ${PROCHE})`;
 
 /*
- * À partir du niveau 5, les combattants de mêlée frappent deux fois par tour, comme la plupart des créatures
- * officielles de ce rang : deux coups à 0,8 valent plus qu'un seul, et le second peut changer de cible si le
+ * À partir du niveau 5, les combattants de mêlée et les tireurs attaquent deux fois par tour, comme la plupart
+ * des créatures officielles de ce rang (dans le SRD, du CR 2 au CR 5, toutes celles qui tirent tirent plusieurs fois) : deux coups à 0,8 valent plus qu'un seul, et le second peut changer de cible si le
  * premier a mis la sienne à terre. Leur valeur en XP monte d'autant, donc ils sont moins nombreux par combat.
  */
 const DEUX_COUPS = 0.8;
+const DEUX_TIRS = 0.7;
 const SECONDE = 'Même cible. Si elle est tombée ou hors de portée : le PJ le plus proche à portée.';
 const frappeDeux = (T: CtxTour): boolean => T.L >= PALIER.niveau;
 
@@ -56,7 +57,11 @@ export const CHASSIS: Record<string, (p: Peau) => DefMonstre> = {
       const cible = 'le PJ le plus éloigné en vue, à 12 cases ou moins';
       T.move("Si un PJ est à 2 cases ou moins : s'en éloigne d'abord de 6 cases (provoque des attaques d'opportunité).");
       if (phase < 2) {
-        T.atk(p.a[0], 1, p.types[0], `Attaque à distance, portée 12 cases. Cible : ${cible}.`);
+        if (frappeDeux(T)) {
+          // Deux tirs, un peu plus légers que les coups de mêlée : il est fragile mais hors d'atteinte.
+          T.atk(p.a[0], DEUX_TIRS, p.types[0], `Attaque à distance, portée 12 cases. Cible : ${cible}.`);
+          T.atk(`${p.a[0]}, second tir`, DEUX_TIRS, p.types[0], 'Attaque à distance, portée 12 cases. Même cible. Si elle est tombée : le PJ en vue le plus éloigné ensuite.');
+        } else T.atk(p.a[0], 1, p.types[0], `Attaque à distance, portée 12 cases. Cible : ${cible}.`);
         if (phase === 1) T.sign(signe(p, 0));
       } else {
         T.save(p.a[1], `sa cible (${cible}) et toute créature à 1 case d'elle`, p.jets?.[0] ?? 'Dextérité', 0, 1.1, p.types[1], '', true);
