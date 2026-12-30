@@ -31,7 +31,7 @@ describe("ce qu'il y a sur une case du plan", () => {
             const texte = decrireCase(p, s, z.x, z.y).lignes.join(' ');
             expect(texte).toContain(legende.find((e) => e.cle === z.t)!.regle);
             expect(texte).toContain(z.t === 'haut' ? 'surélevé' : 'en contrebas');
-            for (const [x, y] of z.escaliers) expect(decrireCase(p, s, x, y).lignes.join(' ')).toContain('Escalier');
+            for (const [x, y] of z.escaliers) expect(decrireCase(p, s, x, y).lignes.join(' ')).toContain('Marches');
             zones++;
           }
         }

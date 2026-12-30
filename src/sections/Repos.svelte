@@ -7,7 +7,7 @@
   let { p, salle }: { p: Partie; salle: Salle } = $props();
   let guet = $state<number | null>(null);
   const possible = $derived(!(salle.combat && !salle.combat.fini));
-  const risque = $derived((p.patrouilles ?? 0) < A.MAX_PATROUILLES);
+  const risque = $derived(!salle.abri && (p.patrouilles ?? 0) < A.MAX_PATROUILLES);
 
   function seReposer() {
     const v = typeof guet === 'number' && guet > 0 ? guet : undefined;
@@ -26,7 +26,7 @@
         </select>
         <input class="grow" type="number" inputmode="numeric" placeholder="Perception passive du guetteur" aria-label="Perception passive du guetteur" bind:value={guet} />
       {:else}
-        <span class="meta pousse">Plus aucune patrouille ne rôde.</span>
+        <span class="meta pousse">{salle.abri ? "Abri sûr : rien ne peut interrompre ce repos." : "Plus aucune patrouille ne rôde."}</span>
       {/if}
       <button class="btn p" onclick={seReposer}>Se reposer une heure</button>
     </div>

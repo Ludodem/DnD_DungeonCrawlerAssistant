@@ -3,25 +3,43 @@ import { casesDe, gabaritDe, peutAller } from './decor';
 import { base, budgetXp, DIFF, PALIER } from './echelle';
 import { valeurType } from './xp';
 import { type Alea, choisir, entier, hacher, melanger, mulberry } from './hasard';
-import type { Decor, Dir, Genre, Partie, Reglages, Salle, Theme, TypeDecor, TypeSalle, Zone } from './types';
+import type { Decor, Dir, Effet, Genre, Partie, Reglages, Salle, Theme, TypeDecor, TypeSalle, Zone } from './types';
 
-/* Le donjon : des salles posées sur une grille de 4 × 3, reliées par des portes. La graine décide de tout. */
+/*
+ * Le donjon : des niveaux empilés, chacun fait de quelques salles reliées par des portes ; un escalier mène d'un
+ * niveau au suivant. La forme (tour étroite, forteresse large, galeries qui descendent) vient du thème, et la
+ * graine décide de tout le reste.
+ */
 
 export const DIRS: Record<Dir, { dx: number; dy: number; o: Dir; nom: string }> = {
   N: { dx: 0, dy: -1, o: 'S', nom: 'nord' },
   E: { dx: 1, dy: 0, o: 'O', nom: 'est' },
   S: { dx: 0, dy: 1, o: 'N', nom: 'sud' },
   O: { dx: -1, dy: 0, o: 'E', nom: 'ouest' },
+  H: { dx: 0, dy: 0, o: 'B', nom: 'haut' },
+  B: { dx: 0, dy: 0, o: 'H', nom: 'bas' },
 };
+/** Les quatre murs. */
 export const ORDRE_DIRS: Dir[] = ['N', 'E', 'S', 'O'];
-export const TAILLES: Record<Reglages['longueur'], number> = { court: 5, moyen: 7, long: 9 };
+/** Toutes les sorties possibles d'une salle : les portes des quatre murs, puis les escaliers. */
+export const SORTIES: Dir[] = ['N', 'E', 'S', 'O', 'H', 'B'];
+export const estEscalier = (dir: Dir): boolean => dir === 'H' || dir === 'B';
+/** « la porte nord », « l'escalier qui monte ». */
+export const nomSortie = (dir: Dir): string => (dir === 'H' ? "l'escalier qui monte" : dir === 'B' ? "l'escalier qui descend" : `la porte ${DIRS[dir].nom}`);
+/** Le nom d'un niveau, selon qu'on monte ou qu'on descend dans ce donjon. */
+export function nomEtage(sens: 'H' | 'B', e: number): string {
+  if (sens === 'H') return e === 0 ? 'Rez-de-chaussée' : e === 1 ? '1er étage' : `${e}e étage`;
+  return e === 0 ? "Niveau de l'entrée" : e === 1 ? '1er sous-sol' : `${e}e sous-sol`;
+}
+/** Le nombre de salles, entrée et cœur compris. */
+export const TAILLES: Record<Reglages['longueur'], number> = { court: 5, moyen: 8, long: 11, expedition: 14 };
+/** Ce qu'on trouve entre l'entrée et le cœur. Une salle calme ne coûte rien et rapporte quelque chose à qui s'y arrête. */
 const GENRES: Record<Reglages['longueur'], Genre[]> = {
   court: ['combat', 'combat', 'rencontre'],
-  moyen: ['combat', 'combat', 'combat', 'rencontre', 'piege'],
-  long: ['combat', 'combat', 'combat', 'combat', 'rencontre', 'rencontre', 'piege'],
+  moyen: ['combat', 'combat', 'combat', 'rencontre', 'piege', 'calme'],
+  long: ['combat', 'combat', 'combat', 'combat', 'rencontre', 'rencontre', 'piege', 'calme', 'calme'],
+  expedition: ['combat', 'combat', 'combat', 'combat', 'combat', 'rencontre', 'rencontre', 'piege', 'piege', 'calme', 'calme', 'calme'],
 };
-const LARGEUR = 4;
-const HAUTEUR = 3;
 
 /**
  * Les plans de salle et leur relief : 0 pour une salle nue ou simplement meublée, 3 pour une salle
@@ -31,19 +49,38 @@ export const PLANS: Record<string, number> = { vide: 0, meuble: 0, piliers: 1, e
 
 /** Le dosage : une majorité de salles simples, une ou deux salles marquantes. La première salle est toujours simple. */
 function doser(r: Alea, longueur: Reglages['longueur']): number[] {
-  const jeu = longueur === 'court' ? [0, 1, 2] : longueur === 'moyen' ? (r() < 0.4 ? [0, 0, 1, 1, 3] : [0, 0, 1, 1, 2]) : [0, 0, 0, 1, 1, 2, 3];
+  const jeu =
+    longueur === 'court' ? [0, 1, 2] : longueur === 'moyen' ? (r() < 0.4 ? [0, 0, 1, 1, 3] : [0, 0, 1, 1, 2]) : longueur === 'long' ? [0, 0, 0, 1, 1, 2, 3] : [0, 0, 0, 1, 1, 1, 2, 2, 3];
   return [jeu[0], ...melanger(r, jeu.slice(1))];
 }
 
 /** La case d'une porte, à l'intérieur de la salle. */
 export function caseDePorte(s: Pick<Salle, 'l' | 'h'>, dir: Dir, pos: number): [number, number] {
+  // Un escalier occupe un angle de la salle : `pos` dit lequel.
+  if (estEscalier(dir)) return [pos % 2 ? s.l - 1 : 0, pos >= 2 ? s.h - 1 : 0];
   return dir === 'N' ? [pos, 0] : dir === 'S' ? [pos, s.h - 1] : dir === 'O' ? [0, pos] : [s.l - 1, pos];
 }
 const surMur = (dir: Dir) => dir === 'N' || dir === 'S';
-function casesDesPortes(s: Salle): [number, number][] {
+export function casesDesPortes(s: Salle): [number, number][] {
   const cases = (Object.keys(s.portes) as Dir[]).map((k) => caseDePorte(s, k, s.portes[k]!.pos));
   if (s.entree) cases.push(caseDePorte(s, s.entree.dir, s.entree.pos));
   return cases;
+}
+
+/** Le nombre de portes à franchir depuis une salle, sans quitter son niveau. */
+function distances(depart: Salle, salles: Salle[], etage: number): Map<number, number> {
+  const d = new Map([[depart.id, 0]]);
+  const file = [depart];
+  while (file.length) {
+    const s = file.shift()!;
+    for (const p of Object.values(s.portes)) {
+      const t = salles[p.vers];
+      if (t.etage !== etage || d.has(t.id)) continue;
+      d.set(t.id, d.get(s.id)! + 1);
+      file.push(t);
+    }
+  }
+  return d;
 }
 
 export function generer(c: Reglages): Salle[] {
@@ -52,10 +89,11 @@ export function generer(c: Reglages): Salle[] {
   const N = TAILLES[c.longueur];
   const salles: Salle[] = [];
   const en: Record<string, Salle> = {};
-  const ajouter = (x: number, y: number): Salle => {
-    const s: Salle = { id: salles.length, x, y, portes: {}, profondeur: 0, genre: 'combat', nom: '', texte: '', butin: null, cache: null, l: 0, h: 0, plan: 'vide', relief: 0, decors: [], zones: [], noms: { ...theme.noms }, exploree: false, faite: false };
+  const F = theme.forme;
+  const ajouter = (x: number, y: number, etage: number): Salle => {
+    const s: Salle = { id: salles.length, x, y, etage, portes: {}, profondeur: 0, genre: 'combat', nom: '', texte: '', butin: null, cache: null, l: 0, h: 0, plan: 'vide', relief: 0, decors: [], zones: [], noms: { ...theme.noms }, exploree: false, faite: false, ordre: 0 };
     salles.push(s);
-    en[`${x},${y}`] = s;
+    en[`${etage}:${x},${y}`] = s;
     return s;
   };
   const relier = (a: Salle, b: Salle, dir: Dir) => {
@@ -63,25 +101,66 @@ export function generer(c: Reglages): Salle[] {
     b.portes[DIRS[dir].o] = { vers: a.id, pos: 0, verrou: false };
   };
 
-  // Le tracé : on part du bas et on pousse des salles au hasard, puis une ou deux boucles.
-  ajouter(entier(r, 0, LARGEUR - 1), HAUTEUR - 1);
-  for (let garde = 0; salles.length < N && garde < 500; garde++) {
-    const a = choisir(r, salles);
-    for (const k of melanger(r, ORDRE_DIRS)) {
-      const x = a.x + DIRS[k].dx;
-      const y = a.y + DIRS[k].dy;
-      if (x < 0 || y < 0 || x >= LARGEUR || y >= HAUTEUR || en[`${x},${y}`]) continue;
-      relier(a, ajouter(x, y), k);
-      break;
+  // Les niveaux : combien, et combien de salles chacun. Un peu d'irrégularité, pour que deux donjons ne se ressemblent pas.
+  const E = Math.min(F.max, Math.max(2, Math.round(N / F.parEtage)));
+  const tailles = Array.from({ length: E }, (_, e) => Math.floor(N / E) + (e < N % E ? 1 : 0));
+  const plafond = Math.min(F.l * F.h, F.parEtage + 1);
+  for (let i = 0; i < E; i++) {
+    const a = entier(r, 0, E - 1);
+    const b = entier(r, 0, E - 1);
+    if (a !== b && tailles[a] > 2 && tailles[b] < plafond && r() < 0.5) {
+      tailles[a]--;
+      tailles[b]++;
     }
   }
-  let boucles = 0;
-  for (const a of salles) {
-    for (const k of ['E', 'S'] as Dir[]) {
-      const b = en[`${a.x + DIRS[k].dx},${a.y + DIRS[k].dy}`];
-      if (b && !a.portes[k] && boucles < 2 && r() < 0.3) {
+
+  // Le tracé, niveau par niveau : on pousse des salles au hasard depuis l'arrivée, on ajoute une boucle ou deux,
+  // puis on place l'escalier loin de l'arrivée. Il débouche à la même place au niveau suivant.
+  let depart: [number, number] = [entier(r, 0, F.l - 1), F.h - 1];
+  let escalier: Salle | null = null;
+  for (let e = 0; e < E; e++) {
+    const niveau = [ajouter(depart[0], depart[1], e)];
+    if (escalier) relier(escalier, niveau[0], F.sens);
+    for (let garde = 0; niveau.length < tailles[e] && garde < 500; garde++) {
+      const a = choisir(r, niveau);
+      for (const k of melanger(r, ORDRE_DIRS)) {
+        const x = a.x + DIRS[k].dx;
+        const y = a.y + DIRS[k].dy;
+        if (x < 0 || y < 0 || x >= F.l || y >= F.h || en[`${e}:${x},${y}`]) continue;
+        const b = ajouter(x, y, e);
         relier(a, b, k);
-        boucles++;
+        niveau.push(b);
+        break;
+      }
+    }
+    let boucles = 0;
+    const maxBoucles = niveau.length >= 5 ? 2 : 1;
+    for (const a of niveau) {
+      for (const k of ['E', 'S'] as Dir[]) {
+        const b = en[`${e}:${a.x + DIRS[k].dx},${a.y + DIRS[k].dy}`];
+        if (b && !a.portes[k] && boucles < maxBoucles && r() < 0.5) {
+          relier(a, b, k);
+          boucles++;
+        }
+      }
+    }
+    if (e === E - 1) break;
+    const loin = distances(niveau[0], salles, e);
+    const max = Math.max(...niveau.map((x) => loin.get(x.id) ?? 0));
+    const candidates = niveau.filter((x) => (loin.get(x.id) ?? 0) >= Math.max(1, max - 1));
+    escalier = choisir(r, candidates.length ? candidates : niveau);
+    depart = [escalier.x, escalier.y];
+  }
+  // Sur les niveaux larges, parfois un second escalier, là où deux salles se superposent : un autre chemin.
+  if (F.l * F.h >= 6) {
+    for (let e = 0; e < E - 1; e++) {
+      const paires = salles
+        .filter((a) => a.etage === e && !a.portes[F.sens])
+        .map((a) => [a, en[`${e + 1}:${a.x},${a.y}`]] as const)
+        .filter(([, b]) => b && !b.portes[DIRS[F.sens].o]);
+      if (paires.length && r() < 0.4) {
+        const [a, b] = choisir(r, paires);
+        relier(a, b, F.sens);
       }
     }
   }
@@ -100,7 +179,10 @@ export function generer(c: Reglages): Salle[] {
     }
   }
   const nbPortes = (s: Salle) => Object.keys(s.portes).length;
-  const boss = salles.slice(1).sort((a, b) => b.profondeur - a.profondeur || nbPortes(a) - nbPortes(b))[0];
+  // Le cœur est au dernier niveau, dans sa salle la plus lointaine : tout en haut de la tour, tout au fond de la mine.
+  const boss = salles
+    .filter((s) => s.id !== 0 && s.etage === E - 1)
+    .sort((a, b) => b.profondeur - a.profondeur || nbPortes(a) - nbPortes(b))[0];
   const autres = salles.filter((s) => s.id !== 0 && s !== boss).sort((a, b) => a.profondeur - b.profondeur);
 
   // Le contenu. La première salle après l'entrée est toujours un combat, dans une salle simple.
@@ -110,8 +192,12 @@ export function generer(c: Reglages): Salle[] {
   const faciles = melanger(r, GABARITS_FACILES);
   const durs = melanger(r, GABARITS_DURS);
   const pieges = melanger(r, Object.keys(theme.pieges));
+  let iPiege = 0;
   const rencontres: ('rescape' | 'gardien')[] = ['rescape', 'gardien'];
   let iRencontre = 0;
+  autres.forEach((s, i) => (s.genre = genres[i] ?? 'combat'));
+  /** Les salles qui prennent un type du thème ; les salles calmes ont leur propre nom. */
+  const typees = autres.filter((s) => s.genre !== 'calme');
   const simple = (t: TypeSalle) => t.plans.some((pl) => PLANS[pl] <= 1);
   /**
    * Un type de salle encore libre dont un plan colle au relief voulu, au hasard parmi les meilleurs.
@@ -119,6 +205,8 @@ export function generer(c: Reglages): Salle[] {
    * pour les salles simples.
    */
   const prendreType = (relief: number, simplesAVenir: number): TypeSalle => {
+    // Plus de salles que de types : on repart d'un jeu neuf plutôt que de répéter toujours le même.
+    if (!typesLibres.length) typesLibres.push(...melanger(r, theme.salles));
     const reserve = typesLibres.filter(simple).length;
     let meilleur = 0;
     let ecart = 9;
@@ -141,12 +229,11 @@ export function generer(c: Reglages): Salle[] {
   projets.set(boss.id, { plans: [theme.coeur.plan, 'piliers', 'vide'], haut: theme.haut, bas: theme.bas, relief: 3 });
   // On attribue les types de salle en commençant par les salles les plus construites, les plus exigeantes.
   const types = new Map<number, TypeSalle>();
-  const simplesAVenir = autres.filter((_, i) => (reliefs[i] ?? 0) <= 1).length;
-  for (const i of autres.map((_, i) => i).sort((a, b) => (reliefs[b] ?? 0) - (reliefs[a] ?? 0))) types.set(i, prendreType(reliefs[i] ?? 0, simplesAVenir));
-  autres.forEach((s, i) => {
+  const simplesAVenir = typees.filter((_, i) => (reliefs[i] ?? 0) <= 1).length;
+  for (const i of typees.map((_, i) => i).sort((a, b) => (reliefs[b] ?? 0) - (reliefs[a] ?? 0))) types.set(i, prendreType(reliefs[i] ?? 0, simplesAVenir));
+  typees.forEach((s, i) => {
     const relief = reliefs[i] ?? 0;
     const type = types.get(i)!;
-    s.genre = genres[i];
     s.nom = type.n;
     s.texte = `${type.t} ${choisir(r, type.details)}${r() < 0.65 ? ` ${choisir(r, theme.ambiances)}` : ''}`;
     s.noms = { ...theme.noms, ...type.noms };
@@ -157,13 +244,37 @@ export function generer(c: Reglages): Salle[] {
       s.gabarit = (s.profondeur <= 1 ? faciles.shift() ?? durs.shift() : durs.shift()) ?? 'equipe';
     }
     if (s.genre === 'rencontre') s.rencontre = { id: rencontres[iRencontre++ % 2], etape: 'debut' };
-    if (s.genre === 'piege') s.piege = { id: pieges[0], etape: 'question' };
+    if (s.genre === 'piege') s.piege = { id: pieges[iPiege++ % pieges.length], etape: 'question' };
   });
+
+  // Les salles calmes : chacune a sa curiosité, qui rapporte le tracé des lieux, un point faible, un abri ou une réserve.
+  const fragiles = Object.keys(theme.defs).filter((k) => theme.defs[k].vul.length);
+  const effets = melanger(r, (['plan', 'savoir', 'abri', 'reserve'] as Effet[]).filter((x) => x !== 'savoir' || fragiles.length));
+  autres
+    .filter((s) => s.genre === 'calme')
+    .forEach((s, i) => {
+      const effet = effets[i % effets.length];
+      const C = theme.curiosites[effet];
+      s.nom = C.n;
+      s.texte = `${C.t}${r() < 0.5 ? ` ${choisir(r, theme.ambiances)}` : ''}`;
+      s.curiosite = { effet, etape: effet === 'abri' ? 'fini' : 'debut', dd: choisir(r, [11, 13, 15]) };
+      if (effet === 'abri') s.abri = true;
+      if (effet === 'savoir') {
+        const cle = choisir(r, fragiles);
+        Object.assign(s.curiosite, { cle, degats: choisir(r, theme.defs[cle].vul) });
+      }
+      projets.set(s.id, { plans: ['meuble', 'vide'], haut: theme.haut, bas: theme.bas, relief: 0 });
+    });
+  // Un escalier se voit en entrant : la description le dit.
+  for (const s of salles) {
+    if (s.portes[F.sens]) s.texte += ` ${F.suite}`;
+    if (s.portes[DIRS[F.sens].o]) s.texte += ` ${F.retour}`;
+  }
 
   // Les combats surprenants : un ou deux par donjon, jamais le premier, chacun avec un rôle différent.
   const candidats = melanger(r, autres.filter((s, i) => i > 0 && s.genre === 'combat'));
   const roles = melanger(r, Object.keys(theme.speciaux));
-  const nbSpeciaux = c.longueur === 'long' ? 2 : c.longueur === 'moyen' ? 1 : r() < 0.6 ? 1 : 0;
+  const nbSpeciaux = c.longueur === 'long' || c.longueur === 'expedition' ? 2 : c.longueur === 'moyen' ? 1 : r() < 0.6 ? 1 : 0;
   candidats.slice(0, nbSpeciaux).forEach((s, i) => (s.special = roles[i % roles.length]));
 
   // Les dimensions (plus grandes pour une salle construite), les portes, les verrous.
@@ -175,8 +286,14 @@ export function generer(c: Reglages): Salle[] {
     else [s.l, s.h] = [entier(r, 6, 10), entier(r, 5, 8)];
   }
   for (const s of salles) {
+    // Deux escaliers dans la même salle ne prennent pas le même angle.
+    const angles = melanger(r, [0, 1, 2, 3]);
     for (const k of Object.keys(s.portes) as Dir[]) {
       const p = s.portes[k]!;
+      if (estEscalier(k)) {
+        p.pos = angles.pop()!;
+        continue;
+      }
       p.pos = surMur(k) ? entier(r, 1, s.l - 2) : entier(r, 1, s.h - 2);
       const t = salles[p.vers];
       if (s.id < t.id && s.id !== 0 && verrous < 2 && r() < 0.22) {
@@ -502,7 +619,9 @@ export function choisirSpecial(p: Partie, role: string): { type: string; n: numb
 /** Combien de monstres de chaque type pour cette salle et ce groupe. Fixe aussi l'échelle de PV de la salle. */
 /** L'XP visé pour le combat de cette salle : le budget officiel, un peu moins près de l'entrée, un peu plus au fond. */
 export function cibleXp(p: Partie, s: Salle): number {
-  return budgetXp(p.reglages) * Math.min(1.2, 0.8 + 0.1 * s.profondeur);
+  // De 0,8 fois le budget près de l'entrée à 1,2 fois aux portes du cœur, quelle que soit la taille du donjon.
+  const fond = Math.max(4, p.salles.find((x) => x.genre === 'boss')?.profondeur ?? 4);
+  return budgetXp(p.reglages) * (0.8 + 0.4 * Math.min(1, s.profondeur / fond));
 }
 const ECHELLES_PV = [1, 0.85, 1.15, 1.3, 1.5, 1.75, 2];
 

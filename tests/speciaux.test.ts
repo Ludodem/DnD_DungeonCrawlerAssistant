@@ -167,7 +167,7 @@ describe('réaction de Bouclier', () => {
 describe('combats surprenants', () => {
   it('un ou deux par donjon, jamais le premier combat, avec des rôles différents', () => {
     for (const theme of Object.keys(THEMES)) {
-      for (const [longueur, min, max] of [['court', 0, 1], ['moyen', 1, 1], ['long', 2, 2]] as const) {
+      for (const [longueur, min, max] of [['court', 0, 1], ['moyen', 1, 1], ['long', 2, 2], ['expedition', 2, 2]] as const) {
         for (let i = 0; i < 80; i++) {
           const salles = generer({ ...reglages(theme), longueur, graine: `S${i}` });
           const speciaux = salles.filter((s) => s.special);

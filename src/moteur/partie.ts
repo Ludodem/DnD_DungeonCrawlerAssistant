@@ -1,7 +1,7 @@
 import { DEFS, THEMES, themeDe } from '../contenu';
 import { ajouterMonstres, attaqueOpportunite, numeroDeCombat, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
 import { base, lancerDegats } from './echelle';
-import { caseDePorte, composer, composerPatrouille, compositionBoss, DIRS, generer, ORDRE_DIRS } from './generation';
+import { caseDePorte, composer, composerPatrouille, compositionBoss, DIRS, estEscalier, generer, nomSortie, SORTIES } from './generation';
 import { estMobile, peutAller } from './decor';
 import { etatsDans, phrasesDe } from './etats';
 import { ordre, passerLaMain } from './ordre';
@@ -396,6 +396,40 @@ export function piegeRegle(p: Partie, annonce = ''): void {
   p.annonce = annonce;
 }
 
+/* ---------- curiosités des salles calmes ---------- */
+
+/**
+ * La table a tenté le test d'une curiosité. Réussi, elle rapporte : le tracé du niveau et du suivant, un point
+ * faible, ou une réserve d'or. Raté, il n'y a rien à en tirer : on ne recommence pas.
+ */
+export function curiosite(p: Partie, reussi: boolean): void {
+  const s = salleIci(p);
+  const c = s.curiosite;
+  if (!c || c.etape !== 'debut') return;
+  const theme = themeDe(p);
+  c.etape = 'fini';
+  s.faite = true;
+  if (!reussi) {
+    c.issue = "Vous n'en tirez rien de plus.";
+    return;
+  }
+  const C = theme.curiosites[c.effet];
+  if (c.effet === 'plan') {
+    const e = s.etage ?? 0;
+    p.etagesConnus = [...new Set([...(p.etagesConnus ?? []), e, e + 1])];
+    c.issue = `${C.reussite} Le tracé de ce niveau et du suivant apparaît sur la carte, avec ce qui attend dans chaque salle.`;
+  } else if (c.effet === 'savoir' && c.cle && c.degats) {
+    const type = `${theme.id}.${c.cle}`;
+    (p.connu[type] ??= {})[c.degats] = 'vul';
+    c.issue = `${C.reussite} ${DEFS[type]?.nom ?? 'Cette créature'} : point faible, ${c.degats}.`;
+  } else if (c.effet === 'reserve') {
+    p.or += c.or ?? 0;
+    c.issue = `${C.reussite} Vous y trouvez ${c.or ?? 0} po.`;
+  } else c.issue = C.reussite;
+}
+/** Le groupe sait-il ce qu'il y a dans cette salle sans y être entré ? Par le plan du donjon, ou par celui de son niveau. */
+export const salleDevinee = (p: Partie, s: Salle): boolean => p.plan || (p.etagesConnus ?? []).includes(s.etage ?? 0);
+
 /* ---------- rencontres ---------- */
 
 export const peage = (p: Partie, s: Salle): number => 25 * p.reglages.niveau * (s.rencontre?.double ? 2 : 1);
@@ -499,12 +533,12 @@ export function deplacerDecor(p: Partie, i: number, x: number, y: number): void 
 /**
  * Une heure de repos court. Deux fois sur six, une patrouille l'interrompt (tant qu'il en reste dans le
  * donjon) : le repos est perdu. `guet` : la Perception passive de celui qui monte la garde ; sans guetteur, ou
- * s'il n'entend rien, le groupe est surpris.
+ * s'il n'entend rien, le groupe est surpris. Dans un abri, rien ne l'interrompt.
  */
 export function repos(p: Partie, guet?: number, d6 = de(6)): void {
   const s = salleIci(p);
   if (p.sorti || (s.combat && !s.combat.fini)) return;
-  if (d6 <= risqueDuRepos(p) && (p.patrouilles ?? 0) < MAX_PATROUILLES) {
+  if (!s.abri && d6 <= risqueDuRepos(p) && (p.patrouilles ?? 0) < MAX_PATROUILLES) {
     patrouille(p, s);
     const surprise = !(guet != null && guet >= ddPerception(p));
     s.combat!.surprise = surprise;
@@ -516,9 +550,9 @@ export function repos(p: Partie, guet?: number, d6 = de(6)): void {
   p.repos = (p.repos ?? 0) + 1;
   p.annonce = 'Une heure passe sans alerte. Repos court accompli : dépensez vos dés de vie, récupérez ce qui revient après un repos court.';
 }
-/** La porte par laquelle une patrouille arrive : de préférence depuis une salle que le groupe n'a pas encore vue. */
+/** La porte ou l'escalier par où une patrouille arrive : de préférence depuis une salle que le groupe n'a pas encore vue. */
 function porteDePatrouille(p: Partie, s: Salle): Dir | null {
-  const dirs = ORDRE_DIRS.filter((k) => s.portes[k]);
+  const dirs = SORTIES.filter((k) => s.portes[k]);
   const ouvertes = dirs.filter((k) => !s.portes[k]!.verrou);
   const inconnues = ouvertes.filter((k) => !p.salles[s.portes[k]!.vers].exploree);
   const choix = inconnues.length ? inconnues : ouvertes.length ? ouvertes : dirs;
@@ -530,7 +564,7 @@ function patrouille(p: Partie, s: Salle): void {
   s.echellePv = 1;
   const parts = composerPatrouille(p);
   const dir = porteDePatrouille(p, s);
-  const arrivee = dir ? { par: caseDePorte(s, dir, s.portes[dir]!.pos), msg: `Entre par la porte ${DIRS[dir].nom}.` } : undefined;
+  const arrivee = dir ? { par: caseDePorte(s, dir, s.portes[dir]!.pos), msg: `Entre par ${nomSortie(dir)}.` } : undefined;
   if (s.combat) {
     // Un nouveau combat dans la même salle : on repart du round 1, le plan montre où ils se placent.
     s.combat.fini = false;
@@ -541,7 +575,7 @@ function patrouille(p: Partie, s: Salle): void {
   } else s.combat = { num: numeroDeCombat(p), round: 1, monstres: [], inits: {}, lettres: {}, comptes: {}, seq: 0, fini: false };
   for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false, arrivee);
   p.annonce = dir
-    ? `Le bruit de la fouille a attiré une patrouille. Elle entre par la porte ${DIRS[dir].nom} : placez ses pions devant cette porte, comme sur le plan.`
+    ? `Le bruit de la fouille a attiré une patrouille. Elle entre par ${nomSortie(dir)} : placez ses pions devant ${estEscalier(dir) ? 'cet escalier' : 'cette porte'}, comme sur le plan.`
     : 'Le bruit de la fouille a attiré une patrouille.';
 }
 

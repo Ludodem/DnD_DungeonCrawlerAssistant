@@ -5,6 +5,7 @@
   import { agir } from '../lib/partie.svelte';
   import { vivant } from '../moteur/combat';
   import { estMobile, hauteurDe, largeurDe, peutAller } from '../moteur/decor';
+  import { caseDePorte, estEscalier } from '../moteur/generation';
   import { deplacerDecor } from '../moteur/partie';
   import type { Dir, Partie, Salle } from '../moteur/types';
 
@@ -24,9 +25,16 @@
     return { x: m + salle.l * c - 7, y: m + pos * c, w: 14, h: c };
   }
   const portes = $derived([
-    ...(Object.keys(salle.portes) as Dir[]).map((k) => ({ ...cadre(k, salle.portes[k]!.pos), nom: k as string, entree: p.depuis === k })),
+    ...(Object.keys(salle.portes) as Dir[]).filter((k) => !estEscalier(k)).map((k) => ({ ...cadre(k, salle.portes[k]!.pos), nom: k as string, entree: p.depuis === k })),
     ...(salle.entree ? [{ ...cadre(salle.entree.dir, salle.entree.pos), nom: '↓', entree: !p.depuis }] : []),
   ]);
+  /** Les escaliers vers un autre niveau : chacun occupe une case, dans un angle. */
+  const niveaux = $derived(
+    (Object.keys(salle.portes) as Dir[]).filter(estEscalier).map((k) => {
+      const [x, y] = caseDePorte(salle, k, salle.portes[k]!.pos);
+      return { x: m + x * c + 2, y: m + y * c + 2, signe: k === 'H' ? '▲' : '▼', entree: p.depuis === k };
+    }),
+  );
   const pions = $derived(salle.combat && !salle.combat.fini && salle.combat.round === 1 ? salle.combat.monstres.filter((x) => x.pos && vivant(x)) : []);
   const colonnes = $derived(Array.from({ length: salle.l }, (_, i) => i));
   const lignes = $derived(Array.from({ length: salle.h }, (_, i) => i));
@@ -156,6 +164,10 @@
   {#each portes as d}
     <rect class={d.entree ? 'de' : 'dr'} x={d.x} y={d.y} width={d.w} height={d.h} rx="2" />
     <text class="dt" x={d.x + d.w / 2} y={d.y + d.h / 2 + 3.5}>{d.nom}</text>
+  {/each}
+  {#each niveaux as n}
+    <rect class={n.entree ? 'de' : 'dr'} x={n.x} y={n.y} width={c - 4} height={c - 4} rx="4" />
+    <text class="dt" x={n.x + (c - 4) / 2} y={n.y + (c - 4) / 2 + 3.5}>{n.signe}</text>
   {/each}
   {#each pions as x (x.id)}
     {@const cx = m + x.pos![0] * c + c / 2}

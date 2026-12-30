@@ -12,7 +12,9 @@
   import type { Partie } from '../moteur/types';
   import Bilan from './Bilan.svelte';
   import Butin from './Butin.svelte';
+  import { nomEtage } from '../moteur/generation';
   import Carte from './Carte.svelte';
+  import Curiosite from './Curiosite.svelte';
   import Coffre from './Coffre.svelte';
   import Combat from './Combat.svelte';
   import Fouille from './Fouille.svelte';
@@ -91,7 +93,7 @@
   <section class="card salle">
     <div class="hero" style={image ? `background-image: url(${image})` : undefined}>
       <h2>{salle.nom}</h2>
-      <span class="meta">{salle.l} × {salle.h} cases, soit {metres(salle.l)} m × {metres(salle.h)} m</span>
+      <span class="meta">{nomEtage(theme.forme.sens, salle.etage ?? 0)} · {salle.l} × {salle.h} cases, soit {metres(salle.l)} m × {metres(salle.h)} m</span>
     </div>
     {#if salle.genre === 'entree'}<p class="intro">{theme.intro}</p>{/if}
     <p class="read lettrine">{salle.texte}</p>
@@ -109,12 +111,13 @@
       </ul>
     {/if}
     {#if reliefGenant(salle) && salle.combat && !salle.combat.fini}
-      <p class="meta">Les ennemis qui marchent contournent les zones dangereuses et prennent les escaliers. Ceux qui volent ou flottent les ignorent.</p>
+      <p class="meta">Les ennemis qui marchent contournent les zones dangereuses et prennent les marches. Ceux qui volent ou flottent les ignorent.</p>
     {/if}
   </section>
 
   {#if salle.piege && salle.piege.etape !== 'fini'}{#key salle.id}<Piege {p} {salle} />{/key}{/if}
   {#if salle.rencontre && salle.rencontre.etape !== 'combat'}{#key salle.id}<Rencontre {p} {salle} />{/key}{/if}
+  {#if salle.curiosite}{#key salle.id}<Curiosite {p} {salle} />{/key}{/if}
   {#if salle.combat}<Combat {p} {salle} />{/if}
   {#if salle.coffre}{#key salle.id}<Coffre {p} {salle} />{/key}{/if}
   {#key salle.id}<Fouille {p} {salle} />{/key}

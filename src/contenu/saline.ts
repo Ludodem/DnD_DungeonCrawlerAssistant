@@ -75,6 +75,13 @@ export const saline: Theme = {
   },
   clef: { n: 'Clef du contremaître', t: 'Ouvre les portes verrouillées de la saline.' },
   coffre: "un coffre de paie cerclé de fer",
+  forme: { sens: 'B', parEtage: 5, max: 3, l: 4, h: 2, suite: "Dans un angle, un escalier taillé dans le sel s'enfonce vers le niveau du dessous.", retour: "Dans un angle, l'escalier taillé dans le sel remonte vers le niveau du dessus." },
+  curiosites: {
+    plan: { n: 'Bureau du contremaître', t: "Une pièce sèche, taillée à l'écart des galeries : un pupitre, un tabouret, des registres collés par le sel. Au mur, une ardoise couverte de traits à la craie, de croix et de chiffres à demi effacés.", test: 'Investigation ou Survie', reussite: "Les traits sont des galeries, les croix des étais à surveiller." },
+    savoir: { n: 'Dortoir des mineurs', t: "Des châlits superposés, des gamelles, des bottes alignées que personne n'a remises. Sur une paillasse, un carnet gonflé par le sel, dont les dernières pages sont couvertes d'une écriture pressée.", test: 'Investigation ou Nature', reussite: "L'homme a noté ce qui a fini par faire reculer une de ces choses." },
+    abri: { n: 'Chambre de repos', t: "Des bancs, un brasero froid, des couvertures raides de sel. Les portes sont en chêne épais et chacune a sa barre, posée du bon côté.", test: '', reussite: "Barres posées, on ne vous y surprendra pas." },
+    reserve: { n: 'Bureau de la paie', t: "Un guichet de bois, un banc pour la file, un tableau de pointage aux noms effacés. Sous le comptoir, à l'écart de l'eau, un coffre de fer cadenassé.", test: 'Outils de voleur ou Force', reussite: "La paie d'une équipe, que personne n'est venu chercher." },
+  },
   indices: ["Une dalle du sol sonne creux sous le pied.", "Un pan de sel a été retaillé plus récemment que le reste.", "Une niche a été bouchée à la hâte avec des gravats."],
   famille: "Implements",
 };

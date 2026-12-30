@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { INDICE } from '../contenu';
+  import { INDICE, themeDe } from '../contenu';
   import { agir } from '../lib/partie.svelte';
-  import { DIRS, ORDRE_DIRS } from '../moteur/generation';
-  import { aller, forcerPorte } from '../moteur/partie';
+  import { estEscalier, nomEtage, nomSortie, SORTIES } from '../moteur/generation';
+  import { aller, forcerPorte, salleDevinee } from '../moteur/partie';
   import type { Dir, Partie, Salle } from '../moteur/types';
   import Test from './Test.svelte';
 
@@ -10,7 +10,11 @@
   /** La porte verrouillée devant laquelle le groupe hésite. */
   let verrou = $state<Dir | null>(null);
   const L = $derived(p.reglages.niveau);
-  const sorties = $derived(ORDRE_DIRS.filter((k) => salle.portes[k]).map((k) => ({ k, porte: salle.portes[k]!, cible: p.salles[salle.portes[k]!.vers] })));
+  const sens = $derived(themeDe(p).forme.sens);
+  const maj = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  /** « Porte nord », « Escalier qui monte ». */
+  const titre = (k: Dir) => maj(nomSortie(k).replace(/^(la |l')/, ''));
+  const sorties = $derived(SORTIES.filter((k) => salle.portes[k]).map((k) => ({ k, porte: salle.portes[k]!, cible: p.salles[salle.portes[k]!.vers] })));
 
   function passer(k: Dir) {
     if (salle.portes[k]!.verrou && !p.clef) {
@@ -34,7 +38,7 @@
   <h3>Sorties</h3>
   {#if verrou && salle.portes[verrou]}
     <div class="flash">
-      La porte {DIRS[verrou].nom} est verrouillée.
+      {maj(nomSortie(verrou))} est verrouillée.
       {#key `${salle.id}${verrou}`}
         <Test nom="Crocheter (outils de voleur)" dd={12 + Math.floor(L / 3)} arbitre={p.arbitre} />
         <Test nom="La forcer (Force)" dd={15 + Math.floor(L / 3)} arbitre={p.arbitre} />
@@ -48,8 +52,8 @@
   <div class="exits">
     {#each sorties as s (s.k)}
       <button class="btn" onclick={() => passer(s.k)}>
-        Porte {DIRS[s.k].nom}{s.porte.verrou ? ' · verrouillée' : ''}
-        <small>{s.cible.exploree ? `Retour : ${s.cible.nom}` : p.plan ? `Inconnu, le plan indique : ${INDICE[s.cible.genre]}` : 'Inconnu'}</small>
+        {titre(s.k)}{s.porte.verrou ? ' · verrouillée' : ''}
+        <small>{estEscalier(s.k) ? `${nomEtage(sens, s.cible.etage ?? 0)} · ` : ''}{s.cible.exploree ? `Retour : ${s.cible.nom}` : salleDevinee(p, s.cible) ? `Inconnu, le plan indique : ${INDICE[s.cible.genre]}` : 'Inconnu'}</small>
       </button>
     {/each}
   </div>

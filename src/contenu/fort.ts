@@ -14,6 +14,7 @@ export const fort: Theme = {
   entree: { n: 'La barbacane', t: "La herse est restée coincée à mi-hauteur. Derrière, un passage voûté percé de meurtrières, et l'odeur d'un feu de cuisine." },
   coeur: { n: 'La basse-cour', t: 'Une vaste cour de terre battue cernée de remparts. Enchaînée à quatre anneaux scellés, une bête caparaçonnée de fer tourne lentement la tête vers vous.', plan: 'bastion' },
   salles: [
+    { n: 'Cuisines', t: 'Une cheminée où tiendrait un bœuf, des tables de découpe, des crocs à viande au plafond.', details: ['La marmite est encore tiède.', "Un couperet est planté dans le billot, jusqu'au manche.", 'Une chaîne de tournebroche pend, rongée.'], plans: ['meuble', 'encombre'], noms: { abri: 'tables de découpe', difficile: 'graisse et épluchures' } },
     { n: 'Corps de garde', t: "Des râteliers d'armes à moitié vides, une table couverte de dés et de gamelles.", details: ['Un brasero fume encore.', "Quelqu'un a gravé un compte de jours sur le linteau.", 'Une paire de bottes sèche près de la porte.'], plans: ['meuble', 'encombre'], noms: { abri: 'table et bancs' } },
     { n: 'Cour intérieure', t: 'Une cour pavée à ciel ouvert, dominée par de hauts murs.', details: ['Un puits au treuil brisé en occupe un coin.', 'Des corbeaux se disputent quelque chose sur le pavé.', "Un mannequin d'entraînement est criblé de carreaux."], plans: ['estrade', 'bastion', 'faille'] },
     { n: 'Armurerie', t: 'Des rangées de piques, de pavois et de barils de carreaux.', details: ['Une meule tourne encore, lentement.', "Les lames ont été graissées il y a moins d'un jour.", 'Un casque cabossé sert de pot à clous.'], plans: ['meuble', 'piliers'], noms: { abri: 'râteliers et barils', obstacle: 'pilier de voûte' } },
@@ -74,6 +75,13 @@ export const fort: Theme = {
   },
   clef: { n: 'Clef du geôlier', t: 'Ouvre les portes verrouillées du fort.' },
   coffre: "un coffre de solde aux armes de la Compagnie",
+  forme: { sens: 'H', parEtage: 5, max: 3, l: 3, h: 3, suite: "Dans un angle, un escalier de pierre monte au niveau du dessus.", retour: "Dans un angle, l'escalier de pierre redescend au niveau du dessous." },
+  curiosites: {
+    plan: { n: 'Salle des rondes', t: "Une table, un banc, un râtelier vide. Un registre de garde est resté ouvert : des tours de ronde, des noms de portes, un croquis au charbon dans la marge.", test: 'Investigation ou Histoire', reussite: "Le croquis montre les portes et les postes, tels qu'on les apprend aux recrues." },
+    savoir: { n: "Salle d'exercice", t: "Un sol de terre battue, des armes de bois au mur. Au milieu, un mannequin de paille aux couleurs de la garnison : on l'a frappé toujours au même endroit, avec la même chose.", test: 'Perspicacité ou Investigation', reussite: "On leur apprend à craindre quelque chose, et vous comprenez quoi." },
+    abri: { n: 'Poterne murée', t: "Un ancien passage vers l'extérieur, condamné depuis longtemps. De la paille sèche, une meurtrière qui ne donne sur rien. Les portes sont bardées de fer et leurs barres se posent de l'intérieur.", test: '', reussite: "Barres posées, on ne vous y surprendra pas." },
+    reserve: { n: 'Magasin du fourrier', t: "Des piles de couvertures, des sacs de fèves, des bottes neuves par paires. Sur une étagère, un coffret scellé à la cire.", test: 'Outils de voleur ou Force', reussite: "La solde d'une escouade, comptée et jamais distribuée." },
+  },
   indices: ["Une pierre du mur n'est pas jointoyée comme les autres.", "Le plancher a été recloué à un seul endroit.", "Un meuble a été déplacé : la poussière en garde la trace."],
   famille: "Armaments",
 };

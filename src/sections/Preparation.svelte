@@ -65,9 +65,10 @@
     <div class="field">
       <label for="c-longueur">Longueur</label>
       <select id="c-longueur" bind:value={longueur}>
-        <option value="court">Courte, 5 salles</option>
-        <option value="moyen">Moyenne, 7 salles</option>
-        <option value="long">Longue, 9 salles</option>
+        <option value="court">Courte, 5 salles, 3 combats</option>
+        <option value="moyen">Moyenne, 8 salles, 4 combats</option>
+        <option value="long">Longue, 11 salles, 5 combats</option>
+        <option value="expedition">Expédition, 14 salles, 6 combats</option>
       </select>
     </div>
     <fieldset class="field large groupe-noms">

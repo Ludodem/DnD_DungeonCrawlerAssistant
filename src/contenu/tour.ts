@@ -14,6 +14,7 @@ export const tour: Theme = {
   entree: { n: 'Le vestibule', t: "La porte s'ouvre seule. Un escalier en colimaçon monte dans une pénombre bleutée ; des manteaux poussiéreux pendent encore aux patères." },
   coeur: { n: 'Le grand laboratoire', t: "Sous une verrière fêlée, un creuset de fonte grand comme une chaumière bouillonne sans feu. Des bras articulés en sortent et tâtonnent sur les établis.", plan: 'fosse' },
   salles: [
+    { n: 'Salle des horloges', t: 'Des dizaines de cadrans couvrent les murs, et aucun ne donne la même heure.', details: ['Un coucou sort, se tait, et rentre.', "Tous les balanciers s'arrêtent quand vous entrez, puis repartent.", 'Un cadran compte à rebours.'], plans: ['piliers', 'meuble', 'estrade'], noms: { obstacle: 'horloge de parquet' }, haut: 'galerie des cadrans' },
     { n: 'Bibliothèque', t: "Des rayonnages montent jusqu'au plafond, reliés par des échelles à roulettes.", details: ['Un livre tombe au moment où vous entrez.', "Toutes les reliures d'un rayon ont été retournées, dos vers le mur.", 'Une échelle roule seule sur un mètre, puis s’arrête.'], plans: ['meuble', 'piliers', 'estrade'], haut: 'mezzanine', noms: { abri: 'pupitres et piles de livres' } },
     { n: 'Salle des alambics', t: "Des cornues et des serpentins de verre courent d'une table à l'autre.", details: ['Un liquide violet monte et descend dans un tube, sans raison.', 'Plusieurs ballons ont éclaté de l’intérieur.', 'Une goutte tombe dans une coupelle, qui est toujours vide.'], plans: ['bassins', 'encombre'], noms: { abri: 'paillasses' } },
     { n: 'Observatoire', t: 'Une coupole percée d’une fente, et au centre une lunette de cuivre pointée vers rien.', details: ['Des constellations inconnues sont peintes à la voûte.', 'La lunette pivote d’un cran quand vous entrez.', 'Un carnet d’observations s’arrête au milieu d’une phrase.'], plans: ['vide', 'estrade', 'fosse'], haut: 'plateforme de la lunette', bas: 'fosse du mécanisme' },
@@ -74,6 +75,13 @@ export const tour: Theme = {
   },
   clef: { n: 'Passe du maître', t: 'Ouvre les portes verrouillées de la tour.' },
   coffre: "un coffret laqué aux ferrures d'argent",
+  forme: { sens: 'H', parEtage: 3, max: 5, l: 2, h: 2, suite: "Dans un angle, un escalier à vis monte à l'étage du dessus.", retour: "Dans un angle, l'escalier à vis redescend à l'étage du dessous." },
+  curiosites: {
+    plan: { n: 'Cabinet des maquettes', t: "Des modèles réduits sous cloche : un pont, une écluse, une machine sans nom. Le plus grand est une tour de laiton haute comme un tabouret, dont un étage s'ouvre comme un tiroir.", test: 'Arcanes ou Investigation', reussite: "Les tiroirs montrent la tour pièce par pièce, escaliers compris." },
+    savoir: { n: 'Cabinet de travail', t: "Un pupitre incliné, des plumes taillées, de l'encre sèche au fond des godets. Un cahier d'expériences est resté ouvert sous un presse-papier : des colonnes de résultats, et une ligne soulignée trois fois.", test: 'Arcanes ou Investigation', reussite: "La ligne soulignée dit ce qui défait une des créations de la tour." },
+    abri: { n: 'Cabinet de lecture', t: "Une pièce aveugle et feutrée : deux fauteuils, une lampe à huile encore pleine, des tapis épais. Les portes sont lourdes et leurs verrous jouent encore.", test: '', reussite: "Verrous tirés, on ne vous y surprendra pas." },
+    reserve: { n: 'Antichambre des fournisseurs', t: "Un banc pour ceux qui attendaient d'être payés, un guichet de bois, un secrétaire à tiroirs. L'un des tiroirs est plus court que les autres.", test: 'Investigation ou Outils de voleur', reussite: "Derrière le tiroir court, de quoi payer des fournisseurs qui ne viendront plus." },
+  },
   indices: ["Un livre de l'étagère est en bois peint.", "Un carreau du dallage est un peu plus tiède que les autres.", "Un tableau pend de travers, toujours du même côté."],
   famille: "Arcana",
 };

@@ -4,12 +4,13 @@ import type { Decor, Dir, Monstre, Partie, Salle, Zone } from '../moteur/types';
 import { couleurPion } from './couleurs';
 import { degatsDe, metres } from './format';
 import { couvre, estMobile } from '../moteur/decor';
+import { caseDePorte, estEscalier, nomSortie } from '../moteur/generation';
 
 /* Ce que la table doit savoir pour redessiner la salle et la jouer : chaque élément présent, son nom ici, sa règle. */
 
 export interface Element {
   /** Sert à choisir la pastille de couleur. */
-  cle: 'entree' | 'porte' | 'obstacle' | 'difficile' | 'abri' | 'danger' | 'haut' | 'bas' | 'escalier' | 'ennemis';
+  cle: 'entree' | 'porte' | 'obstacle' | 'difficile' | 'abri' | 'danger' | 'haut' | 'bas' | 'escalier' | 'niveau' | 'ennemis';
   nom: string;
   regle: string;
   /** Pour les ennemis : la couleur de leurs pions. */
@@ -42,10 +43,12 @@ export function elements(p: Partie, s: Salle): Element[] {
     { cle: 'entree', nom: 'Votre entrée', regle: '' },
     { cle: 'porte', nom: 'Porte', regle: '' },
   ];
+  if (!(Object.keys(s.portes) as Dir[]).some((k) => !estEscalier(k))) out.splice(1, 1);
   const presents = new Set(s.decors.map((d) => d.t));
   for (const t of ['obstacle', 'abri', 'difficile', 'danger'] as const) if (presents.has(t)) out.push({ cle: t, nom: maj(s.noms[t]), regle: regleDuDecor(p, t) });
   for (const z of s.zones) out.push({ cle: z.t, nom: nomDeZone(z), regle: regleDeZone(z) });
-  if (s.zones.some((z) => z.escaliers.length)) out.push({ cle: 'escalier', nom: 'Escalier', regle: '' });
+  if (s.zones.some((z) => z.escaliers.length)) out.push({ cle: 'escalier', nom: 'Marches', regle: '' });
+  if ((Object.keys(s.portes) as Dir[]).some(estEscalier)) out.push({ cle: 'niveau', nom: 'Escalier vers un autre niveau', regle: '' });
   // Une ligne par type d'ennemi, à la couleur de ses pions.
   const places = new Set(pionsPlaces(s).map((m) => m.type));
   for (const t of Object.keys(s.combat?.lettres ?? {}).filter((x) => places.has(x)))
@@ -53,8 +56,7 @@ export function elements(p: Partie, s: Salle): Element[] {
   return out;
 }
 
-const NOM_DIR: Record<Dir, string> = { N: 'nord', E: 'est', S: 'sud', O: 'ouest' };
-const caseDuMur = (s: Salle, dir: Dir, pos: number): [number, number] => (dir === 'N' ? [pos, 0] : dir === 'S' ? [pos, s.h - 1] : dir === 'O' ? [0, pos] : [s.l - 1, pos]);
+const caseDuMur = caseDePorte;
 
 /** « B3 » : la colonne en lettre, la rangée en chiffre, comme sur le plan. */
 export const nomDeCase = (x: number, y: number): string => `${String.fromCharCode(65 + x)}${y + 1}`;
@@ -69,13 +71,13 @@ export function decrireCase(p: Partie, s: Salle, x: number, y: number): { titre:
     if (!ici(caseDuMur(s, k, porte.pos))) continue;
     const vers = p.salles[porte.vers];
     const suite = p.depuis === k ? 'vous êtes entrés par là' : porte.verrou ? 'elle est verrouillée' : vers?.exploree ? `elle mène à : ${vers.nom}` : "vous ne savez pas encore où elle mène";
-    lignes.push(`Porte ${NOM_DIR[k]} : ${suite}.`);
+    lignes.push(`${maj(nomSortie(k).replace(/^(la |l')/, ''))} : ${suite.replace(/\belle\b/g, estEscalier(k) ? 'il' : 'elle')}.`);
   }
   if (s.entree && ici(caseDuMur(s, s.entree.dir, s.entree.pos))) lignes.push("L'entrée du donjon : la sortie est par là.");
   for (const d of s.decors) if (couvre(d, x, y)) lignes.push(`${maj(s.noms[d.t])} : ${regleDuDecor(p, d.t)}.${estMobile(s, d) ? ' Se déplace.' : ''}`);
   for (const z of s.zones) {
     if (x < z.x || x >= z.x + z.l || y < z.y || y >= z.y + z.h) continue;
-    if (z.escaliers.some(ici)) lignes.push("Escalier : on monte ou on descend ici sans grimper.");
+    if (z.escaliers.some(ici)) lignes.push("Marches : on monte ou on descend ici sans grimper.");
     lignes.push(`${nomDeZone(z)} : ${regleDeZone(z)}.`);
   }
   if (!lignes.length) lignes.push('Sol dégagé : rien de particulier.');

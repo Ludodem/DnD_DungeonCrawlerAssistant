@@ -14,6 +14,7 @@ export const crypte: Theme = {
   entree: { n: "L'escalier des morts", t: 'Des marches usées descendent sous la nef. À chaque palier, une niche et sa lampe éteinte ; en bas, une cloche tinte, sans vent.' },
   coeur: { n: "L'ossuaire", t: 'Une rotonde tapissée de crânes du sol à la voûte. Au centre, les os se sont amoncelés en une butte haute comme deux hommes, qui se soulève et retombe.', plan: 'estrade' },
   salles: [
+    { n: 'Salle du chapitre', t: 'Des stalles de chêne font le tour de la salle, face à un siège plus haut que les autres.', details: ['Un psautier est ouvert à la page des défunts.', 'Chaque stalle a son nom gravé ; plusieurs ont été grattés.', 'Le siège le plus haut est le seul sans poussière.'], plans: ['meuble', 'estrade', 'piliers'], noms: { abri: 'stalles de chêne' }, haut: 'estrade du doyen' },
     { n: 'Salle des gisants', t: "Des tombeaux alignés, chacun surmonté d'un chevalier de pierre couché.", details: ['Deux dalles sont vides, et propres.', 'Un gisant a les mains jointes sur une épée qui n’est plus là.', 'Des fleurs fraîches reposent sur le tombeau du fond.'], plans: ['meuble', 'piliers'], noms: { abri: 'tombeaux' } },
     { n: 'Chapelle des lampes', t: 'Un autel nu, et tout autour des centaines de lampes à huile, froides.', details: ['Une seule brûle encore, sans que son huile baisse.', "L'huile des lampes a tourné au noir.", 'Un missel est ouvert à l’office des morts.'], plans: ['vide', 'piliers', 'estrade'], haut: 'chœur' },
     { n: 'Columbarium', t: 'Les murs sont creusés de niches du sol à la voûte, chacune avec son urne.', details: ['Des urnes brisées jonchent le sol, vides.', 'Chaque niche porte un nom, sauf la dernière rangée.', 'De la cendre fine tombe du plafond, sans arrêt.'], plans: ['vide', 'estrade', 'bastion'], haut: 'galerie des niches' },
@@ -74,6 +75,13 @@ export const crypte: Theme = {
   },
   clef: { n: 'Clef du sacristain', t: 'Ouvre les portes verrouillées de la crypte.' },
   coffre: "un reliquaire scellé à la cire",
+  forme: { sens: 'B', parEtage: 4, max: 3, l: 3, h: 3, suite: "Dans un angle, des marches usées s'enfoncent vers le niveau du dessous.", retour: "Dans un angle, les marches usées remontent vers le niveau du dessus." },
+  curiosites: {
+    plan: { n: 'Loge des fossoyeurs', t: "Des pelles, des cordes, une civière dressée contre le mur. Une plaque de bronze y est scellée : le plan des fondations, gravé pour ceux qui creusaient, à demi mangé de vert-de-gris.", test: 'Histoire ou Investigation', reussite: "Une fois grattée, la plaque se lit comme une carte." },
+    savoir: { n: 'Salle des novices', t: "Des bancs de pierre face à un mur peint. Un rituel d'exorcisme s'y déroule case après case, comme pour des élèves qui ne sauraient pas lire.", test: 'Religion ou Histoire', reussite: "Les images disent ce que craint une des choses qui rôdent ici." },
+    abri: { n: 'Cellule du veilleur', t: "Une paillasse, un banc de pierre, un bénitier à sec. Les portes sont basses, et chacune a sa barre de fer qui se pose de l'intérieur.", test: '', reussite: "Barres posées, on ne vous y surprendra pas." },
+    reserve: { n: 'Chapelle des offrandes', t: "Des ex-voto de cire pendent à des clous, serrés comme des écailles. Un tronc à offrandes est scellé dans un pilier ; sa serrure n'a pas été forcée.", test: 'Outils de voleur ou Force', reussite: "Des années d'offrandes que personne n'a relevées." },
+  },
   indices: ["Une dalle funéraire ne porte aucun nom.", "La cire d'une niche est plus fraîche que les autres.", "Une statue a les yeux ouverts, et regarde un point du mur."],
   famille: "Relics",
 };

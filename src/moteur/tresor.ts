@@ -84,8 +84,8 @@ export function repartirTresors(p: Partie): void {
   const objets = Array.from({ length: nombreObjets(p, r) }, () => tirerObjet(r, p)).sort((a, b) => rang(b) - rang(a));
   boss.butin = { or: or(3), objets: [objets.shift()!] };
 
-  const nbCoffres = c.longueur === 'long' ? 2 : c.longueur === 'moyen' ? 1 : r() < 0.6 ? 1 : 0;
-  const nbCaches = c.longueur === 'long' ? 3 : c.longueur === 'moyen' ? 2 : 1;
+  const nbCoffres = c.longueur === 'expedition' ? 3 : c.longueur === 'long' ? 2 : c.longueur === 'moyen' ? 1 : r() < 0.6 ? 1 : 0;
+  const nbCaches = c.longueur === 'expedition' ? 4 : c.longueur === 'long' ? 3 : c.longueur === 'moyen' ? 2 : 1;
   const ordre = melanger(r, autres);
   const avecCoffre = ordre.slice(0, nbCoffres);
   const avecCache = ordre.slice(nbCoffres, nbCoffres + nbCaches);
@@ -96,6 +96,7 @@ export function repartirTresors(p: Partie): void {
     if (r() < 0.5) s.texte += ` ${choisir(r, theme.indices)}`;
   }
   for (const s of autres) if (s.genre === 'combat' && r() < 0.6) s.butin = { or: or(0.8), objets: [] };
+  for (const s of autres) if (s.curiosite?.effet === 'reserve') s.curiosite.or = or(1);
 
   const contenants: Lot[] = [...avecCoffre.map((s) => s.coffre!.lot), ...avecCache.map((s) => s.cache!), boss.butin];
   objets.forEach((o, i) => contenants[i % contenants.length].objets!.push(o));

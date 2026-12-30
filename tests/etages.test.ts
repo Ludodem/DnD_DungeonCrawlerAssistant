@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { THEMES } from '../src/contenu';
+import { budgetXp } from '../src/moteur/echelle';
+import { cibleXp, SORTIES } from '../src/moteur/generation';
+import * as A from '../src/moteur/partie';
+import type { Partie, Reglages, Salle } from '../src/moteur/types';
+
+const reglages = (r: Partial<Reglages> = {}): Reglages => ({ theme: 'tour', n: 4, niveau: 5, difficulte: 'std', longueur: 'expedition', graine: 'ETAGES', ...r });
+/** Mène le groupe jusqu'à une salle, par le plus court chemin, sans jouer les combats. */
+function aller(p: Partie, cible: number): void {
+  const prec = new Map<number, number>([[p.ici, -1]]);
+  const file = [p.ici];
+  while (file.length) {
+    const id = file.shift()!;
+    for (const porte of Object.values(p.salles[id].portes)) if (!prec.has(porte.vers)) (prec.set(porte.vers, id), file.push(porte.vers));
+  }
+  const chemin: number[] = [];
+  for (let id = cible; id !== p.ici; id = prec.get(id)!) chemin.unshift(id);
+  for (const id of chemin) {
+    const s = A.salleIci(p);
+    A.forcerPorte(p, SORTIES.find((k) => s.portes[k]?.vers === id)!);
+  }
+}
+const calme = (p: Partie, effet: string): Salle | undefined => p.salles.find((s) => s.curiosite?.effet === effet);
+/** Une partie où la salle calme voulue existe. */
+function partieAvec(effet: string, theme = 'tour'): Partie {
+  for (let i = 0; i < 50; i++) {
+    const p = A.nouvellePartie(reglages({ theme, graine: `${effet}${i}` }));
+    if (calme(p, effet)) return p;
+  }
+  throw new Error('introuvable');
+}
+
+describe('monter et descendre', () => {
+  it("on prend l'escalier comme une porte, et on arrive par l'escalier d'en face", () => {
+    for (const theme of Object.keys(THEMES)) {
+      const p = A.nouvellePartie(reglages({ theme }));
+      const F = THEMES[theme].forme;
+      const bas = p.salles.find((s) => s.portes[F.sens])!;
+      aller(p, bas.id);
+      expect(A.aller(p, F.sens)).toBe('ok');
+      const haut = A.salleIci(p);
+      expect(haut.etage).toBe(bas.etage! + 1);
+      expect(p.depuis).toBe(F.sens === 'H' ? 'B' : 'H');
+      expect(haut.exploree).toBe(true);
+      // Et on peut revenir sur ses pas.
+      A.forcerPorte(p, p.depuis!);
+      expect(p.ici).toBe(bas.id);
+    }
+  });
+
+  it('les combats se durcissent du seuil au cœur, sans dépasser 1,2 fois le budget', () => {
+    for (const longueur of ['court', 'moyen', 'long', 'expedition'] as const) {
+      for (let i = 0; i < 30; i++) {
+        const p = A.nouvellePartie(reglages({ theme: 'fort', longueur, graine: `X${i}` }));
+        const budget = budgetXp(p.reglages);
+        const combats = p.salles.filter((s) => s.genre === 'combat');
+        for (const s of combats) {
+          expect(cibleXp(p, s)).toBeGreaterThanOrEqual(budget * 0.8);
+          expect(cibleXp(p, s)).toBeLessThanOrEqual(budget * 1.2 + 1e-9);
+        }
+        // Le premier combat reste en dessous du budget, même dans un grand donjon.
+        expect(cibleXp(p, combats.sort((a, b) => a.profondeur - b.profondeur)[0])).toBeLessThan(budget);
+      }
+    }
+  });
+});
+
+describe('salles calmes', () => {
+  it("n'ont ni monstre ni piège, et se fouillent comme les autres", () => {
+    const p = partieAvec('reserve');
+    const s = calme(p, 'reserve')!;
+    aller(p, s.id);
+    expect(A.salleIci(p).combat).toBeUndefined();
+    expect(s.piege).toBeUndefined();
+    expect(s.rencontre).toBeUndefined();
+  });
+
+  it('la réserve paie si le test est réussi, une seule fois', () => {
+    const p = partieAvec('reserve');
+    const s = calme(p, 'reserve')!;
+    aller(p, s.id);
+    expect(s.curiosite!.or).toBeGreaterThan(0);
+    const avant = p.or;
+    A.curiosite(p, true);
+    expect(p.or).toBe(avant + s.curiosite!.or!);
+    expect(s.curiosite!.issue).toContain(`${s.curiosite!.or} po`);
+    A.curiosite(p, true);
+    expect(p.or).toBe(avant + s.curiosite!.or!);
+  });
+
+  it('un test raté ne rapporte rien et ne se retente pas', () => {
+    const p = partieAvec('reserve');
+    aller(p, calme(p, 'reserve')!.id);
+    const avant = p.or;
+    A.curiosite(p, false);
+    A.curiosite(p, true);
+    expect(p.or).toBe(avant);
+    expect(calme(p, 'reserve')!.curiosite!.etape).toBe('fini');
+  });
+
+  it('le tracé révèle ce niveau et le suivant, pas les autres', () => {
+    const p = partieAvec('plan');
+    const s = calme(p, 'plan')!;
+    aller(p, s.id);
+    const ailleurs = p.salles.find((x) => !x.exploree && x.etage === s.etage! + 1);
+    const loin = p.salles.find((x) => !x.exploree && x.etage! > s.etage! + 1);
+    if (ailleurs) expect(A.salleDevinee(p, ailleurs)).toBe(false);
+    A.curiosite(p, true);
+    expect(A.salleDevinee(p, s)).toBe(true);
+    if (ailleurs) expect(A.salleDevinee(p, ailleurs)).toBe(true);
+    if (loin) expect(A.salleDevinee(p, loin)).toBe(false);
+  });
+
+  it('le savoir apprend un vrai point faible', () => {
+    for (const theme of Object.keys(THEMES)) {
+      const p = partieAvec('savoir', theme);
+      const s = calme(p, 'savoir')!;
+      aller(p, s.id);
+      A.curiosite(p, true);
+      expect(p.connu[`${theme}.${s.curiosite!.cle}`][s.curiosite!.degats!]).toBe('vul');
+      expect(s.curiosite!.issue).toContain(s.curiosite!.degats!);
+    }
+  });
+
+  it("dans un abri, aucune patrouille n'interrompt le repos", () => {
+    const p = partieAvec('abri');
+    aller(p, calme(p, 'abri')!.id);
+    for (let i = 0; i < 3; i++) A.repos(p, undefined, 1);
+    expect(p.repos).toBe(3);
+    expect(p.patrouilles ?? 0).toBe(0);
+    expect(A.salleIci(p).combat).toBeUndefined();
+  });
+});

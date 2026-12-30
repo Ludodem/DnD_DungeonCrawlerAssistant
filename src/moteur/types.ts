@@ -1,7 +1,11 @@
 /* Les formes de données du moteur. Tout ce qui est dans une Partie se sérialise en JSON : c'est la sauvegarde. */
 
-export type Dir = 'N' | 'E' | 'S' | 'O';
-export type Genre = 'entree' | 'combat' | 'boss' | 'piege' | 'rencontre';
+/** Une sortie de salle : une porte dans un mur (nord, est, sud, ouest), ou un escalier vers le niveau du dessus (H) ou du dessous (B). */
+export type Dir = 'N' | 'E' | 'S' | 'O' | 'H' | 'B';
+/** `calme` : une salle sans danger, avec une curiosité qui rapporte quelque chose à qui s'y arrête. */
+export type Genre = 'entree' | 'combat' | 'boss' | 'piege' | 'rencontre' | 'calme';
+/** Ce qu'une curiosité rapporte : le tracé du niveau, un point faible, un abri sûr, une réserve. */
+export type Effet = 'plan' | 'savoir' | 'abri' | 'reserve';
 export type Carac = 'for' | 'dex' | 'con' | 'int' | 'sag' | 'cha';
 export type Force = 'hi' | 'mid' | 'lo';
 /** Ce qu'une case peut contenir. Chaque thème leur donne un nom (pilier de sel, sarcophage…). */
@@ -13,7 +17,7 @@ export interface Reglages {
   n: number;
   niveau: number;
   difficulte: 'doux' | 'std' | 'rude';
-  longueur: 'court' | 'moyen' | 'long';
+  longueur: 'court' | 'moyen' | 'long' | 'expedition';
   graine: string;
 }
 
@@ -157,6 +161,12 @@ export interface Piege {
 }
 
 export interface Salle {
+  /** Le niveau du donjon où se trouve la salle : 0 pour celui de l'entrée, puis 1, 2… en s'en éloignant. */
+  etage?: number;
+  /** La curiosité d'une salle calme. `cle`, `degats` : le point faible qu'elle apprend. */
+  curiosite?: { effet: Effet; etape: 'debut' | 'fini'; dd: number; issue?: string; cle?: string; degats?: string; or?: number };
+  /** Un repos court pris ici ne peut pas être interrompu. */
+  abri?: boolean;
   id: number;
   /** Position sur la carte du donjon. */
   x: number;
@@ -248,6 +258,8 @@ export interface Partie {
   arbitre: boolean;
   /** Le groupe est sorti du donjon : on affiche le bilan. */
   sorti?: boolean;
+  /** Les niveaux dont le groupe a trouvé le tracé. */
+  etagesConnus?: number[];
   /** Patrouilles déjà attirées par les fouilles. */
   patrouilles?: number;
   /** Les états en cours, par personnage, et le compteur qui les numérote. */
@@ -469,6 +481,13 @@ export interface Theme {
   coffre: string;
   /** Détails qui trahissent une cache, glissés dans la description de la salle. */
   indices: string[];
+  /** Les salles calmes, une par effet : leur nom, ce qu'on y voit, le test à tenter, ce qu'on y gagne. `abri` n'a pas de test. */
+  curiosites: Record<Effet, { n: string; t: string; test: string; reussite: string }>;
+  /**
+   * La forme du donjon : on monte (H) ou on descend (B) de niveau en niveau, combien de salles par niveau et de
+   * niveaux au plus, la grille d'un niveau, et la phrase qui signale l'escalier qui continue ou celui qui ramène.
+   */
+  forme: { sens: 'H' | 'B'; parEtage: number; max: number; l: number; h: number; suite: string; retour: string };
   /** La famille de tables d'objets magiques du DMG qui colle au thème. */
   famille: string;
 }

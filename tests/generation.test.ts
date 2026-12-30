@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/contenu';
-import { DIRS, generer, PLANS, praticable, TAILLES, zoneEn } from '../src/moteur/generation';
+import { casesDesPortes, DIRS, estEscalier, generer, PLANS, praticable, TAILLES, zoneEn } from '../src/moteur/generation';
 import type { Dir, Reglages, Salle } from '../src/moteur/types';
 
 const reglages = (theme: string, graine: string, longueur: Reglages['longueur']): Reglages => ({ theme, n: 4, niveau: 5, difficulte: 'std', longueur, graine });
 const THEMES_IDS = Object.keys(THEMES);
-const LONGUEURS = ['court', 'moyen', 'long'] as const;
-
-function casesDesPortes(s: Salle): [number, number][] {
-  const en = (k: Dir, pos: number): [number, number] => (k === 'N' ? [pos, 0] : k === 'S' ? [pos, s.h - 1] : k === 'O' ? [0, pos] : [s.l - 1, pos]);
-  const cases = (Object.keys(s.portes) as Dir[]).map((k) => en(k, s.portes[k]!.pos));
-  if (s.entree) cases.push(en(s.entree.dir, s.entree.pos));
-  return cases;
-}
+const LONGUEURS = ['court', 'moyen', 'long', 'expedition'] as const;
 
 describe('génération du donjon', () => {
   it('propose quatre thèmes, chacun complet', () => {
@@ -28,6 +21,86 @@ describe('génération du donjon', () => {
       // Les indices donnés par les rencontres désignent une vraie faiblesse.
       expect(t.defs[t.rescape.indice.chassis].vul).toContain(t.rescape.indice.degats);
       expect(t.defs[t.gardien.indice.chassis].vul).toContain(t.gardien.indice.degats);
+      // Les salles calmes : une par effet, chacune avec son nom, et un test pour toutes sauf l'abri.
+      expect(Object.keys(t.curiosites).sort()).toEqual(['abri', 'plan', 'reserve', 'savoir']);
+      for (const [effet, c] of Object.entries(t.curiosites)) {
+        expect(c.n && c.t && c.reussite).toBeTruthy();
+        expect(Boolean(c.test)).toBe(effet !== 'abri');
+        expect(t.salles.some((s) => s.n === c.n)).toBe(false);
+      }
+      expect(t.forme.l * t.forme.h).toBeGreaterThanOrEqual(t.forme.parEtage + 1);
+    }
+  });
+
+  it('empile des niveaux reliés par des escaliers, le cœur au dernier', () => {
+    for (const theme of THEMES_IDS) {
+      const F = THEMES[theme].forme;
+      for (const longueur of LONGUEURS) {
+        for (let i = 0; i < 120; i++) {
+          const salles = generer(reglages(theme, `E${i}`, longueur));
+          const dernier = Math.max(...salles.map((s) => s.etage!));
+          expect(dernier).toBeGreaterThanOrEqual(1);
+          expect(dernier).toBeLessThan(F.max);
+          expect(salles[0].etage).toBe(0);
+          expect(salles.find((s) => s.genre === 'boss')!.etage).toBe(dernier);
+          for (let e = 0; e <= dernier; e++) {
+            const niveau = salles.filter((s) => s.etage === e);
+            // Chaque niveau tient dans sa grille, sans deux salles au même endroit, et a au moins un escalier vers le suivant.
+            expect(niveau.length).toBeGreaterThanOrEqual(2);
+            expect(new Set(niveau.map((s) => `${s.x},${s.y}`)).size).toBe(niveau.length);
+            for (const s of niveau) expect(s.x >= 0 && s.y >= 0 && s.x < F.l && s.y < F.h).toBe(true);
+            if (e < dernier) expect(niveau.some((s) => s.portes[F.sens])).toBe(true);
+          }
+          for (const s of salles) {
+            for (const k of Object.keys(s.portes) as Dir[]) {
+              const t = salles[s.portes[k]!.vers];
+              // Une porte mène à la salle voisine du même niveau ; un escalier, à la salle du dessus ou du dessous, à la même place.
+              if (estEscalier(k)) {
+                expect(t.etage).toBe(s.etage! + (k === F.sens ? 1 : -1));
+                expect([t.x, t.y]).toEqual([s.x, s.y]);
+                expect(s.portes[k]!.verrou).toBe(false);
+              } else {
+                expect(t.etage).toBe(s.etage);
+                expect([t.x, t.y]).toEqual([s.x + DIRS[k].dx, s.y + DIRS[k].dy]);
+              }
+            }
+            // La description signale l'escalier.
+            if (s.portes[F.sens]) expect(s.texte).toContain(F.suite);
+            if (s.portes[DIRS[F.sens].o]) expect(s.texte).toContain(F.retour);
+          }
+        }
+      }
+    }
+    // La tour est étroite et haute : deux à quatre salles par étage.
+    for (let i = 0; i < 120; i++) {
+      const salles = generer(reglages('tour', `H${i}`, 'expedition'));
+      const etages = Math.max(...salles.map((s) => s.etage!)) + 1;
+      expect(etages).toBeGreaterThanOrEqual(4);
+      for (let e = 0; e < etages; e++) expect(salles.filter((s) => s.etage === e).length).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("dose le contenu selon la longueur : six combats et trois salles calmes pour l'expédition", () => {
+    const attendu = { court: [2, 0], moyen: [3, 1], long: [4, 2], expedition: [5, 3] } as const;
+    for (const theme of THEMES_IDS) {
+      for (const longueur of LONGUEURS) {
+        for (let i = 0; i < 60; i++) {
+          const salles = generer(reglages(theme, `C${i}`, longueur));
+          const calmes = salles.filter((s) => s.genre === 'calme');
+          expect(salles.filter((s) => s.genre === 'combat')).toHaveLength(attendu[longueur][0]);
+          expect(calmes).toHaveLength(attendu[longueur][1]);
+          // Chaque salle calme a sa curiosité, jamais deux fois la même ; l'abri est sûr d'emblée.
+          expect(new Set(calmes.map((s) => s.curiosite!.effet)).size).toBe(calmes.length);
+          for (const s of calmes) {
+            expect(s.abri === true).toBe(s.curiosite!.effet === 'abri');
+            expect(s.curiosite!.etape).toBe(s.curiosite!.effet === 'abri' ? 'fini' : 'debut');
+            if (s.curiosite!.effet === 'savoir') expect(THEMES[theme].defs[s.curiosite!.cle!].vul).toContain(s.curiosite!.degats);
+          }
+          // Deux pièges dans le même donjon ne sont pas le même.
+          const pieges = salles.filter((s) => s.piege).map((s) => s.piege!.id);
+          expect(new Set(pieges).size).toBe(pieges.length);
+        }
+      }
     }
   });
 
@@ -57,11 +130,16 @@ describe('génération du donjon', () => {
           for (const s of salles) {
             expect(s.texte.length).toBeGreaterThan(40);
             if (s.genre === 'combat') expect(s.gabarit).toBeTruthy();
+            if (s.portes.H && s.portes.B) expect(s.portes.H.pos).not.toBe(s.portes.B.pos);
             for (const k of Object.keys(s.portes) as Dir[]) {
               const p = s.portes[k]!;
               const mur = k === 'N' || k === 'S' ? s.l : s.h;
-              expect(p.pos).toBeGreaterThanOrEqual(1);
-              expect(p.pos).toBeLessThanOrEqual(mur - 2);
+              // Une porte ne touche pas un angle ; un escalier en occupe un, et deux escaliers n'ont pas le même.
+              if (estEscalier(k)) expect([0, 1, 2, 3]).toContain(p.pos);
+              else {
+                expect(p.pos).toBeGreaterThanOrEqual(1);
+                expect(p.pos).toBeLessThanOrEqual(mur - 2);
+              }
               const retour = salles[p.vers].portes[DIRS[k].o];
               expect(retour?.vers).toBe(s.id);
               expect(retour?.verrou).toBe(p.verrou);
@@ -113,8 +191,8 @@ describe('plans de salle', () => {
           expect(salles[0].relief).toBe(0);
           const autres = salles.filter((s) => s.genre !== 'entree' && s.genre !== 'boss');
           const fortes = autres.filter((s) => s.relief >= 2).length;
-          // Jamais plus de deux salles construites hors du cœur, et toujours au moins une salle simple.
-          expect(fortes).toBeLessThanOrEqual(2);
+          // Jamais plus de deux salles construites hors du cœur (trois pour l'expédition), et toujours au moins une salle simple.
+          expect(fortes).toBeLessThanOrEqual(longueur === 'expedition' ? 3 : 2);
           expect(autres.some((s) => s.relief === 0)).toBe(true);
           simples += autres.filter((s) => s.relief <= 1).length;
           marquantes += fortes;

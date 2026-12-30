@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFS, THEMES } from '../src/contenu';
 import { bilan } from '../src/moteur/bilan';
-import { caseDePorte, DIRS, ORDRE_DIRS } from '../src/moteur/generation';
+import { caseDePorte, nomSortie, SORTIES } from '../src/moteur/generation';
 import { gagner, objetsDe, vivant } from '../src/moteur/combat';
 import { budgetXp } from '../src/moteur/echelle';
 import * as A from '../src/moteur/partie';
@@ -84,7 +84,7 @@ describe('calibrage des objets magiques', () => {
 describe('placement des trésors', () => {
   it('le boss a toujours son lot, les coffres et les caches suivent la longueur du donjon', () => {
     for (const theme of Object.keys(THEMES)) {
-      for (const [longueur, coffres, caches] of [['court', [0, 1], 1], ['moyen', [1, 1], 2], ['long', [2, 2], 3]] as const) {
+      for (const [longueur, coffres, caches] of [['court', [0, 1], 1], ['moyen', [1, 1], 2], ['long', [2, 2], 3], ['expedition', [3, 3], 4]] as const) {
         for (let i = 0; i < 40; i++) {
           const p = A.nouvellePartie(reglages({ theme, longueur, graine: `C${i}` }));
           const boss = p.salles.find((s) => s.genre === 'boss')!;
@@ -193,7 +193,7 @@ describe('fouilles et patrouilles', () => {
     expect(bilan(p).nbRencontres).toBe(f.monstres.length);
   });
 
-  it('la patrouille entre par une porte, groupée devant elle, et vient plutôt d\'une salle inconnue', () => {
+  it('la patrouille entre par une porte ou un escalier, groupée devant, et vient plutôt d\'une salle inconnue', () => {
     for (const theme of Object.keys(THEMES)) {
       for (let i = 0; i < 40; i++) {
         const p = A.nouvellePartie(reglages({ theme, graine: `P${i}` }));
@@ -201,9 +201,9 @@ describe('fouilles et patrouilles', () => {
         aller(p, s.id);
         A.fouiller(p, 1, 1);
         const pions = s.combat!.monstres;
-        const dir = ORDRE_DIRS.find((k) => s.portes[k] && pions[0].msg.includes(`porte ${DIRS[k].nom}`))!;
+        const dir = SORTIES.find((k) => s.portes[k] && pions[0].msg.includes(nomSortie(k)))!;
         expect(dir).toBeDefined();
-        expect(p.annonce).toContain(`porte ${DIRS[dir].nom}`);
+        expect(p.annonce).toContain(nomSortie(dir));
         const [ox, oy] = caseDePorte(s, dir, s.portes[dir]!.pos);
         // Tous au plus près de la porte, chacun sur sa case, jamais dans un décor.
         const cases = pions.map((m) => m.pos!);
@@ -214,7 +214,7 @@ describe('fouilles et patrouilles', () => {
         }
         expect(pions.every((m) => m.msg === pions[0].msg)).toBe(true);
         // S'il existe une porte ouverte vers une salle jamais vue, c'est par là qu'elle arrive.
-        const versInconnu = ORDRE_DIRS.filter((k) => s.portes[k] && !s.portes[k]!.verrou && !p.salles[s.portes[k]!.vers].exploree);
+        const versInconnu = SORTIES.filter((k) => s.portes[k] && !s.portes[k]!.verrou && !p.salles[s.portes[k]!.vers].exploree);
         if (versInconnu.length) expect(versInconnu).toContain(dir);
       }
     }
