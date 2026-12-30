@@ -97,6 +97,7 @@ export function repartirTresors(p: Partie): void {
   }
   for (const s of autres) if (s.genre === 'combat' && r() < 0.6) s.butin = { or: or(0.8), objets: [] };
   for (const s of autres) if (s.curiosite?.effet === 'reserve') s.curiosite.or = or(1);
+  for (const s of autres) if (s.scene) s.scene.or = or(1);
 
   const contenants: Lot[] = [...avecCoffre.map((s) => s.coffre!.lot), ...avecCache.map((s) => s.cache!), boss.butin];
   objets.forEach((o, i) => contenants[i % contenants.length].objets!.push(o));

@@ -165,6 +165,10 @@ export interface Salle {
   etage?: number;
   /** La curiosité d'une salle calme. `cle`, `degats` : le point faible qu'elle apprend. */
   curiosite?: { effet: Effet; etape: 'debut' | 'fini'; dd: number; issue?: string; cle?: string; degats?: string; or?: number };
+  /** La scène d'une salle calme : ce que la table a déjà appris (`vus`, par rang de sujet), puis ce qu'elle a décidé. */
+  scene?: { id: string; etape: 'debut' | 'fini'; vus: Record<number, 'dit' | 'rate'>; choix?: number; issue?: string; or: number; savoir?: { cle: string; degats: string } };
+  /** Ce que d'anciens choix ont changé ici : des textes à lire en entrant. */
+  echos?: string[];
   /** Un repos court pris ici ne peut pas être interrompu. */
   abri?: boolean;
   id: number;
@@ -258,6 +262,10 @@ export interface Partie {
   arbitre: boolean;
   /** Le groupe est sorti du donjon : on affiche le bilan. */
   sorti?: boolean;
+  /** Les suites de ses choix qui attendent encore le groupe, au cœur du donjon ou à la sortie. */
+  echos?: { ou: 'coeur' | 'sortie'; t: string; effet?: 'allie' | 'renfort'; or?: number; fait?: boolean }[];
+  /** Celles qui l'ont rattrapé à la sortie. */
+  echosSortie?: string[];
   /** Les niveaux dont le groupe a trouvé le tracé. */
   etagesConnus?: number[];
   /** Patrouilles déjà attirées par les fouilles. */
@@ -424,8 +432,32 @@ export interface DefPiege {
 }
 
 /** Un type de salle d'un thème : de quoi écrire sa description et choisir son plan. */
+/** Où une salle a sa place dans le donjon : près de l'entrée, ou près du cœur. Sans rien : partout. */
+export type Place = 'seuil' | 'fond';
+
+/** Ce qu'un choix de la table entraîne. Un écho ne revient que plus tard : au cœur du donjon, ou à la sortie. */
+export type Suite =
+  | { quoi: 'or'; k: number }
+  | { quoi: 'savoir'; cle?: string; degats?: string }
+  | { quoi: 'plan' }
+  | { quoi: 'clef' }
+  | { quoi: 'alerte' }
+  | { quoi: 'echo'; ou: 'coeur' | 'sortie'; t: string; effet?: 'allie' | 'renfort'; or?: number };
+
+/** Une scène de salle calme : une situation ouverte, des sujets à creuser, des choix sans bonne réponse évidente. */
+export interface DefScene {
+  n: string;
+  ou?: Place;
+  t: string;
+  /** Ce qu'on peut demander ou regarder. Avec `test` : la réponse `r` si le test réussit, `rate` sinon. */
+  sujets: { q: string; r: string; test?: string; dd?: number; rate?: string; suites?: Suite[] }[];
+  /** `apres` : ce choix n'apparaît que si ce sujet (par son rang) a livré sa réponse. */
+  choix: { nom: string; issue: string; apres?: number; suites?: Suite[] }[];
+}
+
 export interface TypeSalle {
   n: string;
+  ou?: Place;
   /** La phrase qui pose la salle. */
   t: string;
   /** Détails d'ambiance propres à cette salle : on en tire un. */
@@ -482,12 +514,15 @@ export interface Theme {
   /** Détails qui trahissent une cache, glissés dans la description de la salle. */
   indices: string[];
   /** Les salles calmes, une par effet : leur nom, ce qu'on y voit, le test à tenter, ce qu'on y gagne. `abri` n'a pas de test. */
-  curiosites: Record<Effet, { n: string; t: string; test: string; reussite: string }>;
+  curiosites: Record<Effet, { n: string; ou?: Place; t: string; test: string; reussite: string }>;
+  /** Les scènes des salles calmes (`scenes.ts`). */
+  scenes: Record<string, DefScene>;
   /**
    * La forme du donjon : on monte (H) ou on descend (B) de niveau en niveau, combien de salles par niveau et de
-   * niveaux au plus, la grille d'un niveau, et la phrase qui signale l'escalier qui continue ou celui qui ramène.
+   * niveaux au plus, la grille d'un niveau, et la phrase qui signale l'escalier qui continue ou celui qui ramène. `niveaux` : le nom du premier niveau, de ceux du milieu
+   * et du dernier, quand « étage » ou « sous-sol » ne conviennent pas.
    */
-  forme: { sens: 'H' | 'B'; parEtage: number; max: number; l: number; h: number; suite: string; retour: string };
+  forme: { sens: 'H' | 'B'; parEtage: number; max: number; l: number; h: number; suite: string; retour: string; niveaux?: [string, string, string] };
   /** La famille de tables d'objets magiques du DMG qui colle au thème. */
   famille: string;
 }

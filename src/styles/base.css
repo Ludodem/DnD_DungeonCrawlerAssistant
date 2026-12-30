@@ -71,6 +71,12 @@ input, select { background: var(--bg); border: 1px solid var(--line); border-rad
 .pastille.danger { background: var(--bad); opacity: 0.55; } .pastille.haut { border: 2px solid var(--brine); background: none; }
 .pastille.bas { border: 2px dashed var(--ink); background: none; } .pastille.escalier { border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); background: none; height: 8px; }
 .me { fill: var(--ink); font: 700 11px var(--fb); text-anchor: end; } .me.ici { fill: var(--on); }
+.sujets { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sujets .btn { width: 100%; text-align: left; }
+.sujets .read, .scene .read { margin: 6px 0 0; }
+.scene h4 { margin-top: 16px; font-size: 1.05rem; }
+.decisions { display: grid; gap: 8px; margin: 8px 0; }
+.decisions .btn { text-align: left; }
 .pastille.niveau { background: var(--brine); border-radius: 4px; }
 .pastille.ennemis { background: var(--pion, var(--bad)); border-radius: 50%; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; color: var(--muted); }

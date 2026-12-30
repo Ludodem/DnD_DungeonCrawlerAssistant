@@ -22,6 +22,19 @@ function aller(p: Partie, cible: number): void {
   }
 }
 const calme = (p: Partie, effet: string): Salle | undefined => p.salles.find((s) => s.curiosite?.effet === effet);
+/** Une partie où cette scène a été tirée, le groupe déjà dans sa salle. */
+function devant(theme: string, id: string): { p: Partie; s: Salle } {
+  for (let i = 0; i < 80; i++) {
+    const p = A.nouvellePartie(reglages({ theme, graine: `${id}${i}` }));
+    const s = p.salles.find((x) => x.scene?.id === id);
+    if (!s) continue;
+    aller(p, s.id);
+    return { p, s };
+  }
+  throw new Error('introuvable');
+}
+const escorte = (p: Partie): number => A.salleIci(p).combat!.monstres.filter((m) => m.type.endsWith('.essaim')).length;
+const auCoeur = (p: Partie): void => aller(p, p.salles.find((s) => s.genre === 'boss')!.id);
 /** Une partie où la salle calme voulue existe. */
 function partieAvec(effet: string, theme = 'tour'): Partie {
   for (let i = 0; i < 50; i++) {
@@ -130,5 +143,104 @@ describe('salles calmes', () => {
     expect(p.repos).toBe(3);
     expect(p.patrouilles ?? 0).toBe(0);
     expect(A.salleIci(p).combat).toBeUndefined();
+  });
+});
+
+describe('scènes', () => {
+  it('chaque scène de chaque donjon se joue de bout en bout, quel que soit le choix', () => {
+    for (const theme of Object.keys(THEMES)) {
+      for (const [id, D] of Object.entries(THEMES[theme].scenes)) {
+        for (let c = -1; c < D.choix.length; c++) {
+          const { p, s } = devant(theme, id);
+          const or0 = p.or;
+          D.sujets.forEach((_, i) => A.sujetScene(p, i, true));
+          expect(Object.values(s.scene!.vus).every((v) => v === 'dit')).toBe(true);
+          A.choisirScene(p, c);
+          expect(s.scene!.etape).toBe('fini');
+          expect(s.scene!.issue).toBeTruthy();
+          expect(s.scene!.issue).not.toContain('{or}');
+          // L'or annoncé est versé ; un écho attend, avec sa somme déjà chiffrée.
+          const suites = [...D.sujets.flatMap((x) => x.suites ?? []), ...(D.choix[c]?.suites ?? [])];
+          expect(p.or > or0).toBe(suites.some((x) => x.quoi === 'or'));
+          expect((p.echos ?? []).length).toBe(suites.filter((x) => x.quoi === 'echo').length);
+          for (const e of p.echos ?? []) expect(e.t).not.toContain('{or}');
+          // On ne décide qu'une fois.
+          const fige = JSON.stringify([p.or, p.echos, s.scene]);
+          A.choisirScene(p, 0);
+          A.sujetScene(p, 0);
+          expect(JSON.stringify([p.or, p.echos, s.scene])).toBe(fige);
+          // Puis le cœur et la sortie : rien ne casse, et chaque écho n'arrive qu'une fois.
+          auCoeur(p);
+          A.sortir(p);
+          A.revenir(p);
+          A.sortir(p);
+          expect((p.echos ?? []).every((e) => e.fait)).toBe(true);
+          expect((A.salleIci(p).echos ?? []).length + (p.echosSortie ?? []).length).toBe((p.echos ?? []).length);
+        }
+      }
+    }
+  });
+
+  it("un sujet à test raté ne livre pas sa réponse, et ferme le choix qui en dépendait", () => {
+    const { p, s } = devant('tour', 'majordome');
+    const D = THEMES.tour.scenes.majordome;
+    const i = D.choix.findIndex((c) => c.apres !== undefined);
+    const sujet = D.choix[i].apres!;
+    A.choisirScene(p, i);
+    expect(s.scene!.etape).toBe('debut');
+    A.sujetScene(p, sujet, false);
+    expect(s.scene!.vus[sujet]).toBe('rate');
+    A.sujetScene(p, sujet, true);
+    expect(s.scene!.vus[sujet]).toBe('rate');
+    A.choisirScene(p, i);
+    expect(s.scene!.etape).toBe('debut');
+    // Réussi, il l'ouvre.
+    const autre = devant('tour', 'majordome');
+    A.sujetScene(autre.p, sujet, true);
+    A.choisirScene(autre.p, i);
+    expect(autre.s.scene!.choix).toBe(i);
+  });
+
+  it("au cœur, un allié retire un ennemi et un renfort en ajoute un", () => {
+    const base = A.nouvellePartie(reglages({ theme: 'fort' }));
+    auCoeur(base);
+    const n = escorte(base);
+    for (const [effet, attendu] of [['allie', n - 1], ['renfort', n + 1]] as const) {
+      const { p } = devant('fort', 'infirmerie');
+      const D = THEMES.fort.scenes.infirmerie;
+      A.choisirScene(p, D.choix.findIndex((c) => (c.suites ?? []).some((x) => x.quoi === 'echo' && x.effet === effet)));
+      auCoeur(p);
+      expect(escorte(p)).toBe(attendu);
+      expect(A.salleIci(p).echos).toHaveLength(1);
+      expect(A.salleIci(p).echos![0]).toMatch(effet === 'allie' ? /de moins/ : /de plus/);
+    }
+  });
+
+  it("ce qu'un choix rapporte plus tard est versé à la sortie, une seule fois", () => {
+    const { p } = devant('crypte', 'novice');
+    const D = THEMES.crypte.scenes.novice;
+    A.choisirScene(p, D.choix.findIndex((c) => (c.suites ?? []).some((x) => x.quoi === 'echo' && x.or)));
+    const avant = p.or;
+    A.sortir(p);
+    const prime = p.or - avant;
+    expect(prime).toBeGreaterThan(0);
+    expect(p.echosSortie![0]).toContain(`${prime} po`);
+    A.revenir(p);
+    A.sortir(p);
+    expect(p.or).toBe(avant + prime);
+    expect(p.echosSortie).toHaveLength(1);
+  });
+
+  it('une scène peut donner la clef, le tracé ou un point faible', () => {
+    const { p, s } = devant('tour', 'miroirs');
+    const D = THEMES.tour.scenes.miroirs;
+    A.choisirScene(p, D.choix.findIndex((c) => (c.suites ?? []).some((x) => x.quoi === 'clef')));
+    expect(p.clef).toBe(true);
+    expect(p.butin.some((o) => o.n === THEMES.tour.clef.n)).toBe(true);
+    expect(Object.values(p.connu['tour.boss'] ?? {})).toContain('vul');
+    expect(s.scene!.issue).toContain('point faible');
+    const autre = devant('fort', 'deserteur');
+    A.choisirScene(autre.p, THEMES.fort.scenes.deserteur.choix.findIndex((c) => (c.suites ?? []).some((x) => x.quoi === 'plan')));
+    expect(A.salleDevinee(autre.p, autre.s)).toBe(true);
   });
 });

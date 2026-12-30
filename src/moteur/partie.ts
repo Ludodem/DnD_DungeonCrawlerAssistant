@@ -7,7 +7,7 @@ import { etatsDans, phrasesDe } from './etats';
 import { ordre, passerLaMain } from './ordre';
 import { repartirTresors } from './tresor';
 import { de } from './hasard';
-import type { Carac, Dir, EtatPj, Fait, Ligne, Monstre, Partie, Perso, Reglages, Salle } from './types';
+import type { Suite, Carac, Dir, EtatPj, Fait, Ligne, Monstre, Partie, Perso, Reglages, Salle } from './types';
 import { valeur } from './xp';
 
 /* La partie et tout ce que la table peut y faire. Chaque action modifie la partie en place. */
@@ -37,7 +37,31 @@ function entrer(p: Partie, s: Salle, depuis: Dir): void {
   s.exploree = true;
   s.ordre = ++p.ordre;
   if (s.genre === 'combat') lancerCombat(p, s, composer(p, s));
-  if (s.genre === 'boss') lancerCombat(p, s, compositionBoss(p));
+  if (s.genre === 'boss') {
+    lancerCombat(p, s, compositionBoss(p));
+    rattraper(p, s);
+  }
+}
+/**
+ * Au cœur du donjon, d'anciens choix reviennent : un allié retire un ennemi de l'escorte, un renfort en ajoute un.
+ */
+function rattraper(p: Partie, s: Salle): void {
+  const f = s.combat!;
+  const escorte = `${p.reglages.theme}.essaim`;
+  for (const e of p.echos ?? []) {
+    if (e.ou !== 'coeur' || e.fait) continue;
+    e.fait = true;
+    const i = f.monstres.map((m) => m.type).lastIndexOf(escorte);
+    // Ajouter à une liste en deux temps : sur l'état de l'interface, un tableau créé et rempli d'un seul geste se perd.
+    s.echos ??= [];
+    if (e.effet === 'renfort') {
+      ajouterMonstres(p, s, escorte, 1, false);
+      s.echos.push(`${e.t} Un ennemi de plus dans ce combat.`);
+    } else if (e.effet === 'allie' && i >= 0) {
+      f.monstres.splice(i, 1);
+      s.echos.push(`${e.t} Un ennemi de moins dans ce combat.`);
+    } else s.echos.push(e.t);
+  }
 }
 function deverrouiller(p: Partie, s: Salle, dir: Dir): void {
   const porte = s.portes[dir]!;
@@ -155,7 +179,10 @@ function lieu(p: Partie): { salle: number; combat: number; round: number } {
   const f = s.combat && !s.combat.fini ? s.combat : null;
   return { salle: s.id, combat: f?.num ?? 0, round: f?.round ?? 0 };
 }
-const ecrire = (p: Partie, fait: Fait): void => void (p.journal ??= []).push(fait);
+const ecrire = (p: Partie, fait: Fait): void => {
+  p.journal ??= [];
+  p.journal.push(fait);
+};
 
 /** Désigne le personnage qui agit ou qui subit. Le désigner une seconde fois le lâche. */
 export function designer(p: Partie, id: string): void {
@@ -228,7 +255,8 @@ export function pjTouche(p: Partie, id: string, reaction: boolean, i: number, pj
   const paliers = crans(l);
   if (!paliers.length) return;
   const ref = refLigne(m, reaction, i);
-  const journal = (p.journal ??= []);
+  p.journal ??= [];
+  const journal = p.journal;
   const k = journal.findIndex((x) => x.k === 'subi' && x.ref === ref && x.pj === pj);
   const avant = k < 0 ? 0 : ((journal[k] as Extract<Fait, { k: 'subi' }>).cran ?? 1);
   if (k >= 0) journal.splice(k, 1);
@@ -258,7 +286,8 @@ export function pjAjuste(p: Partie, id: string, reaction: boolean, i: number, pj
 
 function poserEtat(p: Partie, pj: string, nom: string, plus: Partial<EtatPj> = {}): void {
   const etats = (p.etats ??= {});
-  (etats[pj] ??= []).push({ id: (p.seqEtat = (p.seqEtat ?? 0) + 1), nom, ...plus });
+  etats[pj] ??= [];
+  etats[pj].push({ id: (p.seqEtat = (p.seqEtat ?? 0) + 1), nom, ...plus });
 }
 /** La table pose un état à la main sur un personnage. */
 export function ajouterEtat(p: Partie, pj: string, nom: string): void {
@@ -394,6 +423,82 @@ export function piegeRegle(p: Partie, annonce = ''): void {
   s.piege.etape = 'fini';
   s.faite = true;
   p.annonce = annonce;
+}
+
+/* ---------- scènes des salles calmes ---------- */
+
+const arrondi = (x: number): number => Math.max(5, Math.round(x / 5) * 5);
+/** Applique les suites d'un sujet ou d'un choix, et renvoie l'or gagné sur-le-champ. */
+function suivre(p: Partie, s: Salle, suites: Suite[] = []): number {
+  const theme = themeDe(p);
+  const sc = s.scene!;
+  let gain = 0;
+  for (const x of suites) {
+    if (x.quoi === 'or') gain += arrondi(x.k * sc.or);
+    else if (x.quoi === 'plan') {
+      const e = s.etage ?? 0;
+      p.etagesConnus = [...new Set([...(p.etagesConnus ?? []), e, e + 1])];
+    } else if (x.quoi === 'savoir') {
+      const cle = x.cle ?? sc.savoir?.cle;
+      const degats = x.degats ?? sc.savoir?.degats;
+      if (cle && degats) (p.connu[`${theme.id}.${cle}`] ??= {})[degats] = 'vul';
+    } else if (x.quoi === 'clef') {
+      if (!p.clef) p.butin.push({ ...theme.clef, salle: s.nom });
+      p.clef = true;
+    } else if (x.quoi === 'alerte') p.risqueRepos = Math.min(6, risqueDuRepos(p) + 1);
+    else if (x.quoi === 'echo') {
+      p.echos ??= [];
+      p.echos.push({ ou: x.ou, t: x.t.replace('{or}', String(arrondi((x.or ?? 0) * sc.or))), effet: x.effet, or: x.or ? arrondi(x.or * sc.or) : undefined });
+    }
+  }
+  p.or += gain;
+  return gain;
+}
+/** Ce qu'une suite a appris au groupe, dit en clair : le texte de la scène reste une histoire. */
+function acquis(p: Partie, s: Salle, suites: Suite[] = []): string {
+  const theme = themeDe(p);
+  const out: string[] = [];
+  for (const x of suites) {
+    if (x.quoi === 'plan') out.push('Le tracé de ce niveau et du suivant apparaît sur la carte.');
+    if (x.quoi === 'clef') out.push(`Vous avez : ${theme.clef.n.toLowerCase()}.`);
+    if (x.quoi === 'savoir') {
+      const cle = x.cle ?? s.scene!.savoir?.cle;
+      const degats = x.degats ?? s.scene!.savoir?.degats;
+      if (cle && degats) out.push(`${DEFS[`${theme.id}.${cle}`]?.nom ?? 'Cette créature'} : point faible, ${degats}.`);
+    }
+  }
+  return out.join(' ');
+}
+/** La table creuse un sujet de la scène. Pour un sujet à test, `reussi` dit ce que le jet a donné. */
+export function sujetScene(p: Partie, i: number, reussi = true): void {
+  const s = salleIci(p);
+  const sc = s.scene;
+  const sujet = sc && themeDe(p).scenes[sc.id]?.sujets[i];
+  if (!sc || !sujet || sc.etape !== 'debut' || sc.vus[i]) return;
+  sc.vus[i] = sujet.test && !reussi ? 'rate' : 'dit';
+  if (sc.vus[i] === 'dit') suivre(p, s, sujet.suites);
+}
+/** Ce qu'un sujet déjà creusé a appris, en plus de sa réponse. */
+export function acquisDuSujet(p: Partie, s: Salle, i: number): string {
+  const sujet = s.scene && themeDe(p).scenes[s.scene.id]?.sujets[i];
+  return sujet && s.scene!.vus[i] === 'dit' ? acquis(p, s, sujet.suites) : '';
+}
+/** La table décide. `i` est le rang du choix ; -1 : elle passe son chemin sans rien décider. */
+export function choisirScene(p: Partie, i: number): void {
+  const s = salleIci(p);
+  const sc = s.scene;
+  if (!sc || sc.etape !== 'debut') return;
+  const choix = themeDe(p).scenes[sc.id]?.choix[i];
+  if (choix && choix.apres !== undefined && sc.vus[choix.apres] !== 'dit') return;
+  sc.etape = 'fini';
+  sc.choix = i;
+  s.faite = true;
+  if (!choix) {
+    sc.issue = 'Vous laissez les choses comme elles sont, et vous passez votre chemin.';
+    return;
+  }
+  const gain = suivre(p, s, choix.suites);
+  sc.issue = [choix.issue.replace('{or}', String(gain)), acquis(p, s, choix.suites)].filter(Boolean).join(' ');
 }
 
 /* ---------- curiosités des salles calmes ---------- */
@@ -613,6 +718,14 @@ export function basculerArbitre(p: Partie): void {
 /** Le groupe quitte le donjon, fini ou non : on passe au bilan. Rien n'est perdu, on peut revenir. */
 export function sortir(p: Partie): void {
   p.sorti = true;
+  // Ce que le groupe a décidé en chemin l'attend dehors.
+  for (const e of p.echos ?? []) {
+    if (e.ou !== 'sortie' || e.fait) continue;
+    e.fait = true;
+    p.or += e.or ?? 0;
+    p.echosSortie ??= [];
+    p.echosSortie.push(e.t);
+  }
 }
 export function revenir(p: Partie): void {
   p.sorti = false;

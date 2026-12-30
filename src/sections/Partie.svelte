@@ -15,6 +15,7 @@
   import { nomEtage } from '../moteur/generation';
   import Carte from './Carte.svelte';
   import Curiosite from './Curiosite.svelte';
+  import Scene from './Scene.svelte';
   import Coffre from './Coffre.svelte';
   import Combat from './Combat.svelte';
   import Fouille from './Fouille.svelte';
@@ -93,7 +94,7 @@
   <section class="card salle">
     <div class="hero" style={image ? `background-image: url(${image})` : undefined}>
       <h2>{salle.nom}</h2>
-      <span class="meta">{nomEtage(theme.forme.sens, salle.etage ?? 0)} · {salle.l} × {salle.h} cases, soit {metres(salle.l)} m × {metres(salle.h)} m</span>
+      <span class="meta">{nomEtage(p, salle.etage ?? 0)} · {salle.l} × {salle.h} cases, soit {metres(salle.l)} m × {metres(salle.h)} m</span>
     </div>
     {#if salle.genre === 'entree'}<p class="intro">{theme.intro}</p>{/if}
     <p class="read lettrine">{salle.texte}</p>
@@ -117,6 +118,13 @@
 
   {#if salle.piege && salle.piege.etape !== 'fini'}{#key salle.id}<Piege {p} {salle} />{/key}{/if}
   {#if salle.rencontre && salle.rencontre.etape !== 'combat'}{#key salle.id}<Rencontre {p} {salle} />{/key}{/if}
+  {#if salle.echos?.length}
+    <section class="card">
+      <h3>Vos choix vous rattrapent</h3>
+      {#each salle.echos as e}<p class="read">{e}</p>{/each}
+    </section>
+  {/if}
+  {#if salle.scene}{#key salle.id}<Scene {p} {salle} />{/key}{/if}
   {#if salle.curiosite}{#key salle.id}<Curiosite {p} {salle} />{/key}{/if}
   {#if salle.combat}<Combat {p} {salle} />{/if}
   {#if salle.coffre}{#key salle.id}<Coffre {p} {salle} />{/key}{/if}

@@ -3,7 +3,7 @@ import { casesDe, gabaritDe, peutAller } from './decor';
 import { base, budgetXp, DIFF, PALIER } from './echelle';
 import { valeurType } from './xp';
 import { type Alea, choisir, entier, hacher, melanger, mulberry } from './hasard';
-import type { Decor, Dir, Effet, Genre, Partie, Reglages, Salle, Theme, TypeDecor, TypeSalle, Zone } from './types';
+import type { Decor, Dir, Effet, Genre, Partie, Place, Reglages, Salle, Theme, TypeDecor, TypeSalle, Zone } from './types';
 
 /*
  * Le donjon : des niveaux empilés, chacun fait de quelques salles reliées par des portes ; un escalier mène d'un
@@ -26,9 +26,12 @@ export const SORTIES: Dir[] = ['N', 'E', 'S', 'O', 'H', 'B'];
 export const estEscalier = (dir: Dir): boolean => dir === 'H' || dir === 'B';
 /** « la porte nord », « l'escalier qui monte ». */
 export const nomSortie = (dir: Dir): string => (dir === 'H' ? "l'escalier qui monte" : dir === 'B' ? "l'escalier qui descend" : `la porte ${DIRS[dir].nom}`);
-/** Le nom d'un niveau, selon qu'on monte ou qu'on descend dans ce donjon. */
-export function nomEtage(sens: 'H' | 'B', e: number): string {
-  if (sens === 'H') return e === 0 ? 'Rez-de-chaussée' : e === 1 ? '1er étage' : `${e}e étage`;
+/** Le nom d'un niveau : selon qu'on monte ou qu'on descend dans ce donjon, ou selon les noms que le thème lui donne. */
+export function nomEtage(p: Pick<Partie, 'reglages' | 'salles'>, e: number): string {
+  const F = THEMES[p.reglages.theme].forme;
+  const dernier = Math.max(...p.salles.map((s) => s.etage ?? 0));
+  if (F.niveaux) return F.niveaux[e === 0 ? 0 : e >= dernier ? 2 : 1];
+  if (F.sens === 'H') return e === 0 ? 'Rez-de-chaussée' : e === 1 ? '1er étage' : `${e}e étage`;
   return e === 0 ? "Niveau de l'entrée" : e === 1 ? '1er sous-sol' : `${e}e sous-sol`;
 }
 /** Le nombre de salles, entrée et cœur compris. */
@@ -200,11 +203,19 @@ export function generer(c: Reglages): Salle[] {
   const typees = autres.filter((s) => s.genre !== 'calme');
   const simple = (t: TypeSalle) => t.plans.some((pl) => PLANS[pl] <= 1);
   /**
+   * À quel point une salle de cette sorte serait déplacée ici, de 0 à 1 : des écuries n'ont rien à faire en haut
+   * d'une forteresse, ni un observatoire au rez-de-chaussée d'une tour.
+   */
+  const horsDePlace = (ou: Place | undefined, s: Salle): number => {
+    const pos = E > 1 ? (s.etage ?? 0) / (E - 1) : 0;
+    return ou === 'seuil' ? pos : ou === 'fond' ? 1 - pos : 0.25;
+  };
+  /**
    * Un type de salle encore libre dont un plan colle au relief voulu, au hasard parmi les meilleurs.
    * Pour une salle construite, on ne prend un type qui sait aussi être simple que s'il en reste assez
    * pour les salles simples.
    */
-  const prendreType = (relief: number, simplesAVenir: number): TypeSalle => {
+  const prendreType = (relief: number, simplesAVenir: number, salle: Salle): TypeSalle => {
     // Plus de salles que de types : on repart d'un jeu neuf plutôt que de répéter toujours le même.
     if (!typesLibres.length) typesLibres.push(...melanger(r, theme.salles));
     const reserve = typesLibres.filter(simple).length;
@@ -212,7 +223,7 @@ export function generer(c: Reglages): Salle[] {
     let ecart = 9;
     typesLibres.forEach((t, i) => {
       const rare = relief >= 2 && simple(t) && reserve - 1 < simplesAVenir ? 0.5 : 0;
-      const e = Math.min(...t.plans.map((pl) => Math.abs(PLANS[pl] - relief))) + rare;
+      const e = Math.min(...t.plans.map((pl) => Math.abs(PLANS[pl] - relief))) + rare + 0.6 * horsDePlace(t.ou, salle);
       if (e < ecart) [ecart, meilleur] = [e, i];
     });
     return typesLibres.splice(meilleur, 1)[0] ?? theme.salles[0];
@@ -230,7 +241,29 @@ export function generer(c: Reglages): Salle[] {
   // On attribue les types de salle en commençant par les salles les plus construites, les plus exigeantes.
   const types = new Map<number, TypeSalle>();
   const simplesAVenir = typees.filter((_, i) => (reliefs[i] ?? 0) <= 1).length;
-  for (const i of typees.map((_, i) => i).sort((a, b) => (reliefs[b] ?? 0) - (reliefs[a] ?? 0))) types.set(i, prendreType(reliefs[i] ?? 0, simplesAVenir));
+  for (const i of typees.map((_, i) => i).sort((a, b) => (reliefs[b] ?? 0) - (reliefs[a] ?? 0))) types.set(i, prendreType(reliefs[i] ?? 0, simplesAVenir, typees[i]));
+  // Puis on échange les types deux à deux tant que cela range mieux les salles à leur niveau, sans abîmer le relief.
+  const cout = (t: TypeSalle, i: number) => 3 * Math.min(...t.plans.map((pl) => Math.abs(PLANS[pl] - (reliefs[i] ?? 0)))) + 2 * horsDePlace(t.ou, typees[i]);
+  for (let passe = 0, mieux = true; mieux && passe < 20; passe++) {
+    mieux = false;
+    for (let i = 0; i < typees.length; i++) {
+      for (let j = i + 1; j < typees.length; j++) {
+        const [a, b] = [types.get(i)!, types.get(j)!];
+        if (cout(b, i) + cout(a, j) < cout(a, i) + cout(b, j) - 1e-9) {
+          types.set(i, b);
+          types.set(j, a);
+          mieux = true;
+        }
+      }
+      // Un type resté libre irait-il mieux ici ?
+      const k = typesLibres.findIndex((t) => cout(t, i) < cout(types.get(i)!, i) - 1e-9);
+      if (k >= 0) {
+        typesLibres.push(types.get(i)!);
+        types.set(i, typesLibres.splice(k, 1)[0]);
+        mieux = true;
+      }
+    }
+  }
   typees.forEach((s, i) => {
     const relief = reliefs[i] ?? 0;
     const type = types.get(i)!;
@@ -247,13 +280,42 @@ export function generer(c: Reglages): Salle[] {
     if (s.genre === 'piege') s.piege = { id: pieges[iPiege++ % pieges.length], etape: 'question' };
   });
 
-  // Les salles calmes : chacune a sa curiosité, qui rapporte le tracé des lieux, un point faible, un abri ou une réserve.
-  const fragiles = Object.keys(theme.defs).filter((k) => theme.defs[k].vul.length);
-  const effets = melanger(r, (['plan', 'savoir', 'abri', 'reserve'] as Effet[]).filter((x) => x !== 'savoir' || fragiles.length));
-  autres
-    .filter((s) => s.genre === 'calme')
-    .forEach((s, i) => {
-      const effet = effets[i % effets.length];
+  // Les salles calmes. D'abord des scènes, des situations ouvertes où la table décide ; puis une curiosité, qui
+  // rapporte le tracé des lieux, un point faible, un abri ou une réserve. Chacune va au niveau qui lui convient.
+  const fragiles = Object.keys(theme.defs).filter((k) => k !== 'boss' && theme.defs[k].vul.length);
+  const calmes = autres.filter((s) => s.genre === 'calme');
+  const nbScenes = Math.min(Object.keys(theme.scenes).length, calmes.length - (calmes.length > 1 ? 1 : 0));
+  type Calme = { scene?: string; effet?: Effet; ou?: Place };
+  const scenes: Calme[] = Object.keys(theme.scenes).map((id) => ({ scene: id, ou: theme.scenes[id].ou }));
+  const curiosites: Calme[] = (['plan', 'savoir', 'abri', 'reserve'] as Effet[]).filter((x) => x !== 'savoir' || fragiles.length).map((effet) => ({ effet, ou: theme.curiosites[effet].ou }));
+  /** Toutes les façons de prendre `n` éléments dans l'ordre. */
+  const arrangements = (xs: Calme[], n: number): Calme[][] => (n === 0 ? [[]] : xs.flatMap((x, i) => arrangements([...xs.slice(0, i), ...xs.slice(i + 1)], n - 1).map((reste) => [x, ...reste])));
+  // Peu de salles calmes : on essaie tous les tirages et tous les rangements, et on tire au sort parmi ceux qui
+  // déplacent le moins. Le hasard choisit donc les scènes, mais pas au prix d'une salle à contresens.
+  const gene = (xs: Calme[]) => xs.reduce((n, x, i) => n + horsDePlace(x.ou, calmes[i]), 0);
+  const essais = arrangements(scenes, nbScenes).flatMap((a) =>
+    arrangements(curiosites, calmes.length - nbScenes).flatMap((b) => {
+      // Les scènes et les curiosités se partagent les salles de toutes les façons possibles.
+      const lots = [...a.map((x) => ({ x, scene: true })), ...b.map((x) => ({ x, scene: false }))];
+      return arrangements(lots.map((l) => l.x), lots.length);
+    }),
+  );
+  const moindre = Math.min(...essais.map(gene));
+  const range = essais.length ? choisir(r, essais.filter((e) => gene(e) <= moindre + 0.3)) : [];
+  calmes.forEach((s, i) => {
+    const x = range[i];
+    if (x.scene) {
+      const D = theme.scenes[x.scene];
+      s.nom = D.n;
+      s.texte = D.t;
+      s.scene = { id: x.scene, etape: 'debut', vus: {}, or: 0 };
+      // Un point faible promis sans dire lequel : celui d'une créature ordinaire du donjon.
+      if (fragiles.length) {
+        const cle = choisir(r, fragiles);
+        s.scene.savoir = { cle, degats: choisir(r, theme.defs[cle].vul) };
+      }
+    } else {
+      const effet = x.effet!;
       const C = theme.curiosites[effet];
       s.nom = C.n;
       s.texte = `${C.t}${r() < 0.5 ? ` ${choisir(r, theme.ambiances)}` : ''}`;
@@ -263,8 +325,9 @@ export function generer(c: Reglages): Salle[] {
         const cle = choisir(r, fragiles);
         Object.assign(s.curiosite, { cle, degats: choisir(r, theme.defs[cle].vul) });
       }
-      projets.set(s.id, { plans: ['meuble', 'vide'], haut: theme.haut, bas: theme.bas, relief: 0 });
-    });
+    }
+    projets.set(s.id, { plans: ['meuble', 'vide'], haut: theme.haut, bas: theme.bas, relief: 0 });
+  });
   // Un escalier se voit en entrant : la description le dit.
   for (const s of salles) {
     if (s.portes[F.sens]) s.texte += ` ${F.suite}`;

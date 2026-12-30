@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { INDICE, themeDe } from '../contenu';
+  import { INDICE } from '../contenu';
   import { agir } from '../lib/partie.svelte';
   import { estEscalier, nomEtage, nomSortie, SORTIES } from '../moteur/generation';
   import { aller, forcerPorte, salleDevinee } from '../moteur/partie';
@@ -10,7 +10,6 @@
   /** La porte verrouillée devant laquelle le groupe hésite. */
   let verrou = $state<Dir | null>(null);
   const L = $derived(p.reglages.niveau);
-  const sens = $derived(themeDe(p).forme.sens);
   const maj = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   /** « Porte nord », « Escalier qui monte ». */
   const titre = (k: Dir) => maj(nomSortie(k).replace(/^(la |l')/, ''));
@@ -53,7 +52,7 @@
     {#each sorties as s (s.k)}
       <button class="btn" onclick={() => passer(s.k)}>
         {titre(s.k)}{s.porte.verrou ? ' · verrouillée' : ''}
-        <small>{estEscalier(s.k) ? `${nomEtage(sens, s.cible.etage ?? 0)} · ` : ''}{s.cible.exploree ? `Retour : ${s.cible.nom}` : salleDevinee(p, s.cible) ? `Inconnu, le plan indique : ${INDICE[s.cible.genre]}` : 'Inconnu'}</small>
+        <small>{estEscalier(s.k) ? `${nomEtage(p, s.cible.etage ?? 0)} · ` : ''}{s.cible.exploree ? `Retour : ${s.cible.nom}` : salleDevinee(p, s.cible) ? `Inconnu, le plan indique : ${INDICE[s.cible.genre]}` : 'Inconnu'}</small>
       </button>
     {/each}
   </div>

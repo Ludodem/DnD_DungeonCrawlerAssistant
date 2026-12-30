@@ -29,6 +29,58 @@ describe('génération du donjon', () => {
         expect(t.salles.some((s) => s.n === c.n)).toBe(false);
       }
       expect(t.forme.l * t.forme.h).toBeGreaterThanOrEqual(t.forme.parEtage + 1);
+      // Les scènes : de quoi questionner, un sujet au moins derrière un test, et de vrais choix.
+      expect(Object.keys(t.scenes).length).toBeGreaterThanOrEqual(2);
+      const noms = [...t.salles.map((s) => s.n), ...Object.values(t.curiosites).map((c) => c.n), ...Object.values(t.scenes).map((s) => s.n)];
+      expect(new Set(noms).size).toBe(noms.length);
+      for (const D of Object.values(t.scenes)) {
+        expect(D.sujets.length).toBeGreaterThanOrEqual(3);
+        expect(D.choix.length).toBeGreaterThanOrEqual(3);
+        expect(D.sujets.some((s) => s.test)).toBe(true);
+        for (const s of D.sujets) {
+          expect(Boolean(s.test)).toBe(Boolean(s.rate));
+          if (s.test) expect(s.dd).toBeGreaterThanOrEqual(10);
+        }
+        for (const c of D.choix) {
+          // Un choix qui dépend d'un sujet dépend d'un sujet à test, et il en reste toujours deux sans condition.
+          if (c.apres !== undefined) expect(D.sujets[c.apres].test).toBeTruthy();
+          // Une somme annoncée est une somme versée, tout de suite ou plus tard.
+          expect(c.issue.includes('{or}')).toBe((c.suites ?? []).some((x) => x.quoi === 'or'));
+        }
+        expect(D.choix.filter((c) => c.apres === undefined).length).toBeGreaterThanOrEqual(2);
+        for (const x of [...D.choix, ...D.sujets].flatMap((c) => c.suites ?? [])) {
+          if (x.quoi === 'savoir' && x.cle) expect(t.defs[x.cle].vul).toContain(x.degats);
+          if (x.quoi === 'echo') expect(x.t.includes('{or}')).toBe(Boolean(x.or));
+          // Un allié ou un renfort ne se présente qu'au cœur.
+          if (x.quoi === 'echo' && x.effet) expect(x.ou).toBe('coeur');
+        }
+      }
+    }
+  });
+
+  it('range les salles à leur niveau : celles du seuil près de l\'entrée, celles du fond près du cœur', () => {
+    for (const theme of THEMES_IDS) {
+      const t = THEMES[theme];
+      const place = new Map<string, string | undefined>([...t.salles, ...Object.values(t.curiosites), ...Object.values(t.scenes)].map((s) => [s.n, s.ou]));
+      for (const longueur of ['moyen', 'long', 'expedition'] as const) {
+        const somme = { seuil: 0, fond: 0 };
+        const nb = { seuil: 0, fond: 0 };
+        let deplacees = 0;
+        for (let i = 0; i < 150; i++) {
+          const salles = generer(reglages(theme, `N${i}`, longueur));
+          const dernier = Math.max(...salles.map((s) => s.etage!));
+          for (const s of salles) {
+            const ou = place.get(s.nom) as 'seuil' | 'fond' | undefined;
+            if (!ou) continue;
+            somme[ou] += s.etage! / dernier;
+            nb[ou]++;
+            if ((ou === 'seuil' && s.etage === dernier) || (ou === 'fond' && s.etage === 0)) deplacees++;
+          }
+        }
+        // En moyenne, les unes sont nettement plus près de l'entrée que les autres, et très peu sont à contresens.
+        expect(somme.seuil / nb.seuil).toBeLessThan(somme.fond / nb.fond - 0.3);
+        expect(deplacees / (nb.seuil + nb.fond)).toBeLessThan(0.12);
+      }
     }
   });
 
@@ -89,9 +141,20 @@ describe('génération du donjon', () => {
           const calmes = salles.filter((s) => s.genre === 'calme');
           expect(salles.filter((s) => s.genre === 'combat')).toHaveLength(attendu[longueur][0]);
           expect(calmes).toHaveLength(attendu[longueur][1]);
-          // Chaque salle calme a sa curiosité, jamais deux fois la même ; l'abri est sûr d'emblée.
-          expect(new Set(calmes.map((s) => s.curiosite!.effet)).size).toBe(calmes.length);
-          for (const s of calmes) {
+          // Une salle calme est une scène ou une curiosité, jamais deux fois la même ; les scènes passent d'abord.
+          const scenes = calmes.filter((s) => s.scene);
+          const curieuses = calmes.filter((s) => s.curiosite);
+          expect(scenes.length + curieuses.length).toBe(calmes.length);
+          expect(scenes).toHaveLength({ court: 0, moyen: 1, long: 1, expedition: 2 }[longueur]);
+          expect(new Set(scenes.map((s) => s.scene!.id)).size).toBe(scenes.length);
+          expect(new Set(curieuses.map((s) => s.curiosite!.effet)).size).toBe(curieuses.length);
+          for (const s of scenes) {
+            const D = THEMES[theme].scenes[s.scene!.id];
+            expect(s.nom).toBe(D.n);
+            expect(s.texte.startsWith(D.t)).toBe(true);
+            expect(s.scene!.etape).toBe('debut');
+          }
+          for (const s of curieuses) {
             expect(s.abri === true).toBe(s.curiosite!.effet === 'abri');
             expect(s.curiosite!.etape).toBe(s.curiosite!.effet === 'abri' ? 'fini' : 'debut');
             if (s.curiosite!.effet === 'savoir') expect(THEMES[theme].defs[s.curiosite!.cle!].vul).toContain(s.curiosite!.degats);

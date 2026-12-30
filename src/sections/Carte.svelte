@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { INDICE, themeDe } from '../contenu';
+  import { INDICE } from '../contenu';
   import { DIFF } from '../moteur/echelle';
   import { nomEtage } from '../moteur/generation';
   import { salleDevinee } from '../moteur/partie';
@@ -14,7 +14,6 @@
   const cl = 64;
   const ch = 40;
   const g = 16;
-  const sens = $derived(themeDe(p).forme.sens);
   const nl = $derived(Math.max(...p.salles.map((s) => s.x)) + 1);
   const nh = $derived(Math.max(...p.salles.map((s) => s.y)) + 1);
   const L = $derived(Math.max(4, nl) * cl + (Math.max(4, nl) + 1) * g);
@@ -69,13 +68,13 @@
   {#if etages.length > 1}
     <div class="row niveaux" role="group" aria-label="Niveau affiché">
       {#each etages as e (e)}
-        <button class="btn s" class:p={e === etage} aria-pressed={e === etage} onclick={() => (regarde = e)}>{nomEtage(sens, e)}{e === ici ? ' · ici' : ''}</button>
+        <button class="btn s" class:p={e === etage} aria-pressed={e === etage} onclick={() => (regarde = e)}>{nomEtage(p, e)}{e === ici ? ' · ici' : ''}</button>
       {/each}
     </div>
   {:else}
-    <p class="meta">{nomEtage(sens, etage)}</p>
+    <p class="meta">{nomEtage(p, etage)}</p>
   {/if}
-  <svg viewBox="0 0 {L} {H}" role="img" aria-label="Carte des salles découvertes, {nomEtage(sens, etage)}">
+  <svg viewBox="0 0 {L} {H}" role="img" aria-label="Carte des salles découvertes, {nomEtage(p, etage)}">
     {#each passages as t}
       <line class={t.verrou ? 'mlk' : 'ml'} x1={cx(t.a)} y1={cy(t.a)} x2={cx(t.b)} y2={cy(t.b)} />
     {/each}

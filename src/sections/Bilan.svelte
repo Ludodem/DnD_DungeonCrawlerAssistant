@@ -22,6 +22,10 @@
   <p class="meta">
     {b.sallesExplorees} salles explorées sur {b.salles} · {p.gagne ? 'donjon terminé' : 'donjon quitté avant la fin'} · {n} PJ niveau {p.reglages.niveau}
   </p>
+  {#if p.echosSortie?.length}
+    <h3>En sortant</h3>
+    {#each p.echosSortie as e}<p class="read">{e}</p>{/each}
+  {/if}
   <div class="tiles">
     <div class="tile fort">
       <div class="lab">XP des ennemis vaincus</div>
