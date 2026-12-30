@@ -244,3 +244,50 @@ input:focus, select:focus { border-color: var(--brine); }
 
 /* ---------- le volet du personnage désigné : une seule ligne dans la barre ---------- */
 .equipe summary { font-size: 0.82rem; min-height: 26px; }
+
+/* ---------- ordre de jeu : un rail qu'on fait défiler ---------- */
+.rail { position: relative; border-radius: 14px; background: #0c0906; border: 1px solid #2e2418; box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.7); }
+.rail::before, .rail::after { content: ''; position: absolute; top: 1px; bottom: 1px; width: 34px; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.rail::before { left: 1px; border-radius: 13px 0 0 13px; background: linear-gradient(90deg, #0c0906 15%, transparent); }
+.rail::after { right: 1px; border-radius: 0 13px 13px 0; background: linear-gradient(270deg, #0c0906 15%, transparent); }
+.rail.gauche::before, .rail.droite::after { opacity: 1; }
+/* La marge du haut laisse la place au médaillon actif, qui grossit, et à sa pastille de réaction. */
+.bande { padding: 14px 12px 6px; gap: 12px; scrollbar-width: none; cursor: grab; justify-content: safe center; }
+.bande::-webkit-scrollbar { display: none; }
+.bande:active { cursor: grabbing; }
+.medaillon .init.crit { background: var(--lamp); color: var(--on); border-color: var(--lamp); }
+@media (min-width: 640px) {
+  .bande { gap: 18px; padding: 18px 16px 8px; }
+  .medaillon { width: 78px; }
+  .medaillon .face { width: 66px; height: 66px; font-size: 1.2rem; }
+  .medaillon .init { top: 48px; min-width: 24px; height: 24px; font-size: 0.8rem; }
+  .medaillon .reac { width: 28px; height: 28px; }
+  .medaillon .reac svg { width: 14px; height: 14px; }
+  .medaillon .nom { max-width: 78px; font-size: 0.85rem; }
+}
+
+/* ---------- coup critique d'un ennemi ---------- */
+.lines li.critique { border: 2px solid var(--lamp); border-radius: 8px; padding: 8px 10px; background: #4a3110; box-shadow: 0 0 16px rgb(235 169 74 / 0.35); }
+.eclat { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font: 800 1.25rem var(--fd); color: #ffe2a6; }
+.eclat span { font: 700 0.72rem var(--fb); text-transform: uppercase; letter-spacing: 0.06em; background: var(--lamp); color: var(--on); border-radius: 4px; padding: 1px 6px; }
+@media (prefers-reduced-motion: no-preference) { .lines li.critique { animation: surgir 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both; } }
+
+/* ---------- dégâts ajustés à la main ---------- */
+button.chip.regler { cursor: pointer; font: inherit; font-size: 0.82rem; padding: 6px 10px; min-height: 34px; color: var(--muted); border-style: dashed; }
+.reglages { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.reglages label { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; gap: 8px; align-items: center; font-weight: 700; font-size: 0.9rem; }
+.reglages input { min-height: 38px; padding: 6px 8px; }
+.init-pj { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; font-weight: 700; }
+.init-pj .row { flex-wrap: nowrap; gap: 6px; }
+
+/* ---------- meubles qu'on déplace ---------- */
+svg.deplace { touch-action: none; }
+.fw.mob { stroke: var(--encre); stroke-width: 1.5; stroke-dasharray: 4 3; cursor: grab; }
+.fw.tenu { opacity: 0.35; }
+.fantome { fill: #1e6a3c; opacity: 0.45; stroke: #1e6a3c; stroke-width: 2; pointer-events: none; }
+.fantome.non { fill: #a3271f; stroke: #a3271f; }
+
+/* Sur un écran large, la barre du haut sort de la colonne de lecture : le rail d'ordre de jeu prend la place qu'il y a. */
+@media (min-width: 800px) {
+  .bar { margin-inline: calc(50% - 50vw); padding-inline: max(16px, calc(50vw - 600px)); }
+}

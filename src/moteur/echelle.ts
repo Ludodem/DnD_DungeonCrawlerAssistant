@@ -49,17 +49,19 @@ export function budgetXp(c: Pick<Reglages, 'n' | 'niveau' | 'difficulte'>): numb
   return c.n * BUDGET_XP[Math.max(1, Math.min(10, c.niveau)) - 1][COLONNE[c.difficulte]];
 }
 
-/** Lance des d6 autour d'une moyenne visée. `extra` : les dés en plus d'un coup critique. */
+/*
+ * `extra` : ce qu'un coup critique ajoute. Règle de la table : les dégâts normaux, plus le maximum de tous
+ * les dés de l'attaque (1d8 + 3 + 1d4 devient 1d8 + 3 + 1d4 + 8 + 4).
+ */
+/** Lance des d6 autour d'une moyenne visée. */
 export function lancerDegats(moyenne: number): { total: number; extra: number } {
   const moy = Math.max(1, moyenne);
   const fixe = Math.round(moy * 0.4);
   const n = Math.max(1, Math.round((moy - fixe) / 3.5));
   let total = fixe;
   let extra = 0;
-  for (let i = 0; i < n; i++) {
-    total += de(6);
-    extra += de(6);
-  }
+  for (let i = 0; i < n; i++) total += de(6);
+  extra = 6 * n;
   return { total: Math.max(1, total), extra };
 }
 
@@ -87,7 +89,7 @@ export function lancer(des: string): { total: number; extra: number } {
     else
       for (let i = 0; i < t.n; i++) {
         total += de(t.faces);
-        extra += de(t.faces);
+        extra += t.faces;
       }
   }
   return { total: Math.max(1, total), extra };

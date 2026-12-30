@@ -4,7 +4,8 @@ import type { Combat, Partie, Salle } from './types';
 
 /*
  * L'ordre de jeu d'un combat : les personnages (initiative saisie par la table) et les ennemis (initiative
- * tirée par l'outil), du plus rapide au plus lent. À égalité, les personnages passent avant.
+ * tirée par l'outil), du plus rapide au plus lent. À égalité, les ennemis passent avant (règle de la table).
+ * Un personnage qui a fait 20 naturel à l'initiative joue avant tout le monde.
  */
 
 export interface Combattant {
@@ -17,6 +18,8 @@ export interface Combattant {
   label: string;
   /** `null` : un personnage dont la table n'a pas saisi l'initiative. Il passe en dernier. */
   init: number | null;
+  /** 20 naturel à l'initiative. */
+  crit?: boolean;
   joue: boolean;
   /** Sa réaction du round est encore disponible. */
   reaction: boolean;
@@ -28,7 +31,7 @@ const initiales = (nom: string): string => {
 };
 
 /** Vrai dès que la table a saisi au moins une initiative : c'est ce qui allume le bandeau. */
-export const ordreConnu = (f: Combat | undefined): boolean => !!f && !f.fini && Object.keys(f.initsPj ?? {}).length > 0;
+export const ordreConnu = (f: Combat | undefined): boolean => !!f && !f.fini && Object.keys(f.initsPj ?? {}).length + Object.keys(f.critsPj ?? {}).length > 0;
 
 export function ordre(p: Partie, s: Salle): Combattant[] {
   const f = s.combat;
@@ -36,7 +39,7 @@ export function ordre(p: Partie, s: Salle): Combattant[] {
   const liste: (Combattant & { rang: number })[] = [];
   (p.persos ?? []).forEach((x, i) => {
     const init = f.initsPj?.[x.id] ?? null;
-    liste.push({ cle: x.id, genre: 'pj', id: x.id, nom: x.nom, label: initiales(x.nom), init, joue: !!f.jouesPj?.[x.id], reaction: !f.reacPj?.[x.id], rang: i });
+    liste.push({ cle: x.id, genre: 'pj', id: x.id, nom: x.nom, label: initiales(x.nom), init, ...(f.critsPj?.[x.id] ? { crit: true } : {}), joue: !!f.jouesPj?.[x.id], reaction: !f.reacPj?.[x.id], rang: i });
   });
   f.monstres.filter(vivant).forEach((m, i) => {
     const def = DEFS[m.type];
@@ -47,8 +50,11 @@ export function ordre(p: Partie, s: Salle): Combattant[] {
       liste.push({ cle: `${m.id}:${t}`, genre: 'monstre', id: m.id, nom: def.nom, label: m.label, init, joue: m.joue > t, reaction: !m.reaction, rang: 100 + i });
     }
   });
-  const valeur = (c: Combattant) => (c.init === null ? -Infinity : c.init);
-  return liste.sort((a, b) => valeur(b) - valeur(a) || (a.genre === b.genre ? a.rang - b.rang : a.genre === 'pj' ? -1 : 1)).map(({ rang: _, ...c }) => c);
+  const valeur = (c: Combattant) => (c.crit ? Infinity : c.init === null ? -Infinity : c.init);
+  const devant = (a: Combattant, b: Combattant) => (valeur(a) === valeur(b) ? 0 : valeur(a) > valeur(b) ? -1 : 1);
+  return liste
+    .sort((a, b) => devant(a, b) || (a.crit && b.crit ? (b.init ?? 0) - (a.init ?? 0) : 0) || (a.genre === b.genre ? a.rang - b.rang : a.genre === 'monstre' ? -1 : 1))
+    .map(({ rang: _, ...c }) => c);
 }
 
 /**

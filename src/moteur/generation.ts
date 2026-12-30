@@ -1,4 +1,5 @@
 import { DEFS, GABARITS, GABARITS_DURS, GABARITS_FACILES, THEMES, themeDe } from '../contenu';
+import { casesDe, gabaritDe, peutAller } from './decor';
 import { base, budgetXp, DIFF, PALIER } from './echelle';
 import { valeurType } from './xp';
 import { type Alea, choisir, entier, hacher, melanger, mulberry } from './hasard';
@@ -202,8 +203,38 @@ function amenager(r: Alea, s: Salle, projet: { plans: string[]; haut: string; ba
       const a = atelier(r, s, projet.haut, projet.bas);
       if (a.fabriquer(plan) && praticable(s, a.decors, a.zones)) {
         Object.assign(s, { plan, relief: PLANS[plan], decors: a.decors, zones: a.zones });
+        agrandirMeubles(s);
         return;
       }
+    }
+  }
+}
+
+/**
+ * Un meuble encombrant (un lit et ses fauteuils, une longue table) prend plus d'une case. On l'étend autour de
+ * la case que le plan lui a donnée, s'il y a la place sans gêner une porte ; sinon il reste sur une case. Un
+ * meuble se franchit : l'agrandir n'enferme personne.
+ */
+function agrandirMeubles(s: Salle): void {
+  const [gl, gh] = gabaritDe(s.noms.abri ?? '');
+  if (gl * gh === 1) return;
+  const portes = casesDesPortes(s);
+  const presDunePorte = (x: number, y: number) => portes.some(([px, py]) => Math.max(Math.abs(px - x), Math.abs(py - y)) <= 1);
+  let surface = s.decors.filter((d) => d.t === 'abri').length;
+  for (const d of s.decors.filter((x) => x.t === 'abri')) {
+    // Pas plus d'un cinquième de la salle sous les meubles.
+    if (surface + gl * gh - 1 > (s.l * s.h) / 5) break;
+    const [ox, oy] = [d.x, d.y];
+    essais: for (const [l, h] of gl === gh ? [[gl, gh]] : [[gl, gh], [gh, gl]]) {
+      for (let dx = 0; dx < l; dx++)
+        for (let dy = 0; dy < h; dy++) {
+          const grand: Decor = { ...d, x: ox - dx, y: oy - dy, l, h };
+          if (peutAller(s, d, grand.x, grand.y, l, h) && casesDe(grand).every(([x, y]) => (x === ox && y === oy) || !presDunePorte(x, y))) {
+            Object.assign(d, { x: grand.x, y: grand.y, l, h });
+            surface += l * h - 1;
+            break essais;
+          }
+        }
     }
   }
 }
@@ -382,7 +413,7 @@ export const zoneEn = (zones: Zone[], x: number, y: number): Zone | undefined =>
  * des obstacles ou une zone dangereuse, et une zone à 3 m se rejoint par son escalier.
  */
 export function praticable(s: Salle, decors: Decor[], zones: Zone[]): boolean {
-  const bloque = new Set(decors.filter((d) => d.t === 'obstacle' || d.t === 'danger').map((d) => `${d.x},${d.y}`));
+  const bloque = new Set(decors.filter((d) => d.t === 'obstacle' || d.t === 'danger').flatMap(casesDe).map(([x, y]) => `${x},${y}`));
   const escalier = (z: Zone, x: number, y: number) => z.escaliers.some(([ex, ey]) => ex === x && ey === y);
   const passe = (ax: number, ay: number, bx: number, by: number): boolean => {
     const za = zoneEn(zones, ax, ay);

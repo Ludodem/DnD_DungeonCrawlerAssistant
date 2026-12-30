@@ -124,6 +124,8 @@ describe('dégâts subis, soins, chutes', () => {
     const i = m.dernier!.findIndex((l) => l.k === 'atk');
     const l = m.dernier![i];
     if (l.k !== 'atk') throw new Error('pas une attaque');
+    // Un jet ordinaire : sur un 20 naturel, l'ordre des appuis s'inverse (voir table.test.ts).
+    l.d1 = 10;
     A.pjTouche(p, m.id, false, i, 'j1');
     expect(A.toucheNotee(p, m, false, i, 'j1')).toEqual({ cran: 1, montant: l.degats });
     expect(de(p, 'Mira').subis).toBe(l.degats);

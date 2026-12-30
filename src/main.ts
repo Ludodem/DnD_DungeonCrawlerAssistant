@@ -8,8 +8,10 @@ import './styles/base.css';
 import './styles/lanterne.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
+import { soignerLaTypographie } from './lib/typo';
 
 mount(App, { target: document.getElementById('app')! });
+soignerLaTypographie(document.body);
 
 /* Hors ligne : seulement sur le vrai site (pas dans un cadre d'aperçu, pas en développement). */
 if (import.meta.env.PROD && 'serviceWorker' in navigator && window.top === window) {

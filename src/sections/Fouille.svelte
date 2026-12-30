@@ -15,10 +15,12 @@
       !(salle.piege && salle.piege.etape !== 'fini') &&
       !(salle.rencontre && salle.rencontre.etape === 'debut'),
   );
+  let vingt = $state(false);
   function fouiller() {
-    if (!positif(resultat)) return;
-    const v = resultat;
-    agir((q) => A.fouiller(q, v));
+    if (!positif(resultat) && !vingt) return;
+    const v = positif(resultat) ? resultat : 20;
+    const critique = vingt;
+    agir((q) => A.fouiller(q, v, undefined, critique));
   }
 </script>
 
@@ -31,9 +33,10 @@
         <div class="row"><button class="btn s" onclick={() => agir(A.fouillerTout)}>Arbitre : révéler ce qui restait caché</button></div>
       {/if}
     {:else}
-      <p class="meta">Un PJ fouille : Investigation ou Perception. Saisissez son résultat. Fouiller prend dix minutes et fait du bruit : une fois sur six, une patrouille rapplique.</p>
+      <p class="meta">Investigation ou Perception. Dix minutes, et une fois sur six une patrouille rapplique.</p>
       <div class="row">
         <input class="grow" type="number" inputmode="numeric" placeholder="Résultat du jet" aria-label="Résultat de la fouille" bind:value={resultat} />
+        <button class="chip pj" class:on={vingt} aria-pressed={vingt} title="Réussite critique : on trouve forcément quelque chose" onclick={() => (vingt = !vingt)}>20 naturel</button>
         <button class="btn p" onclick={fouiller}>Fouiller</button>
       </div>
     {/if}

@@ -1,5 +1,6 @@
 import { DEFS } from '../contenu';
 import { base, DIFF, lancer, lancerDegats } from './echelle';
+import { casesDe } from './decor';
 import { caseDePorte, pvNominaux, zoneEn } from './generation';
 import { de } from './hasard';
 import { bilingue, lireNom } from './sorts';
@@ -13,7 +14,7 @@ export const vivant = (m: Monstre): boolean => !m.mort && !m.parti;
 /** Les cases où un pion ne peut pas commencer : décor, escalier, ou déjà un ennemi debout. */
 function casesPrises(s: Salle): Set<string> {
   const prises = new Set<string>();
-  for (const d of s.decors) if (d.t !== 'difficile') prises.add(`${d.x},${d.y}`);
+  for (const d of s.decors) if (d.t !== 'difficile') for (const [x, y] of casesDe(d)) prises.add(`${x},${y}`);
   for (const z of s.zones) for (const [x, y] of z.escaliers) prises.add(`${x},${y}`);
   for (const m of s.combat?.monstres ?? []) if (m.pos && vivant(m)) prises.add(`${m.pos[0]},${m.pos[1]}`);
   return prises;

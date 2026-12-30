@@ -27,6 +27,9 @@ export interface Decor {
   t: TypeDecor;
   x: number;
   y: number;
+  /** Encombrement en cases, pour un meuble plus grand qu'une case (1 par défaut). */
+  l?: number;
+  h?: number;
 }
 /** Une zone rectangulaire plus haute ou plus basse que le sol de la salle. */
 export interface Zone {
@@ -112,6 +115,8 @@ export interface Combat {
   surprise?: boolean;
   /** Combat fini et rangé par la table : sa carte se réduit à une ligne. */
   range?: boolean;
+  /** Les personnages qui ont fait 20 naturel à l'initiative : ils jouent avant tout le monde. */
+  critsPj?: Record<string, boolean>;
   /** L'initiative des personnages, saisie par la table ; ceux qui ont fini leur tour ce round ; ceux qui ont dépensé leur réaction. */
   initsPj?: Record<string, number>;
   jouesPj?: Record<string, boolean>;
@@ -220,7 +225,7 @@ interface Lieu {
 export type Fait =
   | (Lieu & { k: 'degats'; pj?: string; attaque: number; nom?: string; cible: string; type: string; saisi: number; montant: number; effet?: Savoir })
   | (Lieu & { k: 'tue'; pj?: string; cible: string; nom: string; cr: string; xp: number })
-  | (Lieu & { k: 'subi'; pj: string; montant: number; source?: string; ref?: string; cran?: 1 | 2 })
+  | (Lieu & { k: 'subi'; pj: string; montant: number; source?: string; ref?: string; cran?: 1 | 2; ajuste?: boolean })
   | (Lieu & { k: 'soin'; pj: string; montant: number })
   | (Lieu & { k: 'ko'; pj: string });
 
@@ -248,8 +253,9 @@ export interface Partie {
   /** Les états en cours, par personnage, et le compteur qui les numérote. */
   etats?: Record<string, EtatPj[]>;
   seqEtat?: number;
-  /** Repos courts pris dans le donjon. */
+  /** Repos courts pris dans le donjon, et le risque de patrouille choisi par la table (sur 6, 2 par défaut). */
   repos?: number;
+  risqueRepos?: number;
   /** Le groupe, et le personnage désigné : c'est à lui que vont les dégâts infligés, subis, les soins. */
   persos?: Perso[];
   choisi?: string;

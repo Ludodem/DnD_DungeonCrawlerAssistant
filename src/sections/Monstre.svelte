@@ -36,7 +36,7 @@
   /** Pour noter qui un monstre a touché, sous chacune de ses attaques. */
   const touches = (reaction: boolean) =>
     persos.length
-      ? { persos, etat: (i: number, pj: string) => A.toucheNotee(p, m, reaction, i, pj), basculer: (i: number, pj: string) => agir((q) => A.pjTouche(q, m.id, reaction, i, pj)) }
+      ? { persos, etat: (i: number, pj: string) => A.toucheNotee(p, m, reaction, i, pj), basculer: (i: number, pj: string) => agir((q) => A.pjTouche(q, m.id, reaction, i, pj)), ajuster: (i: number, pj: string, v: number) => agir((q) => A.pjAjuste(q, m.id, reaction, i, pj, v)) }
       : undefined;
 
   /** `suite` : ces dégâts font partie de la même attaque que les précédents (une zone sur plusieurs ennemis). */

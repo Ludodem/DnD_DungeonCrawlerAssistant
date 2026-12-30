@@ -23,10 +23,13 @@ describe('ordre de jeu', () => {
     expect(ordreConnu(s.combat)).toBe(true);
   });
 
-  it('range tout le monde du plus rapide au plus lent, les personnages devant à égalité', () => {
+  it('range tout le monde du plus rapide au plus lent, les ennemis devant à égalité', () => {
     const { p, s } = scene();
     A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    expect(cles(p, s)).toEqual(['MI', 'A1', 'A2', 'KS', 'TO']);
+    A.fixerInitiatives(p, { j0: 13 });
     expect(cles(p, s)).toEqual(['MI', 'KS', 'A1', 'A2', 'TO']);
+    A.fixerInitiatives(p, { j0: 12 });
     expect(ordre(p, s).map((c) => c.init)).toEqual([19, 12, 12, 12, 3]);
   });
 
@@ -53,7 +56,7 @@ describe('ordre de jeu', () => {
 describe('passage de main', () => {
   it('le personnage actif est désigné tout seul, et la main passe quand il finit son tour', () => {
     const { p, s } = scene();
-    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    A.fixerInitiatives(p, { j0: 13, j1: 19, j2: 3 });
     expect(actif(p, s)!.id).toBe('j1');
     expect(p.choisi).toBe('j1');
     A.tourPj(p, 'j1');
@@ -77,7 +80,7 @@ describe('passage de main', () => {
 
   it("une erreur se corrige : un second appui rend son tour à un personnage", () => {
     const { p, s } = scene();
-    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    A.fixerInitiatives(p, { j0: 13, j1: 19, j2: 3 });
     A.tourPj(p, 'j1');
     A.tourPj(p, 'j1');
     expect(actif(p, s)!.id).toBe('j1');
@@ -96,7 +99,7 @@ describe('passage de main', () => {
 describe("l'ordre n'est qu'une proposition", () => {
   it("la table donne la main à n'importe quel personnage, puis l'ordre reprend", () => {
     const { p, s } = scene();
-    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    A.fixerInitiatives(p, { j0: 13, j1: 19, j2: 3 });
     // Tob (le plus lent) joue avant tout le monde.
     A.prendreLaMain(p, 'j2');
     expect(actif(p, s)!.id).toBe('j2');
@@ -110,7 +113,7 @@ describe("l'ordre n'est qu'une proposition", () => {
 
   it("un ennemi peut jouer avant son rang, d'un simple choix de la table", () => {
     const { p, s } = scene();
-    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    A.fixerInitiatives(p, { j0: 13, j1: 19, j2: 3 });
     const [a1, a2] = s.combat!.monstres;
     A.prendreLaMain(p, `${a2.id}:0`);
     expect(actif(p, s)!.id).toBe(a2.id);
@@ -123,7 +126,7 @@ describe("l'ordre n'est qu'une proposition", () => {
 
   it("toucher un personnage qui a déjà joué le désigne sans lui rendre la main", () => {
     const { p, s } = scene();
-    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    A.fixerInitiatives(p, { j0: 13, j1: 19, j2: 3 });
     A.tourPj(p, 'j1');
     A.prendreLaMain(p, 'j1');
     expect(p.choisi).toBe('j1');
@@ -135,7 +138,7 @@ describe("l'ordre n'est qu'une proposition", () => {
 
   it('sa réaction revient au personnage qui prend la main', () => {
     const { p, s } = scene();
-    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    A.fixerInitiatives(p, { j0: 13, j1: 19, j2: 3 });
     A.reactionPj(p, 'j2');
     A.prendreLaMain(p, 'j2');
     expect(ordre(p, s).find((c) => c.id === 'j2')!.reaction).toBe(true);
@@ -145,7 +148,7 @@ describe("l'ordre n'est qu'une proposition", () => {
 describe('réactions des personnages', () => {
   it('se dépense à la main et revient au début de son tour', () => {
     const { p, s } = scene();
-    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    A.fixerInitiatives(p, { j0: 13, j1: 19, j2: 3 });
     const reaction = (id: string) => ordre(p, s).find((c) => c.id === id)!.reaction;
     A.reactionPj(p, 'j0');
     A.reactionPj(p, 'j2');
@@ -166,10 +169,26 @@ describe('réactions des personnages', () => {
   });
 });
 
+describe('20 naturel à l\'initiative', () => {
+  it('fait jouer le personnage avant tout le monde, même avec un total plus bas', () => {
+    const { p, s } = scene();
+    A.fixerInitiatives(p, { j0: 13, j1: 19, j2: 3 }, { j2: true });
+    expect(cles(p, s)).toEqual(['TO', 'MI', 'KS', 'A1', 'A2']);
+    expect(ordre(p, s)[0].crit).toBe(true);
+    expect(ordre(p, s)[0].init).toBe(3);
+    // Deux 20 naturels : le meilleur total d'abord.
+    A.fixerInitiatives(p, {}, { j0: true });
+    expect(cles(p, s).slice(0, 2)).toEqual(['KS', 'TO']);
+    // Une erreur de saisie se corrige.
+    A.fixerInitiatives(p, {}, { j2: false, j0: false });
+    expect(cles(p, s)).toEqual(['MI', 'KS', 'A1', 'A2', 'TO']);
+  });
+});
+
 describe('patrouille', () => {
   it('ouvre un nouveau combat : on ressaisit les initiatives', () => {
     const { p, s } = scene([{ type: 'fort.essaim', n: 1 }]);
-    A.fixerInitiatives(p, { j0: 12, j1: 19, j2: 3 });
+    A.fixerInitiatives(p, { j0: 13, j1: 19, j2: 3 });
     A.tourPj(p, 'j1');
     A.degats(p, s.combat!.monstres[0].id, 999, '');
     A.fouiller(p, 1, 1);

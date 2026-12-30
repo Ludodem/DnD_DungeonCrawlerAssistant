@@ -2,6 +2,7 @@ import { DEFS, THEMES, themeDe } from '../contenu';
 import { ajouterMonstres, attaqueOpportunite, numeroDeCombat, caDe, estBeni, finirCombat, finirConcentration, gagner, infligerDegats, jouerTour, lancerCombat, modSauvegarde, texteLot, verifierFin, vivant } from './combat';
 import { base, lancerDegats } from './echelle';
 import { caseDePorte, composer, composerPatrouille, compositionBoss, DIRS, generer, ORDRE_DIRS } from './generation';
+import { estMobile, peutAller } from './decor';
 import { etatsDans, phrasesDe } from './etats';
 import { ordre, passerLaMain } from './ordre';
 import { repartirTresors } from './tresor';
@@ -86,12 +87,18 @@ export function roundSuivant(p: Partie): void {
 }
 
 /** La table saisit l'initiative des personnages (tout ou partie) : le bandeau d'ordre de jeu s'allume. */
-export function fixerInitiatives(p: Partie, valeurs: Record<string, number>): void {
+export function fixerInitiatives(p: Partie, valeurs: Record<string, number>, vingts: Record<string, boolean> = {}): void {
   const s = salleIci(p);
   const f = s.combat;
   if (!f || f.fini) return;
   const inits = (f.initsPj ??= {});
-  for (const x of p.persos ?? []) if (Number.isFinite(valeurs[x.id])) inits[x.id] = Math.round(valeurs[x.id]);
+  const crits = (f.critsPj ??= {});
+  for (const x of p.persos ?? []) {
+    if (Number.isFinite(valeurs[x.id])) inits[x.id] = Math.round(valeurs[x.id]);
+    // `vingts` : ceux qui ont fait 20 naturel. Faux les en retire (erreur de saisie).
+    if (vingts[x.id]) crits[x.id] = true;
+    else if (x.id in vingts) delete crits[x.id];
+  }
   passerLaMain(p, s);
 }
 
@@ -204,10 +211,10 @@ function crans(l: Ligne): number[] {
 const refLigne = (m: Monstre, reaction: boolean, i: number): string => `${m.id}:${reaction ? 'r' : 't'}${m.tour}:${i}`;
 
 /** Ce que le journal a retenu pour ce personnage sur cette ligne : 0 (rien), 1 ou 2, et le montant. */
-export function toucheNotee(p: Partie, m: Monstre, reaction: boolean, i: number, pj: string): { cran: 0 | 1 | 2; montant: number } {
+export function toucheNotee(p: Partie, m: Monstre, reaction: boolean, i: number, pj: string): { cran: 0 | 1 | 2; montant: number; ajuste?: boolean } {
   const ref = refLigne(m, reaction, i);
   const fait = p.journal?.find((x) => x.k === 'subi' && x.ref === ref && x.pj === pj);
-  return fait && fait.k === 'subi' ? { cran: fait.cran ?? 1, montant: fait.montant } : { cran: 0, montant: 0 };
+  return fait && fait.k === 'subi' ? { cran: fait.cran ?? 1, montant: fait.montant, ...(fait.ajuste ? { ajuste: true } : {}) } : { cran: 0, montant: 0 };
 }
 
 /**
@@ -225,7 +232,9 @@ export function pjTouche(p: Partie, id: string, reaction: boolean, i: number, pj
   const k = journal.findIndex((x) => x.k === 'subi' && x.ref === ref && x.pj === pj);
   const avant = k < 0 ? 0 : ((journal[k] as Extract<Fait, { k: 'subi' }>).cran ?? 1);
   if (k >= 0) journal.splice(k, 1);
-  const cran = avant + 1;
+  // L'ordre des appuis : touché, puis critique. Sur un 20 naturel, le critique vient d'abord.
+  const suite = (l.k === 'atk' && l.d1 === 20 ? [2, 1] : [1, 2]).filter((c) => c <= paliers.length);
+  const cran = suite[avant ? suite.indexOf(avant) + 1 : 0] ?? paliers.length + 1;
   const note = cran <= paliers.length;
   if (note) ecrire(p, { k: 'subi', ...lieu(p), pj, montant: paliers[cran - 1], source: m.label, ref, cran: cran as 1 | 2 });
   // Les états que cette attaque impose suivent la saisie : posés quand elle porte, retirés si on corrige.
@@ -234,6 +243,15 @@ export function pjTouche(p: Partie, id: string, reaction: boolean, i: number, pj
   const porte = note && (l.k === 'atk' || cran === 1);
   const texte = l.k === 'atk' ? l.note : l.k === 'save' ? l.echec : '';
   if (porte) for (const nom of etatsDans(texte)) poserEtat(p, pj, nom, { detail: phrasesDe(texte, nom), source: m.label, ref });
+}
+
+/** La table corrige les dégâts qu'un personnage a vraiment pris sur cette ligne (résistance, parade, réduction). */
+export function pjAjuste(p: Partie, id: string, reaction: boolean, i: number, pj: string, montant: number): void {
+  const m = monstre(p, id);
+  if (!m || !(montant >= 0)) return;
+  const ref = refLigne(m, reaction, i);
+  const fait = p.journal?.find((x) => x.k === 'subi' && x.ref === ref && x.pj === pj);
+  if (fait?.k === 'subi') Object.assign(fait, { montant: Math.round(montant), ajuste: true });
 }
 
 /* ---------- les états des personnages ---------- */
@@ -438,12 +456,18 @@ export function rencontre(p: Partie, option: OptionRencontre): void {
  * Un PJ fouille la salle : dix minutes de bruit. Sur un 1 au d6, une patrouille arrive (deux au plus
  * par donjon). `d6` ne se précise que dans les tests.
  */
-export function fouiller(p: Partie, valeur: number, d6 = de(6)): void {
+/** `critique` : 20 naturel au jet de fouille. On trouve alors forcément quelque chose, même là où rien n'était caché. */
+export function fouiller(p: Partie, valeur: number, d6 = de(6), critique = false): void {
   const s = salleIci(p);
-  if (!(valeur > 0) || s.fouillee) return;
+  if (!(valeur > 0 || critique) || s.fouillee) return;
   s.fouillee = true;
   s.trouve = '';
-  if (s.cache && !s.cache.pris && valeur >= (s.cache.dd ?? 0)) reveler(p, s);
+  if (s.cache && !s.cache.pris && (critique || valeur >= (s.cache.dd ?? 0))) reveler(p, s);
+  else if (critique) {
+    // Rien n'était caché ici : quelques pièces oubliées. De l'or seulement, les objets magiques ont leur budget.
+    s.cache = { or: 5 * p.reglages.niveau + de(10), dd: 0 };
+    reveler(p, s);
+  }
   if (d6 === 1 && (p.patrouilles ?? 0) < MAX_PATROUILLES) patrouille(p, s);
 }
 /** L'arbitre décide que le groupe trouve ce qui restait caché. */
@@ -459,6 +483,19 @@ function reveler(p: Partie, s: Salle): void {
 
 export const MAX_PATROUILLES = 2;
 
+/** Le risque qu'une patrouille interrompe un repos court : tant de chances sur six (2 par défaut, réglable par la table). */
+export const risqueDuRepos = (p: Partie): number => p.risqueRepos ?? 2;
+export function reglerRisqueDuRepos(p: Partie, surSix: number): void {
+  p.risqueRepos = Math.max(0, Math.min(6, Math.round(surSix)));
+}
+
+/** La table déplace un meuble : son coin haut gauche va en (x, y), s'il est mobile et que la place est libre. */
+export function deplacerDecor(p: Partie, i: number, x: number, y: number): void {
+  const s = salleIci(p);
+  const d = s.decors[i];
+  if (d && estMobile(s, d) && peutAller(s, d, x, y)) Object.assign(d, { x, y });
+}
+
 /**
  * Une heure de repos court. Deux fois sur six, une patrouille l'interrompt (tant qu'il en reste dans le
  * donjon) : le repos est perdu. `guet` : la Perception passive de celui qui monte la garde ; sans guetteur, ou
@@ -467,7 +504,7 @@ export const MAX_PATROUILLES = 2;
 export function repos(p: Partie, guet?: number, d6 = de(6)): void {
   const s = salleIci(p);
   if (p.sorti || (s.combat && !s.combat.fini)) return;
-  if (d6 <= 2 && (p.patrouilles ?? 0) < MAX_PATROUILLES) {
+  if (d6 <= risqueDuRepos(p) && (p.patrouilles ?? 0) < MAX_PATROUILLES) {
     patrouille(p, s);
     const surprise = !(guet != null && guet >= ddPerception(p));
     s.combat!.surprise = surprise;
@@ -500,7 +537,7 @@ function patrouille(p: Partie, s: Salle): void {
     s.combat.round = 1;
     s.combat.num = numeroDeCombat(p);
     // Nouveau combat : les personnages relancent l'initiative.
-    for (const k of ['initsPj', 'jouesPj', 'reacPj', 'actif', 'courant', 'range', 'surprise'] as const) delete s.combat[k];
+    for (const k of ['initsPj', 'critsPj', 'jouesPj', 'reacPj', 'actif', 'courant', 'range', 'surprise'] as const) delete s.combat[k];
   } else s.combat = { num: numeroDeCombat(p), round: 1, monstres: [], inits: {}, lettres: {}, comptes: {}, seq: 0, fini: false };
   for (const part of parts) ajouterMonstres(p, s, part.type, part.n, false, arrivee);
   p.annonce = dir

@@ -3,6 +3,7 @@ import { regleDanger } from '../moteur/echelle';
 import type { Decor, Dir, Monstre, Partie, Salle, Zone } from '../moteur/types';
 import { couleurPion } from './couleurs';
 import { degatsDe, metres } from './format';
+import { couvre, estMobile } from '../moteur/decor';
 
 /* Ce que la table doit savoir pour redessiner la salle et la jouer : chaque élément présent, son nom ici, sa règle. */
 
@@ -71,7 +72,7 @@ export function decrireCase(p: Partie, s: Salle, x: number, y: number): { titre:
     lignes.push(`Porte ${NOM_DIR[k]} : ${suite}.`);
   }
   if (s.entree && ici(caseDuMur(s, s.entree.dir, s.entree.pos))) lignes.push("L'entrée du donjon : la sortie est par là.");
-  for (const d of s.decors) if (d.x === x && d.y === y) lignes.push(`${maj(s.noms[d.t])} : ${regleDuDecor(p, d.t)}.`);
+  for (const d of s.decors) if (couvre(d, x, y)) lignes.push(`${maj(s.noms[d.t])} : ${regleDuDecor(p, d.t)}.${estMobile(s, d) ? ' Se déplace.' : ''}`);
   for (const z of s.zones) {
     if (x < z.x || x >= z.x + z.l || y < z.y || y >= z.y + z.h) continue;
     if (z.escaliers.some(ici)) lignes.push("Escalier : on monte ou on descend ici sans grimper.");

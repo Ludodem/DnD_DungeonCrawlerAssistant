@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { themeDe } from '../contenu';
   import { metres } from '../lib/format';
   import { affichage, basculerLegende } from '../lib/affichage.svelte';
   import { imageDuDonjon } from '../lib/decor';
   import { elements, reliefGenant } from '../lib/legende';
   import { agir, annuler, jeu } from '../lib/partie.svelte';
+  import { estMobile } from '../moteur/decor';
   import { ordreConnu } from '../moteur/ordre';
   import { basculerArbitre, revenir, sortir } from '../moteur/partie';
   import type { Partie } from '../moteur/types';
@@ -27,6 +29,16 @@
   const salle = $derived(p.salles[p.ici]);
   const legende = $derived(elements(p, salle));
   const image = $derived(imageDuDonjon(p.reglages.theme));
+  /* Les meubles de la salle se déplacent à la demande, pour préparer le terrain. */
+  let deplacer = $state(false);
+  const meubles = $derived(salle.decors.some((d) => estMobile(salle, d)));
+  // On range l'option en changeant de salle, pas à chaque « Annuler ».
+  let salleVue = untrack(() => salle.id);
+  $effect(() => {
+    if (salle.id === salleVue) return;
+    salleVue = salle.id;
+    deplacer = false;
+  });
   const bandeau = $derived(!!p.persos?.length && ordreConnu(salle.combat));
   let voirButin = $state(false);
 
@@ -83,9 +95,10 @@
     </div>
     {#if salle.genre === 'entree'}<p class="intro">{theme.intro}</p>{/if}
     <p class="read lettrine">{salle.texte}</p>
-    <div class="plan"><Plan {p} {salle} /></div>
+    <div class="plan"><Plan {p} {salle} mobile={deplacer && meubles} /></div>
     <div class="row">
-      <span class="meta pousse">Touchez une case du plan pour savoir ce qui s'y trouve.</span>
+      <span class="meta pousse">{deplacer && meubles ? 'Faites glisser un meuble vers une case libre.' : "Touchez une case du plan pour savoir ce qui s'y trouve."}</span>
+      {#if meubles}<button class="btn s" aria-pressed={deplacer} onclick={() => (deplacer = !deplacer)}>{deplacer ? 'Meubles en place' : 'Déplacer les meubles'}</button>{/if}
       <button class="btn s" aria-expanded={affichage.legende} aria-controls="legende-du-plan" onclick={basculerLegende}>{affichage.legende ? 'Masquer la légende' : 'Afficher la légende'}</button>
     </div>
     {#if affichage.legende}
