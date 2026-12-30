@@ -8,6 +8,17 @@ import type { DefScene } from '../moteur/types';
  * Écrire une scène : quelqu'un ou quelque chose qui demande, trois ou quatre sujets à creuser (dont un derrière
  * un test, qui change ce qu'on comprend de la situation), et des choix dont aucun n'est le bon d'évidence.
  * `{or}` dans un texte est remplacé par la somme gagnée.
+ *
+ * Cohérence, à vérifier pour chaque scène :
+ * - Qui est là a une raison d'y être, lisible dans le texte : il est du lieu, il y est retenu, ou il y est entré par
+ *   un passage court. Personne ne se promène dans un donjon dangereux.
+ * - Une suite au cœur ne met en jeu que ce qui peut y être avant le groupe, et le texte dit comment : une créature du
+ *   lieu, une bête qui file devant, une voix qui passe par l'eau, les conduits ou les miroirs. Jamais quelqu'un que le
+ *   groupe a laissé derrière lui à pied.
+ * - « Un ennemi de moins » retire quelqu'un qui aurait été au combat final dans tous les autres cas, y compris si le
+ *   groupe n'a jamais vu la scène. « Un ennemi de plus » ajoute quelqu'un qui n'y aurait pas été. Comparer chaque
+ *   choix aux autres, et à la scène jamais jouée.
+ * - Une suite à la sortie ne montre que ceux qui ont pu sortir.
  */
 
 const saline: Record<string, DefScene> = {
@@ -31,13 +42,13 @@ const saline: Record<string, DefScene> = {
     t: "Une niche taillée dans le sel, une lampe morte, un banc. Un saunier y est assis, la peau grise et craquelée comme une croûte. Il ne se lève pas. Il tient contre lui un petit casque de cuir, de ceux qu'on donne aux gamins qui poussent les wagonnets, et ses lèvres remuent sans bruit.",
     sujets: [
       { q: 'Lui parler', r: "Il met longtemps à tourner la tête. « Mon petit… est remonté ? » La voix est du sable qu'on verse. Il ne dit rien d'autre, quoi que vous demandiez." },
-      { q: "L'examiner", test: 'Médecine ou Arcanes', dd: 13, r: "Le sel l'a pris jusqu'au cou, mais pas encore tout entier : il reste quelqu'un, pour quelques heures. Ensuite il se lèvera comme les autres, et il ne demandera plus rien.", rate: "Vous ne sauriez dire s'il est encore un homme ou déjà l'une de ces choses." },
+      { q: "L'examiner", test: 'Médecine ou Arcanes', dd: 13, r: "Le sel l'a pris jusqu'au cou. Ce qui le retient, c'est d'attendre : tant qu'il attend une réponse, il reste un homme, assis là. Le jour où il l'aura, quelle qu'elle soit, il n'aura plus de raison de tenir.", rate: "Vous ne sauriez dire s'il est encore un homme ou déjà l'une de ces choses." },
       { q: 'Regarder le casque', r: "Un nom est gravé dedans au couteau : Tiennot. Le cuir est sec. Personne ne l'a porté depuis des jours." },
     ],
     choix: [
-      { nom: "L'achever avant qu'il ne se lève", issue: 'Il ne se défend pas. À la fin, il lâche le casque.', suites: [{ quoi: 'echo', ou: 'sortie', t: "En haut, parmi les femmes, un gamin trop grand pour son âge regarde vos mains. Il cherche un casque. Il ne demande rien." }] },
-      { nom: 'Lui dire que son fils est remonté', issue: "Quelque chose se détend dans son visage. Il montre le fond de la galerie et trace des traits dans le sel du banc, un par galerie. Puis il ferme les yeux, le casque sur les genoux.", suites: [{ quoi: 'plan' }, { quoi: 'echo', ou: 'coeur', effet: 'renfort', t: "Parmi ceux qui gardent le Cœur, vous en reconnaissez un à sa façon de tenir le bras, comme s'il portait encore quelque chose." }] },
-      { nom: "Rester avec lui jusqu'au bout", issue: "Vous restez. Il parle un peu, par bribes : le fond, l'eau noire, ce qui a fait reculer les choses le jour où il s'est enfui. Puis il ne parle plus, et il ne se lève pas.", suites: [{ quoi: 'savoir' }, { quoi: 'echo', ou: 'sortie', t: "En haut, un gamin trop grand pour son âge reconnaît le casque avant que vous ayez dit un mot. Vous lui répétez ce que son père a dit, à la fin. Il hoche la tête et le remet, trop petit, sur sa tête." }] },
+      { nom: "L'achever tant qu'il est encore un homme", issue: 'Il ne se défend pas. À la fin, il lâche le casque.', suites: [{ quoi: 'echo', ou: 'sortie', t: "En haut, parmi les femmes, un gamin trop grand pour son âge regarde vos mains. Il cherche un casque. Il ne demande rien." }] },
+      { nom: 'Lui dire que son fils est remonté', issue: "Quelque chose se détend dans son visage. Il montre le fond de la galerie et trace des traits dans le sel du banc, un par galerie. Puis il pose le casque, et il se lève. Il passe devant vous sans vous voir et s'enfonce vers le fond, du pas égal des creux.", suites: [{ quoi: 'plan' }, { quoi: 'echo', ou: 'coeur', effet: 'renfort', t: "Parmi ceux qui gardent le Cœur, vous en reconnaissez un à sa façon de tenir le bras, comme s'il portait encore quelque chose. Il est descendu avant vous." }] },
+      { nom: 'Lui promettre de chercher son fils, et le laisser attendre', issue: "Il hoche la tête, lentement, et serre le casque. Il attendra. En échange, par bribes, il vous dit ce qui a fait reculer les choses le jour où il s'est réfugié ici.", suites: [{ quoi: 'savoir' }, { quoi: 'echo', ou: 'sortie', t: "En haut, un gamin trop grand pour son âge attend avec les femmes. C'est Tiennot. Son père est en bas, assis dans une niche, et il l'attend encore. À vous de dire ce que vous lui répondez." }] },
     ],
   },
   citerne: {
@@ -64,28 +75,28 @@ const fort: Record<string, DefScene> = {
     ou: 'seuil',
     t: "Des tonneaux, des jambons pendus, une trappe à grain. Derrière la dernière rangée, un garçon en gambison gris, seize ans peut-être, serre un baluchon. Il a retiré son brassard. Il lève les mains avant que vous ayez dit un mot.",
     sujets: [
-      { q: '« Qui es-tu ? »', r: "« Josse. Engagé à la moisson, pour la soupe. Je n'ai rançonné personne, moi, je porte l'eau. Je voulais filer cette nuit. »" },
-      { q: '« Que sais-tu du fort ? »', r: "« Les relèves, les portes, où ils rangent les clefs. Je vous dis tout si vous me laissez partir. Si vous me renvoyez là-haut, ils me pendent. »" },
+      { q: '« Qui es-tu ? »', r: "« Josse. Engagé à la moisson, pour la soupe. Je n'ai rançonné personne, moi, je porte l'eau aux postes. J'attendais la nuit pour filer par la trappe. »" },
+      { q: '« Que sais-tu du fort ? »', r: "« Les relèves, les portes, les mots de passe : c'est moi qui porte l'eau aux rondes. Je vous dis tout si vous me laissez partir. Si vous me renvoyez là-haut, ils me pendent. »" },
       { q: 'Dit-il vrai ?', test: 'Perspicacité', dd: 13, r: "Presque. Il a tenu la corde, au col, le jour où ils ont pendu un marchand qui ne payait pas. Il n'a pas porté que de l'eau, et ça l'empêche de dormir.", rate: "Il a peur, c'est tout ce que vous voyez." },
     ],
     choix: [
       { nom: 'Le laisser filer', issue: "Il vous dessine les rondes et les portes dans la farine d'un sac crevé, vite, puis disparaît par la trappe à grain.", suites: [{ quoi: 'plan' }, { quoi: 'echo', ou: 'sortie', t: "Au pied du col, un garçon sans brassard attend avec les marchands. Il leur a tout raconté, la corde aussi. On le garde sous clef en attendant de savoir quoi faire de lui. Il vous regarde passer." }] },
-      { nom: "L'attacher ici pour le livrer aux marchands", issue: "Il se laisse faire. « Ils me pendront aussi, en bas. »", suites: [{ quoi: 'echo', ou: 'sortie', or: 1, t: "Les marchands paient une prime pour chaque Gris ramené vivant : {or} po. Le garçon ne dit pas un mot quand on l'emmène." }] },
-      { nom: 'Lui demander de vous ouvrir le chemin', issue: "Il remet son brassard, blême. « Je passe devant. S'ils demandent, vous êtes les nouveaux. » Il a la clef des portes à sa ceinture ; il vous la laisse.", suites: [{ quoi: 'clef' }, { quoi: 'echo', ou: 'coeur', effet: 'allie', t: "Dans la cour, Josse est dans le rang, le brassard de travers. Il croise votre regard, lâche sa pique et détale. Celui qui se retourne pour le rattraper ne sera pas là pour vous recevoir." }] },
+      { nom: "L'attacher ici pour le livrer aux marchands", issue: "Il se laisse faire. « Ils me pendront aussi, en bas. »", suites: [{ quoi: 'echo', ou: 'sortie', or: 1, t: "En repartant, vous le reprenez au cellier. Les marchands paient une prime pour chaque Gris ramené vivant : {or} po. Le garçon ne dit pas un mot quand on l'emmène." }] },
+      { nom: 'Le renvoyer à son poste, pour vous couvrir', issue: "Il remet son brassard, blême. Il vous laisse la clef des portes qu'il a à la ceinture et repart avec ses seaux : il dira aux rondes que tout est calme de ce côté. Plus aucune patrouille ne viendra vous chercher.", suites: [{ quoi: 'clef' }, { quoi: 'paix' }, { quoi: 'echo', ou: 'sortie', t: "Josse n'est pas au pied du col. Personne ne l'a vu sortir du fort, ni par la poterne, ni par la trappe." }] },
     ],
   },
   infirmerie: {
     n: 'Infirmerie',
-    t: "Quatre paillasses, une odeur de vinaigre. Un seul lit est occupé : un Gris à la barbe grise, la jambe éclissée, fiévreux. Près de lui, une femme en tablier taché lève un scalpel, puis le repose. « Si vous êtes venus l'achever, attendez au moins que j'aie fini le pansement. »",
+    t: "Quatre paillasses, une odeur de vinaigre. Un seul lit est occupé : un Gris à la barbe grise, la jambe éclissée, fiévreux. Près de lui, une femme en tablier taché, une chaîne à la cheville, lève un scalpel, puis le repose. « Si vous êtes venus l'achever, attendez au moins que j'aie fini le pansement. »",
     sujets: [
-      { q: '« Qui êtes-vous ? »', r: "« Maheut, barbière. Ils m'ont prise au col avec ma mule et mes fioles. Je soigne qui on m'amène, c'est le métier. »" },
-      { q: '« Qui est le blessé ? »', r: "« Leur sergent d'armes. C'est lui qui tient les hommes. » Le sergent ouvre un œil : « Elle dit vrai. Laissez-la partir. Moi, faites ce que vous voulez. »" },
-      { q: 'Fouiller ses affaires', test: 'Médecine ou Investigation', dd: 12, r: "Deux potions de soins, cachées sous la charpie : elle les gardait pour sa fuite. Elle vous voit les trouver et ne dit rien.", rate: 'Des onguents et de la charpie. Rien qui vous serve.' },
+      { q: '« Qui êtes-vous ? »', r: "« Maheut, barbière. Ils m'ont prise au col avec ma mule et mes fioles, et ils m'ont mis cette chaîne. Je soigne qui on m'amène, c'est le métier. »" },
+      { q: '« Qui est le blessé ? »', r: "« Leur sergent d'armes. La bête lui a brisé la jambe le jour où on l'a enchaînée. » Le sergent ouvre un œil : « Elle dit vrai. Laissez-la partir. Laissez-moi la vie, et je vous dis ce que cette bête ne supporte pas. »" },
+      { q: 'Fouiller ses affaires', test: 'Médecine ou Investigation', dd: 12, r: "Deux potions de soins, cachées sous la charpie : elle les gardait pour le jour où elle pourrait fuir. Elle vous voit les trouver et ne dit rien.", rate: 'Des onguents et de la charpie. Rien qui vous serve.' },
     ],
     choix: [
-      { nom: 'Achever le sergent', issue: 'Maheut détourne la tête. Elle ne vous adresse plus un mot.', suites: [{ quoi: 'echo', ou: 'coeur', effet: 'allie', t: "Sans sergent pour les tenir, l'un des Gris de la cour jette sa pique en vous voyant et file sans se retourner." }] },
-      { nom: 'Les laisser tous les deux', issue: "Maheut vous glisse deux fioles. « Pour le dérangement. » Notez deux potions de soins.", suites: [{ quoi: 'echo', ou: 'coeur', effet: 'renfort', t: "Le sergent est debout, la jambe raide, appuyé sur une pique. Il vous salue du menton et prend sa place dans le rang." }] },
-      { nom: 'Emmener Maheut, laisser le sergent', issue: "Elle noue son baluchon. Le sergent la regarde partir : « Va. » Elle vous suivra de loin et vous attendra à la barbacane.", suites: [{ quoi: 'echo', ou: 'sortie', t: "Maheut retrouve sa mule au pied du col. Avant de partir, elle vous soigne tous, sans compter : chacun récupère tous ses points de vie." }] },
+      { nom: 'Achever le sergent et libérer Maheut', issue: "Maheut détourne la tête pendant que vous le faites. Vous brisez sa chaîne ; elle prend son baluchon sans un mot et vous attendra à la barbacane.", suites: [{ quoi: 'echo', ou: 'sortie', t: "Maheut retrouve sa mule au pied du col. Elle vous soigne, parce que c'est le métier : chacun récupère tous ses points de vie. Elle ne vous dit pas au revoir. Sans son sergent, la Compagnie ne se reformera pas." }] },
+      { nom: 'Épargner le sergent contre ce qu’il sait, et libérer Maheut', issue: "Le sergent parle, les dents serrées : il a vu la bête de près. Vous brisez la chaîne de Maheut ; elle refait le pansement avant de partir et vous attendra à la barbacane.", suites: [{ quoi: 'savoir', cle: 'boss', degats: 'froid' }, { quoi: 'echo', ou: 'sortie', t: "Maheut retrouve sa mule au pied du col et vous soigne tous, sans compter : chacun récupère tous ses points de vie. Là-haut, le sergent vit. Les marchands l'apprennent et font la grimace : un homme comme lui rassemble vite une bande." }] },
+      { nom: 'Les laisser comme ils sont', issue: "Maheut vous regarde partir, la chaîne à la cheville. Elle vous glisse quand même deux fioles : « Pour que vous n'ayez pas à revenir. » Notez deux potions de soins." },
     ],
   },
   chenil: {
@@ -94,10 +105,10 @@ const fort: Record<string, DefScene> = {
     sujets: [
       { q: 'Approcher la chienne', test: 'Dressage ou Survie', dd: 12, r: "On l'a dressée à mordre sur un coup de sifflet, et battue pour ça. Elle n'attaquera pas tant qu'on ne touche pas aux petits.", rate: 'Elle gronde dès que vous approchez. Impossible de dire ce qu’elle fera.' },
       { q: 'Regarder le sifflet', r: "Un sifflet de maître-chien, deux encoches : une longue, une brève. La chienne se tasse dès que vous le touchez." },
-      { q: 'Regarder les cages vides', r: 'Des touffes de poil, des chaînes décrochées. Les autres chiens sont quelque part dans le fort, avec leur maître.' },
+      { q: 'Regarder les cages vides', r: 'Des touffes de poil, des chaînes décrochées. Les autres chiens sont morts ou vendus. Leur maître, lui, est de garde là-haut, près de la bête.' },
     ],
     choix: [
-      { nom: 'Ouvrir la cage et lui laisser à boire', issue: "Elle boit longtemps. Quand vous partez, elle vous suit des yeux, pas davantage.", suites: [{ quoi: 'echo', ou: 'coeur', effet: 'allie', t: "Un grondement derrière les Gris. La chienne a retrouvé celui qui tenait le sifflet, et elle ne lui laisse pas le temps de s'en servir." }] },
+      { nom: 'Ouvrir la cage et lui laisser à boire', issue: "Elle boit longtemps. Puis elle flaire l'air, passe entre vos jambes et file dans le couloir, vers le haut du fort. Elle sait où elle va.", suites: [{ quoi: 'echo', ou: 'coeur', effet: 'allie', t: "Dans la cour, un Gris est à terre, la gorge ouverte, un sifflet d'os à la main. La chienne est arrivée avant vous. Elle n'est plus là." }] },
       { nom: "L'abattre : c'est une bête de guerre", issue: 'Elle ne recule pas. Les chiots, eux, ne comprennent pas.', suites: [{ quoi: 'echo', ou: 'sortie', or: 1, t: "Trois chiots de guerre : un marchand du col vous en donne {or} po, sans demander d'où ils viennent." }] },
       { nom: 'La laisser enfermée', issue: 'Vous refermez la porte sur ses grondements.' },
     ],
@@ -116,7 +127,7 @@ const tour: Record<string, DefScene> = {
     ],
     choix: [
       { nom: 'Lui dire que son maître est mort', issue: "Prosper reste immobile un long moment. « Alors le dîner n'est plus requis. » Il pose son plateau. « Je puis donc recevoir. » Il vous dit les portes et les marches, d'une voix égale.", suites: [{ quoi: 'plan' }, { quoi: 'echo', ou: 'sortie', t: "Dans le vestibule, Prosper a décroché les manteaux et les a pliés. Il se tient près de la porte, le plateau vide. Il ne vous demande pas qui il doit annoncer." }] },
-      { nom: "Signer le registre au nom d'Orlende", issue: "« Ces messieurs-dames sont attendus. » Prosper vous précède jusqu'au palier et vous remet un passe.", suites: [{ quoi: 'clef' }, { quoi: 'echo', ou: 'coeur', effet: 'renfort', t: "Au grand laboratoire, une voix grince derrière vous : « Les invités de Maître Orlende. » Tout ce qui s'agitait là s'est tourné vers la porte avant que vous ne l'ayez franchie." }] },
+      { nom: "Signer le registre au nom d'Orlende", issue: "« Ces messieurs-dames sont attendus. » Prosper vous remet un passe, puis tire le cordon : à chaque étage, une cloche annonce des invités. Tout ce qui écoute dans la tour sait que vous montez. Le risque de patrouille pendant un repos monte d'un cran.", suites: [{ quoi: 'clef' }, { quoi: 'alerte' }] },
       { nom: 'Dire le mot : « repos »', apres: 2, issue: "Prosper s'incline. « Bien. » Il s'assoit pour la première fois, plie ses gants, et ses yeux s'éteignent. Dans sa main ouverte, la clef de la cave du maître : vous y trouvez {or} po.", suites: [{ quoi: 'or', k: 1.5 }] },
     ],
   },
@@ -129,7 +140,7 @@ const tour: Record<string, DefScene> = {
       { q: "Lire le cahier posé sur l'étagère", test: 'Arcanes', dd: 14, r: "« Sujet 7 : docile, menteur, rancunier. Lié à la tour : libéré, il préviendra ce qu'il sert. Il ne me sert plus, moi. »", rate: "Des pages de mesures et de dosages. Vous n'y trouvez rien d'utile." },
     ],
     choix: [
-      { nom: 'Ouvrir le bocal', issue: "La créature jaillit, s'ébroue, et tient parole en deux mots : « Le froid. Idiots. » Puis elle file par le conduit de cheminée, vers le haut.", suites: [{ quoi: 'savoir', cle: 'boss', degats: 'froid' }, { quoi: 'echo', ou: 'coeur', effet: 'renfort', t: "Perchée tout en haut du grand laboratoire, une petite chose grise vous montre du doigt et piaille. On vous attendait." }] },
+      { nom: 'Ouvrir le bocal', issue: "La créature jaillit, s'ébroue, et tient parole en deux mots : « Le froid. Idiots. » Puis elle file par le conduit de cheminée, vers le haut.", suites: [{ quoi: 'savoir', cle: 'boss', degats: 'froid' }, { quoi: 'echo', ou: 'coeur', effet: 'renfort', t: "Perchée tout en haut du grand laboratoire, une petite chose grise vous montre du doigt et piaille. Elle est montée par les conduits, et elle a réveillé ce qui dormait encore." }] },
       { nom: 'Emporter le bocal fermé', issue: "Il pèse son poids, et il ne se tait pas : tout ce qui a des oreilles dans la tour saura où vous êtes. Le risque de patrouille pendant un repos monte d'un cran.", suites: [{ quoi: 'alerte' }, { quoi: 'echo', ou: 'sortie', or: 2, t: "À la guilde, un sujet d'Orlende vivant et bavard vaut cher : {or} po. Derrière le verre, la créature vous regarde compter." }] },
       { nom: 'Le laisser dans son bocal', issue: "Il vous insulte jusqu'à ce que la porte se referme." },
     ],
@@ -146,7 +157,7 @@ const tour: Record<string, DefScene> = {
     choix: [
       { nom: 'Briser le miroir tout de suite', issue: "« Pas encore, je… » Le verre tombe en pluie. Parmi les éclats, une bague qu'aucun reflet ne portait : elle vaut {or} po.", suites: [{ quoi: 'or', k: 1 }] },
       { nom: 'Promettre de revenir le briser ensuite', issue: "« Alors écoutez. » Il vous dit ce que craint ce qui bout là-haut, et vous montre où il rangeait son passe.", suites: [{ quoi: 'savoir', cle: 'boss', degats: 'froid' }, { quoi: 'clef' }, { quoi: 'echo', ou: 'sortie', t: "En redescendant, vous repassez devant la chambre aux miroirs. Le vieil homme attend, debout, les mains dans le dos. À vous de dire si vous tenez parole." }] },
-      { nom: 'Dévoiler tous les miroirs et les interroger', apres: 2, issue: "Ils se retournent tous. Ils ne sont pas d'accord entre eux et parlent en même temps. De ce vacarme, vous tirez le tracé des étages. L'un d'eux, le plus jeune, vous regarde partir avec trop d'attention.", suites: [{ quoi: 'plan' }, { quoi: 'echo', ou: 'coeur', effet: 'renfort', t: "Au grand laboratoire, une plaque d'acier poli est tournée vers la porte. Un visage jeune et dur s'y reflète, qui n'est celui d'aucun de vous. Il a prévenu." }] },
+      { nom: 'Dévoiler tous les miroirs et les interroger', apres: 2, issue: "Ils se retournent tous. Ils ne sont pas d'accord entre eux et parlent en même temps. De ce vacarme, vous tirez le tracé des étages. L'un d'eux, le plus jeune, vous regarde partir avec trop d'attention.", suites: [{ quoi: 'plan' }, { quoi: 'echo', ou: 'coeur', effet: 'renfort', t: "Au grand laboratoire, une plaque d'acier poli est tournée vers la porte. Un visage jeune et dur s'y reflète, qui n'est celui d'aucun de vous. D'un miroir à l'autre, il est arrivé avant vous, et il a réveillé ce qui dormait encore." }] },
     ],
   },
 };
@@ -162,7 +173,7 @@ const crypte: Record<string, DefScene> = {
     ],
     choix: [
       { nom: 'Sceller sa dalle', issue: "Il s'allonge de lui-même et croise les mains. « Merci. » Il vous laisse son épée : le pommeau seul vaut {or} po.", suites: [{ quoi: 'or', k: 1 }] },
-      { nom: 'Le laisser descendre avec vous', issue: "Il se lève dans un bruit de fer. « Je ne marche pas à vos côtés. Je vous retrouverai en bas, si je tiens. »", suites: [{ quoi: 'echo', ou: 'coeur', effet: 'allie', t: "Un Veilleur sort du rang et marche droit sur la butte d'os. Il frappe avant que la cloche ait fini de sonner, et ce qu'il abat ne se relèvera pas." }, { quoi: 'echo', ou: 'sortie', t: "Il ne remonte pas. À la dernière marche, il s'arrête, pose son épée, et s'assoit là où il tombera." }] },
+      { nom: 'Le laisser descendre avec vous', issue: "Il se lève dans un bruit de fer. « Je ne marche pas à vos côtés : je connais des passages où vous ne tiendriez pas. Je serai en bas avant vous, si je tiens. »", suites: [{ quoi: 'echo', ou: 'coeur', effet: 'allie', t: "Un Veilleur sort du rang et marche droit sur la butte d'os. Il frappe avant que la cloche ait fini de sonner, et ce qu'il abat ne se relèvera pas." }, { quoi: 'echo', ou: 'sortie', t: "Il ne remonte pas. À la dernière marche, il s'arrête, pose son épée, et s'assoit là où il tombera." }] },
       { nom: "Le détruire tant qu'il ne se défend pas", issue: 'Il ne lève pas son épée.', suites: [{ quoi: 'echo', ou: 'sortie', t: "L'abbé compte ses Veilleurs revenus dans leurs niches. Il en manque un. Il vous demande lequel, et comment." }] },
     ],
   },
@@ -189,11 +200,11 @@ const crypte: Record<string, DefScene> = {
     sujets: [
       { q: '« Qui es-tu ? »', r: "« Le sonneur. Je sonne le repos. Elle sonne le lever. Nous sonnons l'un contre l'autre depuis l'équinoxe, et je fatigue. »" },
       { q: '« Que se passe-t-il si tu lâches ? »', r: "« Ceux qui dorment encore se lèveront. Mais je vous dirai par où elle craque, la butte, et je pourrai enfin poser mes mains. »" },
-      { q: 'Examiner la corde', test: 'Religion ou Arcanes', dd: 14, r: "Un vivant peut prendre la corde à sa place : une heure de sonnerie, et le repos tiendra jusqu'à l'aube sans lui. Il ne le demandera pas. Il ne sait plus qu'on peut demander.", rate: 'La corde est glacée. Vous ne voyez pas ce qui la fait tenir.' },
+      { q: 'Examiner la corde', test: 'Religion ou Arcanes', dd: 14, r: "Sonnée par un mort, la cloche retient à peine ceux qui dorment encore. Sonnée une heure par des vivants, elle porterait plus loin : certains de ceux qui se sont levés se recoucheraient. Il ne le demandera pas. Il ne sait plus qu'on peut demander.", rate: 'La corde est glacée. Vous ne voyez pas ce qui la fait tenir.' },
     ],
     choix: [
       { nom: 'Lui dire de lâcher', issue: "Ses mains s'ouvrent. « Les os se brisent mieux qu'ils ne se coupent. Frappez la base. » Il s'affaisse. Très loin, des dalles raclent.", suites: [{ quoi: 'savoir', cle: 'boss', degats: 'contondant' }, { quoi: 'echo', ou: 'coeur', effet: 'renfort', t: "Autour de la butte, des niches que vous aviez vues pleines sont vides. Ceux qui dormaient encore se sont levés." }] },
-      { nom: 'Prendre la corde une heure à sa place', apres: 2, issue: "Une heure, à tour de rôle. Vos épaules brûlent. Quand vous lâchez, le silence tient. Le sonneur pose ses mains à plat sur ses genoux. « Frappez la base. Les os se brisent mieux qu'ils ne se coupent. Et merci. »", suites: [{ quoi: 'savoir', cle: 'boss', degats: 'contondant' }, { quoi: 'echo', ou: 'coeur', effet: 'allie', t: "Autour de la butte, des Veilleurs sont restés dans leurs niches. Le repos que vous avez sonné tient encore." }] },
+      { nom: 'Prendre la corde une heure à sa place', apres: 2, issue: "Une heure, à tour de rôle. Vos épaules brûlent. Quand vous lâchez, le silence tient. Le sonneur pose ses mains à plat sur ses genoux. « Frappez la base. Les os se brisent mieux qu'ils ne se coupent. Et merci. »", suites: [{ quoi: 'savoir', cle: 'boss', degats: 'contondant' }, { quoi: 'echo', ou: 'coeur', effet: 'allie', t: "Autour de la butte, une niche que la cloche d'en bas avait vidée est de nouveau pleine. Le repos que vous avez sonné a porté jusqu'ici." }] },
       { nom: 'Le laisser sonner', issue: 'Vous refermez la porte. La cloche reprend, un coup après l’autre.' },
     ],
   },

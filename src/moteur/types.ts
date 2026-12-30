@@ -442,6 +442,7 @@ export type Suite =
   | { quoi: 'plan' }
   | { quoi: 'clef' }
   | { quoi: 'alerte' }
+  | { quoi: 'paix' }
   | { quoi: 'echo'; ou: 'coeur' | 'sortie'; t: string; effet?: 'allie' | 'renfort'; or?: number };
 
 /** Une scène de salle calme : une situation ouverte, des sujets à creuser, des choix sans bonne réponse évidente. */

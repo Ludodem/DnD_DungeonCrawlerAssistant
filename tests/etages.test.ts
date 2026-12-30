@@ -202,18 +202,25 @@ describe('scènes', () => {
   });
 
   it("au cœur, un allié retire un ennemi et un renfort en ajoute un", () => {
-    const base = A.nouvellePartie(reglages({ theme: 'fort' }));
-    auCoeur(base);
-    const n = escorte(base);
-    for (const [effet, attendu] of [['allie', n - 1], ['renfort', n + 1]] as const) {
-      const { p } = devant('fort', 'infirmerie');
-      const D = THEMES.fort.scenes.infirmerie;
+    for (const [theme, id, effet] of [['fort', 'chenil', 'allie'], ['saline', 'citerne', 'renfort']] as const) {
+      const base = A.nouvellePartie(reglages({ theme }));
+      auCoeur(base);
+      const { p } = devant(theme, id);
+      const D = THEMES[theme].scenes[id];
       A.choisirScene(p, D.choix.findIndex((c) => (c.suites ?? []).some((x) => x.quoi === 'echo' && x.effet === effet)));
       auCoeur(p);
-      expect(escorte(p)).toBe(attendu);
+      expect(escorte(p)).toBe(escorte(base) + (effet === 'allie' ? -1 : 1));
       expect(A.salleIci(p).echos).toHaveLength(1);
       expect(A.salleIci(p).echos![0]).toMatch(effet === 'allie' ? /de moins/ : /de plus/);
     }
+  });
+
+  it('une scène peut écarter les patrouilles pour de bon', () => {
+    const { p } = devant('fort', 'deserteur');
+    A.choisirScene(p, THEMES.fort.scenes.deserteur.choix.findIndex((c) => (c.suites ?? []).some((x) => x.quoi === 'paix')));
+    for (let i = 0; i < 4; i++) A.repos(p, undefined, 1);
+    expect(A.salleIci(p).combat).toBeUndefined();
+    expect(p.clef).toBe(true);
   });
 
   it("ce qu'un choix rapporte plus tard est versé à la sortie, une seule fois", () => {

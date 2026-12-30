@@ -446,6 +446,7 @@ function suivre(p: Partie, s: Salle, suites: Suite[] = []): number {
       if (!p.clef) p.butin.push({ ...theme.clef, salle: s.nom });
       p.clef = true;
     } else if (x.quoi === 'alerte') p.risqueRepos = Math.min(6, risqueDuRepos(p) + 1);
+    else if (x.quoi === 'paix') p.patrouilles = MAX_PATROUILLES;
     else if (x.quoi === 'echo') {
       p.echos ??= [];
       p.echos.push({ ou: x.ou, t: x.t.replace('{or}', String(arrondi((x.or ?? 0) * sc.or))), effet: x.effet, or: x.or ? arrondi(x.or * sc.or) : undefined });
