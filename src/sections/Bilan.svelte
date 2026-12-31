@@ -1,5 +1,6 @@
 <script lang="ts">
   import { themeDe } from '../contenu';
+  import { compteRendu, nomDuFichier } from '../lib/compteRendu';
   import { piecesDuRite } from '../moteur/partie';
   import { agir, quitter } from '../lib/partie.svelte';
   import { bilan, type EtatBilan } from '../moteur/bilan';
@@ -19,6 +20,21 @@
   const ecart = $derived(b.nbRencontres - b.nbVaincus);
   const rite = $derived(piecesDuRite(p));
   const R = $derived(themeDe(p).rite);
+
+  /** Le nom du dernier compte rendu enregistré, pour le dire à la table. */
+  let enregistre = $state('');
+  function enregistrer(): void {
+    const date = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const url = URL.createObjectURL(new Blob([compteRendu(p, date)], { type: 'text/html;charset=utf-8' }));
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = nomDuFichier(p, date);
+    document.body.append(lien);
+    lien.click();
+    lien.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    enregistre = lien.download;
+  }
 </script>
 
 <section class="card">
@@ -101,13 +117,23 @@
 {/if}
 
 <section class="card">
+  <h3>Garder une trace</h3>
+  <p class="meta">
+    Le compte rendu est une page à garder : la carte de ce que vous avez vu, chaque salle avec ce qui s'y est passé, vos choix, les combats, le butin et les statistiques. Elle s'ouvre dans n'importe quel
+    navigateur, sans l'outil, et s'imprime.
+  </p>
+  <button class="btn p" onclick={enregistrer}>Enregistrer le compte rendu</button>
+  {#if enregistre}<p class="meta">Enregistré sous « {enregistre} », dans vos téléchargements.</p>{/if}
+</section>
+
+<section class="card">
   <div class="row">
     <button class="btn p grow" onclick={() => agir(A.revenir)}>Revenir dans le donjon</button>
     <button class="btn d" onclick={() => (demandeEffacer = true)}>Effacer cette partie</button>
   </div>
   {#if demandeEffacer}
     <div class="flash">
-      Effacer cette partie et revenir à la préparation ? Notez vos XP et votre butin avant : ils ne seront pas conservés.
+      Effacer cette partie et revenir à la préparation ? Enregistrez d'abord le compte rendu : rien d'autre n'en sera conservé.
       <div class="row">
         <button class="btn d" onclick={quitter}>Oui, effacer</button>
         <button class="btn" onclick={() => (demandeEffacer = false)}>Non, garder</button>
