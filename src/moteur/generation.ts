@@ -93,6 +93,9 @@ export function generer(c: Reglages): Salle[] {
   const salles: Salle[] = [];
   const en: Record<string, Salle> = {};
   const F = theme.forme;
+  /** La scène du seuil, s'il y en a une : elle impose une entrée à une seule issue. */
+  const duSeuil = Object.keys(theme.scenes).find((id) => theme.scenes[id].lieu === 'seuil');
+  const vestibule = Boolean(duSeuil);
   const ajouter = (x: number, y: number, etage: number): Salle => {
     const s: Salle = { id: salles.length, x, y, etage, portes: {}, profondeur: 0, genre: 'combat', nom: '', texte: '', butin: null, cache: null, l: 0, h: 0, plan: 'vide', relief: 0, decors: [], zones: [], noms: { ...theme.noms }, exploree: false, faite: false, ordre: 0 };
     salles.push(s);
@@ -125,7 +128,8 @@ export function generer(c: Reglages): Salle[] {
     const niveau = [ajouter(depart[0], depart[1], e)];
     if (escalier) relier(escalier, niveau[0], F.sens);
     for (let garde = 0; niveau.length < tailles[e] && garde < 500; garde++) {
-      const a = choisir(r, niveau);
+      // Avec une salle du seuil, l'entrée n'a qu'une issue : tout le reste pousse au-delà.
+      const a = choisir(r, vestibule && e === 0 && niveau.length > 1 ? niveau.slice(1) : niveau);
       for (const k of melanger(r, ORDRE_DIRS)) {
         const x = a.x + DIRS[k].dx;
         const y = a.y + DIRS[k].dy;
@@ -141,7 +145,7 @@ export function generer(c: Reglages): Salle[] {
     for (const a of niveau) {
       for (const k of ['E', 'S'] as Dir[]) {
         const b = en[`${e}:${a.x + DIRS[k].dx},${a.y + DIRS[k].dy}`];
-        if (b && !a.portes[k] && boucles < maxBoucles && r() < 0.5) {
+        if (b && !a.portes[k] && boucles < maxBoucles && !(vestibule && (a.id === 0 || b.id === 0)) && r() < 0.5) {
           relier(a, b, k);
           boucles++;
         }
@@ -158,7 +162,7 @@ export function generer(c: Reglages): Salle[] {
   if (F.l * F.h >= 6) {
     for (let e = 0; e < E - 1; e++) {
       const paires = salles
-        .filter((a) => a.etage === e && !a.portes[F.sens])
+        .filter((a) => a.etage === e && !a.portes[F.sens] && !(vestibule && a.id === 0))
         .map((a) => [a, en[`${e + 1}:${a.x},${a.y}`]] as const)
         .filter(([, b]) => b && !b.portes[DIRS[F.sens].o]);
       if (paires.length && r() < 0.4) {
@@ -189,7 +193,8 @@ export function generer(c: Reglages): Salle[] {
   const autres = salles.filter((s) => s.id !== 0 && s !== boss).sort((a, b) => a.profondeur - b.profondeur);
 
   // Le contenu. La première salle après l'entrée est toujours un combat, dans une salle simple.
-  const genres: Genre[] = ['combat', ...melanger(r, GENRES[c.longueur].slice(1))];
+  // La première salle après l'entrée est un combat direct ; ou la salle du seuil, si l'on se bat dès l'entrée.
+  const genres: Genre[] = [vestibule ? 'calme' : 'combat', ...melanger(r, GENRES[c.longueur].slice(1))];
   const reliefs = doser(r, c.longueur);
   const typesLibres = melanger(r, theme.salles);
   const faciles = melanger(r, GABARITS_FACILES);
@@ -201,6 +206,11 @@ export function generer(c: Reglages): Salle[] {
   autres.forEach((s, i) => (s.genre = genres[i] ?? 'combat'));
   /** Les salles qui prennent un type du thème ; les salles calmes ont leur propre nom. */
   const typees = autres.filter((s) => s.genre !== 'calme');
+  // Moins de salles à habiller que prévu par le dosage : on renonce aux plus simples, pas aux salles marquantes.
+  while (reliefs.length > typees.length && reliefs.length > 1) {
+    const moindre = Math.min(...reliefs.slice(1));
+    reliefs.splice(reliefs.lastIndexOf(moindre) || 1, 1);
+  }
   const simple = (t: TypeSalle) => t.plans.some((pl) => PLANS[pl] <= 1);
   /**
    * À quel point une salle de cette sorte serait déplacée ici, de 0 à 1 : des écuries n'ont rien à faire en haut
@@ -283,7 +293,7 @@ export function generer(c: Reglages): Salle[] {
   // Les salles calmes. D'abord des scènes, des situations ouvertes où la table décide ; puis une curiosité, qui
   // rapporte le tracé des lieux, un point faible, un abri ou une réserve. Chacune va au niveau qui lui convient.
   const fragiles = Object.keys(theme.defs).filter((k) => k !== 'boss' && theme.defs[k].vul.length);
-  const calmes = autres.filter((s) => s.genre === 'calme');
+  const calmes = autres.filter((s, i) => s.genre === 'calme' && !(vestibule && i === 0));
   const nbScenes = Math.min(Object.values(theme.scenes).filter((x) => !x.lieu).length, calmes.length - (calmes.length > 1 ? 1 : 0));
   type Calme = { scene?: string; effet?: Effet; ou?: Place };
   const scenes: Calme[] = Object.keys(theme.scenes).filter((id) => !theme.scenes[id].lieu).map((id) => ({ scene: id, ou: theme.scenes[id].ou }));
@@ -329,8 +339,13 @@ export function generer(c: Reglages): Salle[] {
     projets.set(s.id, { plans: ['meuble', 'vide'], haut: theme.haut, bas: theme.bas, relief: 0 });
   });
   // Ce qu'il y a à étudier dès l'entrée : la description reste celle de l'entrée.
-  const aLEntree = Object.keys(theme.scenes).find((id) => theme.scenes[id].lieu === 'entree');
-  if (aLEntree) salles[0].scene = { id: aLEntree, etape: 'debut', vus: {}, or: 0 };
+  if (duSeuil) {
+    const D = theme.scenes[duSeuil];
+    Object.assign(autres[0], { nom: D.n, texte: D.t, scene: { id: duSeuil, etape: 'debut', vus: {}, or: 0 } });
+    projets.set(autres[0].id, { plans: ['vide', 'meuble'], haut: theme.haut, bas: theme.bas, relief: 0 });
+  }
+  // On se bat dès l'entrée : une composition simple.
+  if (theme.chauffe) salles[0].gabarit = choisir(r, GABARITS_FACILES);
   // Un escalier se voit en entrant : la description le dit.
   for (const s of salles) {
     if (s.portes[F.sens]) s.texte += ` ${F.suite}`;
@@ -359,6 +374,15 @@ export function generer(c: Reglages): Salle[] {
     choisies.slice(0, theme.rite.pieces.length).forEach((s, k) => {
       s.piece = { i: rangs[k], prise: false };
       s.texte += ` ${theme.rite!.pieces[rangs[k]].t}`;
+    });
+  }
+
+  // Des corps, dans les deux premiers niveaux : ceux qui sont entrés avant le groupe ne sont pas allés loin.
+  if (theme.corps) {
+    const lieux = melanger(r, autres.filter((s, i) => (s.etage ?? 0) <= 1 && !s.scene && !s.rencontre && !(vestibule && i === 0)));
+    melanger(r, theme.corps.map((_, i) => i)).slice(0, lieux.length).forEach((i, k) => {
+      lieux[k].corps = { i, fouille: false, or: 0 };
+      lieux[k].texte += ` ${theme.corps![i].t}`;
     });
   }
 
@@ -706,9 +730,8 @@ export function choisirSpecial(p: Partie, role: string): { type: string; n: numb
 export function cibleXp(p: Partie, s: Salle): number {
   // De 0,8 fois le budget près de l'entrée à 1,2 fois aux portes du cœur, quelle que soit la taille du donjon.
   const fond = Math.max(4, p.salles.find((x) => x.genre === 'boss')?.profondeur ?? 4);
-  // Le tout premier combat peut n'être qu'une mise en jambes.
-  const premier = p.salles.filter((x) => x.genre === 'combat').sort((a, b) => a.profondeur - b.profondeur || a.id - b.id)[0];
-  const chauffe = s === premier || s.id === premier?.id ? (themeDe(p).chauffe ?? 1) : 1;
+  // Le combat de l'entrée n'est qu'une mise en jambes.
+  const chauffe = s.genre === 'entree' ? (themeDe(p).chauffe ?? 1) : 1;
   return budgetXp(p.reglages) * (0.8 + 0.4 * Math.min(1, s.profondeur / fond)) * chauffe;
 }
 const ECHELLES_PV = [1, 0.85, 1.15, 1.3, 1.5, 1.75, 2];
@@ -727,7 +750,8 @@ export function composer(p: Partie, s: Salle): { type: string; n: number }[] {
   });
   const total = () => parts.reduce((a, x) => a + x.n, 0) + (special?.n ?? 0);
   // Pas plus de trois pions de plus que de PJ, et jamais plus de 9 : au-delà, moins de monstres mais plus solides.
-  const plafond = Math.min(9, c.n + 3);
+  // Le combat de l'entrée reste léger à mener aussi : moins de pions que de PJ.
+  const plafond = s.genre === 'entree' ? Math.max(3, c.n - 1) : Math.min(9, c.n + 3);
   while (total() > plafond && parts.some((x) => x.n > 1)) {
     parts.sort((a, b) => b.n - a.n);
     parts[0].n--;

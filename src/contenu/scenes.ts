@@ -212,13 +212,13 @@ const crypte: Record<string, DefScene> = {
 
 const temple: Record<string, DefScene> = {
   fresque: {
-    n: 'La fresque',
-    lieu: 'entree',
-    t: '',
+    n: 'Salle de la grande fresque',
+    lieu: 'seuil',
+    t: "Une salle longue et basse, sans autre meuble que des bancs de pierre. Tout le mur du fond est une fresque, grande comme une façade : des elfes, un chêne immense, une silhouette de bois. La moisissure en a mangé des pans entiers, mais ici, pour la première fois depuis l'entrée, rien ne bouge.",
     sujets: [
-      { q: 'Regarder la fresque', r: "Elle se lit de gauche à droite, en quatre scènes. Des elfes cueillent quelque chose dans des salles où des racines sortent de terre. Ils le portent en procession, vers le bas. Ils s'agenouillent devant un autel, au pied d'un chêne immense. Dans la dernière scène, une silhouette de bois marche parmi des arbres en feuilles. La moisissure a mangé la moitié des détails." },
-      { q: 'Reconstituer ce que raconte la fresque', test: 'Histoire ou Investigation', dd: 12, r: "Ce que les elfes cueillent, ce sont les parties d'un corps : un visage, des mains, d'autres encore. Elles poussent dans le temple, là où les racines du chêne affleurent. Ils les déposent toutes sur l'autel creux, au pied du chêne : le berceau. Puis chacun pose devant le berceau quelque chose à lui. Alors le chêne se penche, souffle, et l'être de bois se lève : le Cœur de Mir. Dans la dernière scène, là où il marche, la forêt entière est en feuilles.", rate: "On fabriquait ici quelque chose, par morceaux, et on le portait plus bas, devant un arbre. Le reste est trop abîmé pour en dire plus." },
-      { q: 'Reconnaître le chêne', test: 'Religion', dd: 16, r: "Ce n'est pas un arbre, c'est un dieu : Rillifane Rallathil, le Seigneur des Feuilles, que les elfes des bois figurent comme un chêne dont les racines touchent toutes les forêts du monde. Ce temple est bâti sur l'une d'elles. Ce qui vous pèse sur la nuque depuis l'entrée, c'est son regard, et il sait ce qui est arrivé à son dernier Cœur.", rate: 'Un chêne sacré, sans doute. Les elfes en ont beaucoup.' },
+      { q: 'Regarder la fresque', r: "Elle se lit de gauche à droite, en quatre scènes. Des elfes cueillent quelque chose dans des salles où des racines sortent de terre. Ils le portent en procession, vers le bas. Ils s'agenouillent devant un autel, au pied d'un chêne sculpté. Dans la dernière scène, une silhouette de bois marche parmi des arbres en feuilles. La moisissure a mangé la moitié des détails." },
+      { q: 'Reconstituer ce que raconte la fresque', test: 'Histoire ou Investigation', dd: 12, r: "Ce que les elfes cueillent, ce sont les parties d'un corps : un visage, des mains, d'autres encore. Elles poussent dans le temple, là où les racines du chêne affleurent. Ils les déposent toutes sur l'autel creux, au pied du chêne sculpté : le berceau. Puis chacun pose devant le berceau quelque chose à lui. Alors, sur la fresque, un souffle descend des branches, les racines de l'autel se referment sur les parties, et l'être de bois se lève : le Cœur de Mir. Dans la dernière scène, là où il marche, la forêt entière est en feuilles.", rate: "On fabriquait ici quelque chose, par morceaux, et on le portait plus bas, devant un arbre. Le reste est trop abîmé pour en dire plus." },
+      { q: 'Reconnaître le chêne', test: 'Religion', dd: 16, r: "Ce n'est pas un arbre, c'est un dieu : Rillifane Rallathil, le Seigneur des Feuilles, que les elfes des bois figurent comme un chêne dont les racines touchent toutes les forêts du monde. Ce temple est bâti sur l'une d'elles. Il n'y descend pas en personne, et il n'y est jamais descendu : il y agit par la sève. Ce qui vous pèse sur la nuque depuis l'entrée, c'est son attention, et il sait ce qui est arrivé à son dernier Cœur.", rate: 'Un chêne sacré, sans doute. Les elfes en ont beaucoup.' },
     ],
     choix: [],
   },

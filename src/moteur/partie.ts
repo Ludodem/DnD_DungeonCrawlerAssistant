@@ -24,6 +24,8 @@ export function nouvellePartie(voulu: Reglages, noms: { nom: string; joueur?: st
   const p: Partie = { v: 2, reglages, salles: generer(reglages), ici: 0, depuis: null, or: 0, butin: [], clef: false, plan: false, connu: {}, gagne: false, annonce: '', ordre: 1, arbitre: false, persos, journal: [] };
   Object.assign(p.salles[0], { exploree: true, faite: true, ordre: 1 });
   repartirTresors(p);
+  // On se bat dès l'entrée.
+  if (THEMES[reglages.theme].chauffe) lancerCombat(p, p.salles[0], composer(p, p.salles[0]));
   return p;
 }
 
@@ -423,6 +425,22 @@ export function piegeRegle(p: Partie, annonce = ''): void {
   s.piege.etape = 'fini';
   s.faite = true;
   p.annonce = annonce;
+}
+
+/* ---------- les corps ---------- */
+
+/** Le groupe fouille le corps qui gît dans cette salle : il prend ce qu'il porte, et s'en souviendra à la sortie. */
+export function fouillerCorps(p: Partie): void {
+  const s = salleIci(p);
+  const C = s.corps && themeDe(p).corps?.[s.corps.i];
+  if (!C || s.corps!.fouille) return;
+  s.corps!.fouille = true;
+  p.or += s.corps!.or;
+  for (const o of C.objets ?? []) p.butin.push({ ...o, salle: s.nom });
+  if (C.dehors) {
+    p.echos ??= [];
+    p.echos.push({ ou: 'sortie', t: C.dehors });
+  }
 }
 
 /* ---------- le rite du donjon ---------- */

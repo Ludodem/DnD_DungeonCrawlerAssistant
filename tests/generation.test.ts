@@ -149,13 +149,15 @@ describe('génération du donjon', () => {
         for (let i = 0; i < 60; i++) {
           const salles = generer(reglages(theme, `C${i}`, longueur));
           const calmes = salles.filter((s) => s.genre === 'calme');
-          expect(salles.filter((s) => s.genre === 'combat')).toHaveLength(attendu[longueur][0]);
-          expect(calmes).toHaveLength(attendu[longueur][1]);
+          // Un donjon où l'on se bat dès l'entrée y joue un de ses combats, et ouvre sur une salle calme de plus : celle du seuil.
+          const seuil = THEMES[theme].chauffe ? 1 : 0;
+          expect(salles.filter((s) => s.genre === 'combat')).toHaveLength(attendu[longueur][0] - seuil);
+          expect(calmes).toHaveLength(attendu[longueur][1] + seuil);
           // Une salle calme est une scène ou une curiosité, jamais deux fois la même ; les scènes passent d'abord.
           const scenes = calmes.filter((s) => s.scene);
           const curieuses = calmes.filter((s) => s.curiosite);
           expect(scenes.length + curieuses.length).toBe(calmes.length);
-          expect(scenes).toHaveLength({ court: 0, moyen: 1, long: 1, expedition: 2 }[longueur]);
+          expect(scenes).toHaveLength({ court: 0, moyen: 1, long: 1, expedition: 2 }[longueur] + seuil);
           expect(new Set(scenes.map((s) => s.scene!.id)).size).toBe(scenes.length);
           expect(new Set(curieuses.map((s) => s.curiosite!.effet)).size).toBe(curieuses.length);
           for (const s of scenes) {
@@ -191,7 +193,8 @@ describe('génération du donjon', () => {
           expect(salles).toHaveLength(TAILLES[longueur]);
           expect(salles[0].genre).toBe('entree');
           expect(salles.filter((s) => s.genre === 'boss')).toHaveLength(1);
-          expect(salles.filter((s) => s.genre === 'combat').length).toBeGreaterThanOrEqual(2);
+          // Deux combats au moins avant le cœur, en comptant celui de l'entrée quand on s'y bat.
+          expect(salles.filter((s) => s.genre === 'combat').length + (THEMES[theme].chauffe ? 1 : 0)).toBeGreaterThanOrEqual(2);
           // Pas deux salles du même nom dans un donjon.
           expect(new Set(salles.map((s) => s.nom)).size).toBe(salles.length);
 

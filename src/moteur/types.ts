@@ -169,6 +169,8 @@ export interface Salle {
   scene?: { id: string; etape: 'debut' | 'fini'; vus: Record<number, 'dit' | 'rate'>; choix?: number; issue?: string; or: number; savoir?: { cle: string; degats: string } };
   /** Ce que d'anciens choix ont changé ici : des textes à lire en entrant. */
   echos?: string[];
+  /** Un corps gît ici (son rang dans `corps` du thème). */
+  corps?: { i: number; fouille: boolean; or: number };
   /** Une partie de ce que le rite du donjon demande pousse ici (son rang dans `rite.pieces`). */
   piece?: { i: number; prise: boolean; perdue?: boolean; lien?: 'dit' | 'rate' };
   /** Un repos court pris ici ne peut pas être interrompu. */
@@ -483,8 +485,11 @@ export type Suite =
 export interface DefScene {
   n: string;
   ou?: Place;
-  /** Une scène attachée à l'entrée du donjon, en plus de sa description : elle n'est pas tirée au sort. Sans choix, c'est une chose à étudier. */
-  lieu?: 'entree';
+  /**
+   * Une scène qui occupe la salle du seuil : la seule où mène l'entrée, par où tout le monde passe. Elle n'est pas
+   * tirée au sort. Sans choix, c'est une chose à étudier.
+   */
+  lieu?: 'seuil';
   t: string;
   /** Ce qu'on peut demander ou regarder. Avec `test` : la réponse `r` si le test réussit, `rate` sinon. */
   sujets: { q: string; r: string; test?: string; dd?: number; rate?: string; suites?: Suite[] }[];
@@ -560,8 +565,10 @@ export interface Theme {
    * (châssis et part du budget), prise parmi les `defs` du thème. Sert aux gardiens, qui ne se mêlent à rien d'autre.
    */
   gardes?: Record<string, [string, number][]>;
-  /** Le premier combat du donjon est un combat de chauffe : cette part de sa cible d'XP. */
+  /** On se bat dès l'entrée : un combat de chauffe, à cette part de la cible d'XP. Il remplace un des combats du donjon. */
   chauffe?: number;
+  /** Des corps que le groupe peut trouver, et fouiller : ce qu'on voit, ce qu'on trouve (`{or}` : la somme), et ce qu'il en reste à la sortie. */
+  corps?: { t: string; fouille: string; or?: number; objets?: Objet[]; dehors?: string }[];
   /** Un donjon dont le but est un rite : des parties à rassembler dans ses salles, à déposer au cœur, contre un don. */
   rite?: Rite;
   /** Les scènes des salles calmes (`scenes.ts`). */

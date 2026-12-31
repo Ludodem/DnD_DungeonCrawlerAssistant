@@ -14,6 +14,7 @@
   import Butin from './Butin.svelte';
   import { nomEtage } from '../moteur/generation';
   import Carte from './Carte.svelte';
+  import Corps from './Corps.svelte';
   import Curiosite from './Curiosite.svelte';
   import Piece from './Piece.svelte';
   import Rite from './Rite.svelte';
@@ -127,6 +128,7 @@
     </section>
   {/if}
   {#if salle.piece}{#key salle.id}<Piece {p} {salle} />{/key}{/if}
+  {#if salle.corps}{#key salle.id}<Corps {p} {salle} />{/key}{/if}
   {#if theme.rite && salle.genre === 'boss'}<Rite {p} />{/if}
   {#if salle.scene}{#key salle.id}<Scene {p} {salle} />{/key}{/if}
   {#if salle.curiosite}{#key salle.id}<Curiosite {p} {salle} />{/key}{/if}

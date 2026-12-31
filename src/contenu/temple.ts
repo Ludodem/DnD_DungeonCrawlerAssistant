@@ -2,6 +2,7 @@
 import type { Theme } from '../moteur/types';
 import { SCENES } from './scenes';
 import { habiller, habillerEn } from './chassis';
+import { CONSOMMABLES } from './commun';
 import { habillerBlocs } from './srd';
 
 /*
@@ -17,10 +18,10 @@ export const temple: Theme = {
   resume: 'Un temple elfe oublié sous un chêne mort, au milieu du bois de Mir.',
   verbe: 'Descendre sous la Souche',
   victoire: 'Le berceau est purifié',
-  intro: "Le Cœur de Mir n'est pas né : les elfes le fabriquaient, de bois et de feuilles, dans un temple que la forêt cachait, et leur dieu lui donnait la vie. Le dernier a si bien gardé le bois que les elfes ont oublié le rite, puis le chemin. Il est mort. Depuis, les feuilles tombent, les sentiers se rouvrent, et les bûcherons de l'armée ont retrouvé le temple sous la souche d'un chêne colossal : la Souche-Mère. C'est Maelis, une très vieille chantre réfugiée avec les siens, qui vous l'a dit : il y pousse encore du vert, et le rite peut être refait. Elle n'en sait que des bribes. Il faut descendre jusqu'au berceau, tout en bas, et ne pas y arriver les mains vides. Elle y a envoyé six des siens ; aucun n'est revenu. L'armée tient un cordon autour de la Souche. Elle ne laisse passer aucun elfe, mais elle vous laisse passer, vous : une moisissure tue ses bûcherons et ses sapeurs, et elle compte sur vous pour l'en débarrasser. Ce qu'elle fera ensuite de ce qui pousse en bas, son lieutenant ne l'a pas dit.",
-  fin: "La Flétrissure se défait en eau noire, qui s'écoule entre les racines et ne revient pas. Dessous, le berceau est intact : un autel de racines vives, creux, qui attend. Il reste à accomplir le rite.",
-  entree: { n: 'La porte sous la Souche', t: "Un escalier s'enfonce entre les racines et débouche dans une salle basse. Tout le mur du fond est une fresque, grande comme une façade : des elfes, un chêne immense, une silhouette de bois. La moisissure en a mangé des pans entiers. L'air vous pèse sur la nuque : quelque chose, ici, ne veut pas de vous." },
-  coeur: { n: 'Le berceau', t: "Une salle ronde, tout en bas. Une racine plus grosse que toutes les autres descend de la voûte comme un pilier : le pied du dieu. Devant elle, un autel de racines tressées, creux, large comme une barque : le berceau. Une masse noire et luisante s'y est couchée comme dans un nid, et bat lentement.", plan: 'estrade' },
+  intro: "Le Cœur de Mir n'est pas né : les elfes le fabriquaient, de bois et de feuilles, dans un temple que la forêt cachait, et leur dieu lui donnait la vie. Le dernier a si bien gardé le bois que les elfes ont oublié le rite, puis le chemin. Il est mort. Depuis, les feuilles tombent, les sentiers se rouvrent, et les bûcherons de l'armée ont retrouvé le temple sous la souche d'un chêne colossal : la Souche-Mère. C'est Maelis, une très vieille chantre réfugiée avec les siens, qui vous l'a dit : il y pousse encore du vert, et le rite peut être refait. Elle n'en sait que des bribes. Il faut descendre jusqu'au berceau, tout en bas, et ne pas y arriver les mains vides. Elle y a envoyé six des siens ; aucun n'est revenu. L'armée tient un cordon autour de la Souche. Elle ne laisse passer aucun elfe. Vous, elle vous a laissés passer. Ce qu'elle compte faire de ce qui pousse en bas, son lieutenant ne l'a pas dit.",
+  fin: "La Flétrissure se défait en eau noire, qui s'écoule entre les racines et ne revient pas. Dessous, le berceau est intact : un autel de racines vives, creux, au pied de l'effigie. Il reste à accomplir le rite.",
+  entree: { n: 'La porte sous la Souche', t: "Un escalier s'enfonce entre les racines et débouche dans une salle basse, grise de moisissure. Vous n'avez pas posé le pied sur la dernière marche que quelque chose y remue déjà. L'air vous pèse sur la nuque : quelque chose, ici, ne veut pas de vous." },
+  coeur: { n: 'Le berceau', t: "Une salle ronde, tout en bas. Au fond, les elfes ont sculpté dans une racine plus grosse que toutes les autres l'effigie de leur dieu : un chêne à hauteur de voûte, aux branches ouvertes. À son pied, un autel de racines tressées, creux, large comme une barque : le berceau. Une masse noire et luisante s'y est couchée comme dans un nid, et bat lentement.", plan: 'estrade' },
   salles: [
     { n: 'Salle des offrandes', ou: 'seuil', t: 'Des niches du sol à la voûte, chacune avec son offrande : un arc, une tresse, un jouet de bois.', details: ['Les offrandes les plus basses ont été raflées, niche après niche.', 'Une tresse de cheveux blonds est encore nouée de frais.', 'Une niche vide porte un nom gravé, et une date à venir.'], plans: ['vide', 'meuble', 'piliers'], noms: { abri: 'autel bas' } },
     { n: 'Vestiaire des chantres', ou: 'seuil', t: 'Des patères de corne, des robes de lin vert tombées en poussière, des masques de feuilles séchées.', details: ['Une robe est encore debout, raide de moisissure.', 'Les masques ont tous la bouche ouverte.', 'Une flûte d’os est posée sur un banc, bouchée de blanc.'], plans: ['meuble', 'vide'], noms: { abri: 'coffres à robes' } },
@@ -56,8 +57,13 @@ export const temple: Theme = {
   },
   blocs: habillerBlocs({}),
   // Les deux combats surprenants du temple sont des combats de gardiens, sans escorte de souillure.
-  // Le premier combat n'est qu'une mise en jambes.
+  // On se bat dès l'entrée, pour se mettre en jambes ; la fresque attend dans la salle suivante.
   chauffe: 0.6,
+  // Ceux que Maelis avait envoyés : deux d'entre eux ne sont pas allés loin.
+  corps: [
+    { t: "Contre un mur, un elfe est assis, la tête sur la poitrine, un panier d'osier renversé à côté de lui. La moisissure lui monte jusqu'aux épaules ; elle ne l'a pas relevé.", fouille: "Dans le panier, des outres de sève claire, encore scellées : deux d'entre elles valent chacune une potion de soins. À son poignet, un bracelet de cheveux tressés, que vous détachez.", objets: [CONSOMMABLES.commun![0], CONSOMMABLES.commun![0]], dehors: "Vous remettez à Maelis le bracelet de cheveux tressés. Elle le reconnaît, le serre dans son poing, et vous dit le nom de celui qui le portait." },
+    { t: "Un elfe gît en travers du passage, face contre terre, deux carreaux d'arbalète dans le dos. Il a rampé jusqu'ici depuis l'entrée ; la traînée se voit encore.", fouille: "Sous lui, un étui de cuir qu'il protégeait de son corps : {or} po en vieilles pièces elfiques, et une feuille pliée où une main tremblée a noté les paroles d'une berceuse. Le dernier couplet parle d'un berceau, et de ce qu'on y laisse.", or: 0.6, dehors: "Vous rendez à Maelis la feuille pliée. C'est son écriture. Elle ne vous demande pas où vous l'avez trouvée." },
+  ],
   speciaux: { harde: [], veilleur: [] },
   gardes: { harde: [['loup', 1]], veilleur: [['ours', 0.65], ['loup', 0.35]] },
   pieges: {
@@ -68,7 +74,7 @@ export const temple: Theme = {
   rescape: {
     titre: 'Ilsevel, éclaireuse du bois de Mir',
     accroche: "Une elfe est adossée au mur, un carreau d'arbalète cassé dans la cuisse, un arc bandé pointé sur vous. Sa main tremble. « Pas un pas. Vous n'êtes pas de l'armée, et vous n'avez pas le blanc aux yeux. Qui vous envoie ? »",
-    gagne: "Au nom de Maelis, Ilsevel baisse son arc et vous laisse panser sa cuisse. « Nous étions six. Les soldats nous ont tiré dessus à l'entrée, et la moisissure a fait le reste. Je ne descendrai pas plus bas sur cette jambe. » Elle vous tend la clef de chantre qu'elle portait au cou, puis trace le temple du bout du doigt dans la poussière : la carte montre désormais ce qui vous attend. « Les vers blêmes craignent la flamme. Et Maelis disait : ce qu'on dépose au berceau ne suffit pas, il faut y laisser quelque chose de soi. Je remonte comme je peux. Je dirai aux miens qui est descendu. »",
+    gagne: "Au nom de Maelis, Ilsevel baisse son arc et vous laisse panser sa cuisse. « Nous étions six. Les soldats nous ont tiré dessus à l'entrée, et la moisissure a fait le reste. Je ne descendrai pas plus bas sur cette jambe. » Elle vous tend la clef de chantre qu'elle portait au cou, puis trace le temple du bout du doigt dans la poussière : la carte montre désormais ce qui vous attend. « Les vers blêmes craignent la flamme. Et Maelis disait : ce qu'on dépose au berceau ne suffit pas, il faut y laisser quelque chose de soi. Vous avez nettoyé le chemin derrière vous : remonter, lentement, je peux. Descendre et me battre, non. Je dirai aux miens qui est allé en bas. »",
     plie: "Ilsevel vous jette la clef de chantre aux pieds et détourne la tête. « Prenez. Vous ne valez pas mieux que ceux du cordon. » Vous n'en tirerez rien d'autre.",
     laisse: 'Vous la laissez contre son mur. Elle ne baisse pas son arc avant que vous ayez disparu.',
     rate: 'Sa flèche part.',
@@ -105,7 +111,7 @@ export const temple: Theme = {
       { n: 'le Manteau de feuilles', t: "Une racine descend le long du mur, de la voûte au sol. Des tiges vertes s'en écartent en éventail et portent un rideau de feuilles, les seules de tout le bois, qui tient ensemble sans fil ni branche. Derrière, le mur est propre." },
     ],
     prise: "Les tiges se dénouent d'elles-mêmes et la partie vous reste dans les mains, tiède, comme un fruit mûr. Portez-la jusqu'au berceau.",
-    berceau: "Le berceau est l'autel de racines, au pied du dieu, où l'on dépose les parties du Cœur. Le rite fait le reste : le dieu les lie, complète ce qui manque s'il le veut, et donne le souffle. Il ne le donne que contre un don, posé devant l'autel. Plus vous avez réuni de parties et plus vous donnez, plus le Cœur sera entier.",
+    berceau: "Le berceau est l'autel de racines, au pied de l'effigie du dieu, où l'on dépose les parties du Cœur. Le rite fait le reste : les racines les lient, complètent ce qui manque si le dieu le veut, et le souffle vient. Il ne vient que contre un don, posé devant l'autel. Plus vous avez réuni de parties et plus vous donnez, plus le Cœur sera entier.",
     dons: {
       butin: { nom: 'Rendre au temple ce que vous y avez pris', cout: "Tout l'or et tous les objets trouvés ici sont perdus.", t: "Vous rendez au temple ce que vous lui avez pris. L'or et le reste s'enfoncent entre les racines comme dans de l'eau." },
       objet: { nom: 'Donner un objet magique du groupe', cout: "La table choisit l'objet. Il est détruit.", t: "L'objet déposé noircit, se fend, et tombe en terre fine. Ce qu'il contenait passe dans le bois." },

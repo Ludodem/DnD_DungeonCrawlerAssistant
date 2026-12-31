@@ -63,7 +63,7 @@ describe('le temple : ses parties et ses gardiens', () => {
   });
 
   it('les autres longueurs en ont aussi, autant que de salles qui s’y prêtent', () => {
-    for (const [longueur, min] of [['court', 2], ['moyen', 4], ['long', 5]] as const) {
+    for (const [longueur, min] of [['court', 1], ['moyen', 3], ['long', 5]] as const) {
       for (let i = 0; i < 60; i++) {
         const n = generer(reglages({ longueur, graine: `L${i}` })).filter((s) => s.piece).length;
         expect(n).toBeGreaterThanOrEqual(min);
@@ -185,12 +185,48 @@ describe('le rite au berceau', () => {
 });
 
 describe('le temple : ce que la table comprend, et ce que ses choix laissent', () => {
-  it("la fresque de l'entrée s'étudie sujet par sujet, sans rien à décider", () => {
+  it("on se bat dès l'entrée, puis la fresque attend dans la seule salle qui suit : quelle que soit la graine", () => {
+    for (const longueur of ['court', 'moyen', 'long', 'expedition'] as const) {
+      for (let i = 0; i < 60; i++) {
+        const p = A.nouvellePartie(reglages({ longueur, graine: `O${i}` }));
+        const entree = p.salles[0];
+        // Un combat de chauffe, ordinaire, bien en dessous du budget.
+        expect(entree.combat!.monstres.length).toBeGreaterThan(0);
+        expect(entree.combat!.monstres.length).toBeLessThan(p.reglages.n);
+        expect(entree.special).toBeUndefined();
+        expect(cibleXp(p, entree)).toBeLessThanOrEqual(budgetXp(p.reglages) * 0.5);
+        for (const s of p.salles.filter((x) => x.genre === 'combat')) expect(cibleXp(p, s)).toBeGreaterThanOrEqual(budgetXp(p.reglages) * 0.8);
+        // Une seule issue, qui mène à la fresque : une salle sans danger, où l'on ne trouve ni partie ni corps.
+        const issues = Object.values(entree.portes);
+        expect(issues).toHaveLength(1);
+        const seuil = p.salles[issues[0].vers];
+        expect(THEMES.temple.scenes[seuil.scene!.id].lieu).toBe('seuil');
+        expect(seuil.genre).toBe('calme');
+        expect(seuil.etage).toBe(0);
+        expect(seuil.piece).toBeUndefined();
+        expect(seuil.corps).toBeUndefined();
+        expect(seuil.nom).toBe(THEMES.temple.scenes[seuil.scene!.id].n);
+        expect(p.salles.filter((x) => x.scene?.id === seuil.scene!.id)).toHaveLength(1);
+        // Six combats en expédition, cœur compris, en comptant celui de l'entrée.
+        if (longueur === 'expedition') expect(p.salles.filter((x) => x.genre === 'combat' || x.genre === 'boss').length + 1).toBe(6);
+      }
+    }
+    // Les autres donjons commencent comme avant : une entrée tranquille, plusieurs issues possibles, pas de fresque.
+    for (const theme of ['saline', 'fort', 'tour', 'crypte']) {
+      const p = A.nouvellePartie(reglages({ theme }));
+      expect(p.salles[0].combat).toBeUndefined();
+      expect(p.salles.some((x) => x.scene && THEMES[theme].scenes[x.scene.id].lieu)).toBe(false);
+      expect(p.salles.some((x) => x.corps)).toBe(false);
+    }
+  });
+
+  it("la fresque s'étudie sujet par sujet, sans rien à décider", () => {
     const p = A.nouvellePartie(reglages());
-    const s = p.salles[0];
+    nettoyer(p);
+    const s = p.salles[Object.values(p.salles[0].portes)[0].vers];
+    aller(p, s.id);
     const D = THEMES.temple.scenes[s.scene!.id];
-    expect(D.lieu).toBe('entree');
-    expect(s.nom).toBe(THEMES.temple.entree.n);
+    expect(D.choix).toHaveLength(0);
     // Le rite s'y lit sans connaître le dieu ; le reconnaître est plus dur.
     const rite = D.sujets.findIndex((x) => x.test && x.r.includes('berceau'));
     const dieu = D.sujets.findIndex((x) => x.test === 'Religion');
@@ -200,21 +236,35 @@ describe('le temple : ce que la table comprend, et ce que ses choix laissent', (
     expect(s.scene!.vus).toEqual({ [rite]: 'dit', [dieu]: 'rate' });
     A.choisirScene(p, -1);
     expect(s.scene!.etape).toBe('debut');
-    // Un donjon sans fresque n'a rien à son entrée, et la fresque n'est jamais tirée ailleurs.
-    expect(A.nouvellePartie(reglages({ theme: 'fort' })).salles[0].scene).toBeUndefined();
-    for (let i = 0; i < 40; i++) expect(generer(reglages({ graine: `F${i}` })).filter((x) => x.scene?.id === s.scene!.id)).toHaveLength(1);
   });
 
-  it('le premier combat est une mise en jambes, les autres restent au budget', () => {
-    for (let i = 0; i < 30; i++) {
-      const p = A.nouvellePartie(reglages({ graine: `W${i}` }));
-      const combats = p.salles.filter((x) => x.genre === 'combat').sort((a, b) => a.profondeur - b.profondeur || a.id - b.id);
-      const budget = budgetXp(p.reglages);
-      expect(cibleXp(p, combats[0])).toBeLessThanOrEqual(budget * 0.6);
-      for (const s of combats.slice(1)) expect(cibleXp(p, s)).toBeGreaterThanOrEqual(budget * 0.8);
-      // Jamais un combat de gardiens.
-      expect(combats[0].special).toBeUndefined();
+  it('deux corps au plus, dans les deux premiers niveaux, que l’on peut fouiller une fois', () => {
+    for (let i = 0; i < 60; i++) {
+      const p = A.nouvellePartie(reglages({ graine: `C${i}` }));
+      const avec = p.salles.filter((s) => s.corps);
+      expect(avec.length).toBeGreaterThanOrEqual(1);
+      expect(avec.length).toBeLessThanOrEqual(2);
+      for (const s of avec) {
+        expect(s.etage).toBeLessThanOrEqual(1);
+        expect(s.scene).toBeUndefined();
+        expect(s.rencontre).toBeUndefined();
+        expect(s.texte).toContain(THEMES.temple.corps![s.corps!.i].t);
+      }
     }
+    const p = A.nouvellePartie(reglages());
+    const s = p.salles.find((x) => x.corps)!;
+    aller(p, s.id);
+    const [or, sac] = [p.or, p.butin.length];
+    A.fouillerCorps(p);
+    const C = THEMES.temple.corps![s.corps!.i];
+    expect(p.or - or).toBe(s.corps!.or);
+    expect(p.butin.length - sac).toBe((C.objets ?? []).length);
+    expect(Boolean(s.corps!.or)).toBe(Boolean(C.or));
+    A.fouillerCorps(p);
+    expect(p.butin.length - sac).toBe((C.objets ?? []).length);
+    // Ce qu'on a pris sur lui revient à la sortie.
+    A.sortir(p);
+    expect(p.echosSortie).toContain(C.dehors);
   });
 
   it("comprendre un lieu béni vaut pour tous les autres ; rater n'empêche pas de prendre", () => {

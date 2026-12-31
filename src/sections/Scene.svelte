@@ -23,7 +23,7 @@
         <h3>Une scène</h3>
         <p class="meta">Rien ne presse ici. Questionnez, regardez de près, discutez-en, puis décidez ensemble. Celui qui anime lit les réponses à voix haute.</p>
       {:else}
-        <h3>{D.n}</h3>
+        <h3>À étudier</h3>
         <p class="meta">À étudier, si vous le voulez. Pour un test de connaissance, un seul jet : celui qui s'y connaît le mieux le fait, avec l'avantage si un autre personnage qui maîtrise la compétence l'aide.</p>
       {/if}
       <ul class="sujets">
