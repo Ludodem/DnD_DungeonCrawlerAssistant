@@ -50,3 +50,65 @@ describe("le dernier tour d'un ennemi ne tient de la place que tant qu'on s'en o
     expect(a.plie).toBe(false);
   });
 });
+
+describe("qui a été touché : chaque attaque a ses propres notes", () => {
+  const coup = (m: { dernier: unknown }) => (m.dernier as { k: string }[]).findIndex((l) => l.k === 'atk');
+  const subis = (p: Partie) => (p.journal ?? []).filter((f) => f.k === 'subi');
+
+  it("une note prise dans un combat ne réapparaît pas au combat suivant", () => {
+    const { p, s } = scene();
+    const a = s.combat!.monstres[0];
+    A.tourMonstre(p, a.id);
+    A.pjTouche(p, a.id, false, coup(a), 'j0');
+    expect(A.toucheNotee(p, a, false, coup(a), 'j0').cran).toBe(1);
+    A.clore(p);
+    // Un nouveau combat : les pions reprennent les mêmes noms, et rejouent leur premier tour.
+    lancerCombat(p, s, [{ type: 'saline.meute', n: 3 }]);
+    const b = s.combat!.monstres[0];
+    expect(b.id).toBe(a.id);
+    A.tourMonstre(p, b.id);
+    expect(A.toucheNotee(p, b, false, coup(b), 'j0').cran).toBe(0);
+    // La noter ici ajoute un coup subi, sans toucher à celui du premier combat.
+    A.pjTouche(p, b.id, false, coup(b), 'j0');
+    expect(subis(p)).toHaveLength(2);
+    expect(new Set(subis(p).map((f) => f.combat)).size).toBe(2);
+  });
+
+  it("d'un round à l'autre, et d'une réaction à l'autre, rien ne reste coché", () => {
+    const { p, s } = scene();
+    const a = s.combat!.monstres[0];
+    // Une attaque d'opportunité, puis une autre avant qu'il ait rejoué : la table lui a rendu sa réaction.
+    A.tourMonstre(p, a.id);
+    A.pjTouche(p, a.id, false, coup(a), 'j0');
+    A.opportunite(p, a.id);
+    A.pjTouche(p, a.id, true, 0, 'j1');
+    A.basculerReaction(p, a.id);
+    A.opportunite(p, a.id);
+    expect(a.reac).toBeTruthy();
+    expect(A.toucheNotee(p, a, true, 0, 'j1').cran).toBe(0);
+    A.roundSuivant(p);
+    A.tourMonstre(p, a.id);
+    expect(A.toucheNotee(p, a, false, coup(a), 'j0').cran).toBe(0);
+    expect(subis(p)).toHaveLength(2);
+  });
+
+  it("appuyer plusieurs fois ne compte jamais deux fois, et la mort de l'ennemi n'efface rien", () => {
+    const { p, s } = scene();
+    const a = s.combat!.monstres[0];
+    A.tourMonstre(p, a.id);
+    const i = coup(a);
+    A.pjTouche(p, a.id, false, i, 'j0');
+    const touche = A.toucheNotee(p, a, false, i, 'j0').montant;
+    A.pjTouche(p, a.id, false, i, 'j0'); // critique
+    expect(subis(p)).toHaveLength(1);
+    A.pjTouche(p, a.id, false, i, 'j0'); // plus rien
+    expect(subis(p)).toHaveLength(0);
+    A.pjTouche(p, a.id, false, i, 'j0'); // touché de nouveau
+    expect(subis(p).map((f) => (f as { montant: number }).montant)).toEqual([touche]);
+    A.degats(p, a.id, 999, '');
+    expect(a.mort).toBe(true);
+    A.clore(p);
+    expect(subis(p).map((f) => (f as { montant: number }).montant)).toEqual([touche]);
+  });
+});
+

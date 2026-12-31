@@ -176,6 +176,7 @@ export function tourMonstre(p: Partie, id: string): void {
   const m = monstre(p, id);
   if (!m) return;
   jouerTour(p, salleIci(p), m);
+  m.refTour = p.seqCoup = (p.seqCoup ?? 0) + 1;
   // Son tour s'affiche en grand ; celui des autres a fait son temps.
   replier(salleIci(p), m.id);
   passerLaMain(p, salleIci(p));
@@ -257,7 +258,16 @@ function crans(l: Ligne): number[] {
   if (l.k === 'save') return l.degats ? (l.moitie ? [l.degats, Math.floor(l.degats / 2)] : [l.degats]) : [0];
   return [];
 }
-const refLigne = (m: Monstre, reaction: boolean, i: number): string => `${m.id}:${reaction ? 'r' : 't'}${m.tour}:${i}`;
+/**
+ * À quelle attaque se rattache une note « touché ». Chaque tour et chaque réaction porte un numéro unique dans la
+ * partie : le nom du pion et le numéro de son tour ne suffisent pas, ils reviennent d'un combat à l'autre (et une
+ * réaction peut revenir deux fois entre deux de ses tours).
+ */
+const refLigne = (m: Monstre, reaction: boolean, i: number): string => {
+  const n = reaction ? m.refReac : m.refTour;
+  // Sans numéro : un tour joué avant que ce numéro n'existe, dans une partie déjà commencée.
+  return n ? `c${n}:${i}` : `${m.id}:${reaction ? 'r' : 't'}${m.tour}:${i}`;
+};
 
 /** Ce que le journal a retenu pour ce personnage sur cette ligne : 0 (rien), 1 ou 2, et le montant. */
 export function toucheNotee(p: Partie, m: Monstre, reaction: boolean, i: number, pj: string): { cran: 0 | 1 | 2; montant: number; ajuste?: boolean } {
@@ -356,6 +366,7 @@ export function opportunite(p: Partie, id: string): void {
   // Sa réaction doit se voir.
   m.plie = false;
   m.reac = lignes;
+  m.refReac = p.seqCoup = (p.seqCoup ?? 0) + 1;
   m.msg = '';
 }
 

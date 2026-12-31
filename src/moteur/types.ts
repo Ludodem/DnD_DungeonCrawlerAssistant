@@ -103,6 +103,9 @@ export interface Monstre {
   reaction?: boolean;
   /** Ce que sa réaction a produit (une attaque d'opportunité), affiché jusqu'à son prochain tour. */
   reac?: Ligne[];
+  /** Numéro, unique dans la partie, de son dernier tour et de sa dernière réaction : c'est à lui que se rattache qui a été touché. */
+  refTour?: number;
+  refReac?: number;
   /** Le détail de son dernier tour est replié : la table est passée à autre chose. */
   plie?: boolean;
 }
@@ -278,6 +281,8 @@ export interface Partie {
   etagesConnus?: number[];
   /** Patrouilles déjà attirées par les fouilles. */
   patrouilles?: number;
+  /** Le compteur qui numérote les tours et les réactions des ennemis, d'un bout à l'autre de la partie. */
+  seqCoup?: number;
   /** Les états en cours, par personnage, et le compteur qui les numérote. */
   etats?: Record<string, EtatPj[]>;
   seqEtat?: number;
