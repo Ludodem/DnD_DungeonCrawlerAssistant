@@ -435,13 +435,21 @@ export function piecesDuRite(p: Partie): { prises: number[]; total: number } {
 /** Y a-t-il encore des ennemis debout dans cette salle ? */
 const combatEnCours = (s: Salle): boolean => Boolean(s.combat && !s.combat.range && s.combat.monstres.some((m) => m.pv > 0));
 /** La partie de cette salle peut-elle être prise ? Pas tant qu'un ennemi la garde. */
-export const piecePrenable = (s: Salle): boolean => Boolean(s.piece && !s.piece.prise && !combatEnCours(s));
+export const piecePrenable = (s: Salle): boolean => Boolean(s.piece && !s.piece.prise && !s.piece.perdue && !combatEnCours(s));
 /** Le groupe prend la partie qui pousse dans cette salle. */
 export function prendrePiece(p: Partie): void {
   const s = salleIci(p);
   if (!piecePrenable(s)) return;
   s.piece!.prise = true;
 }
+/** La table tente de comprendre ce qui fait pousser la partie de cette salle. Compris une fois, c'est compris partout. */
+export function etudierPiece(p: Partie, reussi: boolean): void {
+  const s = salleIci(p);
+  if (!s.piece || s.piece.lien) return;
+  s.piece.lien = reussi ? 'dit' : 'rate';
+}
+export const lienCompris = (p: Partie): boolean => p.salles.some((s) => s.piece?.lien === 'dit');
+
 /**
  * L'issue du rite : selon la part des parties réunies, relevée d'un cran si la table donne deux fois ou plus.
  * Sans aucune partie, ou sans aucun don, rien ne s'éveille.
@@ -499,6 +507,12 @@ function suivre(p: Partie, s: Salle, suites: Suite[] = []): number {
       p.clef = true;
     } else if (x.quoi === 'alerte') p.risqueRepos = Math.min(6, risqueDuRepos(p) + 1);
     else if (x.quoi === 'paix') p.patrouilles = MAX_PATROUILLES;
+    else if (x.quoi === 'perte') {
+      // Une de celles qui restent : d'abord dans une salle que le groupe n'a pas vue et que rien ne garde, la plus proche de l'entrée.
+      const rang = (t: Salle) => (t.special ? 2 : 0) + (t.exploree ? 1 : 0);
+      const cible = p.salles.filter((t) => t.piece && !t.piece.prise && !t.piece.perdue && t.id !== s.id).sort((a, b) => rang(a) - rang(b) || a.profondeur - b.profondeur)[0];
+      if (cible) cible.piece!.perdue = true;
+    }
     else if (x.quoi === 'echo') {
       p.echos ??= [];
       p.echos.push({ ou: x.ou, chassis: x.chassis, t: x.t.replace('{or}', String(arrondi((x.or ?? 0) * sc.or))), effet: x.effet, or: x.or ? arrondi(x.or * sc.or) : undefined });
@@ -541,6 +555,8 @@ export function choisirScene(p: Partie, i: number): void {
   const s = salleIci(p);
   const sc = s.scene;
   if (!sc || sc.etape !== 'debut') return;
+  // Une chose à étudier n'a rien à décider.
+  if (!themeDe(p).scenes[sc.id]?.choix.length) return;
   const choix = themeDe(p).scenes[sc.id]?.choix[i];
   if (choix && choix.apres !== undefined && sc.vus[choix.apres] !== 'dit') return;
   sc.etape = 'fini';
@@ -610,27 +626,40 @@ export function rencontre(p: Partie, option: OptionRencontre): void {
   };
   if (r.id === 'rescape') {
     const T = theme.rescape;
+    /** Ce que la rencontre laisse derrière elle, pour la sortie. */
+    const dehors = (issue: 'gagne' | 'plie' | 'laisse' | 'rate') => {
+      const t = T.dehors?.[issue];
+      if (!t) return;
+      p.echos ??= [];
+      p.echos.push({ ou: 'sortie', t });
+    };
     if (option === 'reussi' || option === 'cadeau') {
       p.clef = true;
       p.plan = true;
       apprendre(T.indice);
       p.butin.push({ ...theme.clef, salle: s.nom });
       finir(T.gagne);
+      dehors('gagne');
     } else if (option === 'intimide') {
       p.clef = true;
       p.butin.push({ ...theme.clef, salle: s.nom });
       finir(T.plie);
+      dehors('plie');
     } else if (option === 'rate') {
       const B = base(L);
       finir(`${T.rate} Attaque à ${de(20) + B.atk} contre le PJ le plus proche : ${lancerDegats(B.degats).total} dégâts ${T.rateType} si elle touche. ${T.fuite}`);
-    } else finir(T.laisse);
+      dehors('rate');
+    } else {
+      finir(T.laisse);
+      dehors('laisse');
+    }
     return;
   }
   const T = theme.gardien;
   if (option === 'payer' || option === 'reussi') {
     if (option === 'payer') p.or = Math.max(0, p.or - peage(p, s));
     apprendre(T.indice);
-    finir(`${T.accepte} Chaque PJ gagne ${2 * L} PV temporaires. ${T.gagne}`);
+    finir(T.sansFaveur ? `${T.accepte} ${T.gagne}` : `${T.accepte} Chaque PJ gagne ${2 * L} PV temporaires. ${T.gagne}`);
   } else if (option === 'rate') {
     r.double = true;
     r.tente = true;

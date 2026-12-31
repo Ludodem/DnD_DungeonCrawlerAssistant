@@ -34,10 +34,16 @@ describe('génération du donjon', () => {
       }
       expect(t.forme.l * t.forme.h).toBeGreaterThanOrEqual(t.forme.parEtage + 1);
       // Les scènes : de quoi questionner, un sujet au moins derrière un test, et de vrais choix.
-      expect(Object.keys(t.scenes).length).toBeGreaterThanOrEqual(2);
+      expect(Object.values(t.scenes).filter((x) => !x.lieu).length).toBeGreaterThanOrEqual(2);
       const noms = [...t.salles.map((s) => s.n), ...Object.values(t.curiosites).map((c) => c.n), ...Object.values(t.scenes).map((s) => s.n)];
       expect(new Set(noms).size).toBe(noms.length);
-      for (const D of Object.values(t.scenes)) {
+      // Une scène attachée à l'entrée est une chose à étudier : des sujets, pas de choix.
+      for (const D of Object.values(t.scenes).filter((x) => x.lieu)) {
+        expect(D.choix).toHaveLength(0);
+        expect(D.sujets.length).toBeGreaterThanOrEqual(2);
+        for (const s of D.sujets) expect(Boolean(s.test)).toBe(Boolean(s.rate));
+      }
+      for (const D of Object.values(t.scenes).filter((x) => !x.lieu)) {
         expect(D.sujets.length).toBeGreaterThanOrEqual(3);
         expect(D.choix.length).toBeGreaterThanOrEqual(3);
         expect(D.sujets.some((s) => s.test)).toBe(true);

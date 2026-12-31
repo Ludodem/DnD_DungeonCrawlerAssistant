@@ -284,9 +284,9 @@ export function generer(c: Reglages): Salle[] {
   // rapporte le tracé des lieux, un point faible, un abri ou une réserve. Chacune va au niveau qui lui convient.
   const fragiles = Object.keys(theme.defs).filter((k) => k !== 'boss' && theme.defs[k].vul.length);
   const calmes = autres.filter((s) => s.genre === 'calme');
-  const nbScenes = Math.min(Object.keys(theme.scenes).length, calmes.length - (calmes.length > 1 ? 1 : 0));
+  const nbScenes = Math.min(Object.values(theme.scenes).filter((x) => !x.lieu).length, calmes.length - (calmes.length > 1 ? 1 : 0));
   type Calme = { scene?: string; effet?: Effet; ou?: Place };
-  const scenes: Calme[] = Object.keys(theme.scenes).map((id) => ({ scene: id, ou: theme.scenes[id].ou }));
+  const scenes: Calme[] = Object.keys(theme.scenes).filter((id) => !theme.scenes[id].lieu).map((id) => ({ scene: id, ou: theme.scenes[id].ou }));
   const curiosites: Calme[] = (['plan', 'savoir', 'abri', 'reserve'] as Effet[]).filter((x) => x !== 'savoir' || fragiles.length).map((effet) => ({ effet, ou: theme.curiosites[effet].ou }));
   /** Toutes les façons de prendre `n` éléments dans l'ordre. */
   const arrangements = (xs: Calme[], n: number): Calme[][] => (n === 0 ? [[]] : xs.flatMap((x, i) => arrangements([...xs.slice(0, i), ...xs.slice(i + 1)], n - 1).map((reste) => [x, ...reste])));
@@ -328,6 +328,9 @@ export function generer(c: Reglages): Salle[] {
     }
     projets.set(s.id, { plans: ['meuble', 'vide'], haut: theme.haut, bas: theme.bas, relief: 0 });
   });
+  // Ce qu'il y a à étudier dès l'entrée : la description reste celle de l'entrée.
+  const aLEntree = Object.keys(theme.scenes).find((id) => theme.scenes[id].lieu === 'entree');
+  if (aLEntree) salles[0].scene = { id: aLEntree, etape: 'debut', vus: {}, or: 0 };
   // Un escalier se voit en entrant : la description le dit.
   for (const s of salles) {
     if (s.portes[F.sens]) s.texte += ` ${F.suite}`;
@@ -703,7 +706,10 @@ export function choisirSpecial(p: Partie, role: string): { type: string; n: numb
 export function cibleXp(p: Partie, s: Salle): number {
   // De 0,8 fois le budget près de l'entrée à 1,2 fois aux portes du cœur, quelle que soit la taille du donjon.
   const fond = Math.max(4, p.salles.find((x) => x.genre === 'boss')?.profondeur ?? 4);
-  return budgetXp(p.reglages) * (0.8 + 0.4 * Math.min(1, s.profondeur / fond));
+  // Le tout premier combat peut n'être qu'une mise en jambes.
+  const premier = p.salles.filter((x) => x.genre === 'combat').sort((a, b) => a.profondeur - b.profondeur || a.id - b.id)[0];
+  const chauffe = s === premier || s.id === premier?.id ? (themeDe(p).chauffe ?? 1) : 1;
+  return budgetXp(p.reglages) * (0.8 + 0.4 * Math.min(1, s.profondeur / fond)) * chauffe;
 }
 const ECHELLES_PV = [1, 0.85, 1.15, 1.3, 1.5, 1.75, 2];
 

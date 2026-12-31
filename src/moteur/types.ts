@@ -170,7 +170,7 @@ export interface Salle {
   /** Ce que d'anciens choix ont changé ici : des textes à lire en entrant. */
   echos?: string[];
   /** Une partie de ce que le rite du donjon demande pousse ici (son rang dans `rite.pieces`). */
-  piece?: { i: number; prise: boolean };
+  piece?: { i: number; prise: boolean; perdue?: boolean; lien?: 'dit' | 'rate' };
   /** Un repos court pris ici ne peut pas être interrompu. */
   abri?: boolean;
   id: number;
@@ -456,6 +456,12 @@ export interface Rite {
   /** Rien à éveiller ; puis : rien d'offert. */
   rien: string;
   sansDon: string;
+  /** Ce qu'on comprend d'un lieu où pousse une partie, sur un test. */
+  lien: { test: string; dd: number; r: string; rate: string };
+  /** Ce qu'il reste d'une partie détruite. */
+  perdue: string;
+  /** Ce que le donjon laisse derrière lui, vu de dehors, selon l'issue. */
+  dehors: Record<Issue, string>;
 }
 
 /** Où une salle a sa place dans le donjon : près de l'entrée, ou près du cœur. Sans rien : partout. */
@@ -469,12 +475,16 @@ export type Suite =
   | { quoi: 'clef' }
   | { quoi: 'alerte' }
   | { quoi: 'paix' }
+  /** Une partie du rite, pas encore prise, est détruite ailleurs dans le donjon. */
+  | { quoi: 'perte' }
   | { quoi: 'echo'; ou: 'coeur' | 'sortie'; t: string; effet?: 'allie' | 'renfort'; chassis?: string; or?: number };
 
 /** Une scène de salle calme : une situation ouverte, des sujets à creuser, des choix sans bonne réponse évidente. */
 export interface DefScene {
   n: string;
   ou?: Place;
+  /** Une scène attachée à l'entrée du donjon, en plus de sa description : elle n'est pas tirée au sort. Sans choix, c'est une chose à étudier. */
+  lieu?: 'entree';
   t: string;
   /** Ce qu'on peut demander ou regarder. Avec `test` : la réponse `r` si le test réussit, `rate` sinon. */
   sujets: { q: string; r: string; test?: string; dd?: number; rate?: string; suites?: Suite[] }[];
@@ -533,8 +543,11 @@ export interface Theme {
     rateType: string;
     fuite: string;
     indice: { chassis: string; degats: string };
+    /** Ce qu'on apprend d'elle ou de lui à la sortie, selon la façon dont la rencontre a tourné. */
+    dehors?: Partial<Record<'gagne' | 'plie' | 'laisse' | 'rate', string>>;
   };
-  gardien: { titre: string; accroche: string; accepte: string; gagne: string; triche: string; laisse: string; indice: { chassis: string; degats: string } };
+  /** `sansFaveur` : payer le passage ne vaut aucun bienfait, seulement le passage et ce qu'il sait. */
+  gardien: { titre: string; accroche: string; accepte: string; gagne: string; triche: string; laisse: string; indice: { chassis: string; degats: string }; sansFaveur?: boolean };
   clef: Objet;
   /** Le coffre du thème, avec son article (« un coffre de paie… »). */
   coffre: string;
@@ -547,6 +560,8 @@ export interface Theme {
    * (châssis et part du budget), prise parmi les `defs` du thème. Sert aux gardiens, qui ne se mêlent à rien d'autre.
    */
   gardes?: Record<string, [string, number][]>;
+  /** Le premier combat du donjon est un combat de chauffe : cette part de sa cible d'XP. */
+  chauffe?: number;
   /** Un donjon dont le but est un rite : des parties à rassembler dans ses salles, à déposer au cœur, contre un don. */
   rite?: Rite;
   /** Les scènes des salles calmes (`scenes.ts`). */

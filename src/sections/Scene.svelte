@@ -19,8 +19,13 @@
 {#if D}
   <section class="card scene">
     {#if sc.etape === 'debut'}
-      <h3>Une scène</h3>
-      <p class="meta">Rien ne presse ici. Questionnez, regardez de près, discutez-en, puis décidez ensemble. Celui qui anime lit les réponses à voix haute.</p>
+      {#if D.choix.length}
+        <h3>Une scène</h3>
+        <p class="meta">Rien ne presse ici. Questionnez, regardez de près, discutez-en, puis décidez ensemble. Celui qui anime lit les réponses à voix haute.</p>
+      {:else}
+        <h3>{D.n}</h3>
+        <p class="meta">À étudier, si vous le voulez. Pour un test de connaissance, un seul jet : celui qui s'y connaît le mieux le fait, avec l'avantage si un autre personnage qui maîtrise la compétence l'aide.</p>
+      {/if}
       <ul class="sujets">
         {#each D.sujets as sujet, i}
           <li>
@@ -40,14 +45,16 @@
           </li>
         {/each}
       </ul>
-      <h4>Ce que vous décidez</h4>
-      <div class="decisions">
-        {#each choix as c (c.i)}
-          <button class="btn p" onclick={() => agir((q) => choisirScene(q, c.i))}>{c.nom}</button>
-        {/each}
-        <button class="btn" onclick={() => agir((q) => choisirScene(q, -1))}>Passer votre chemin</button>
-      </div>
-      <p class="meta">Un choix est définitif, et ses suites ne se voient pas toutes tout de suite.</p>
+      {#if D.choix.length}
+        <h4>Ce que vous décidez</h4>
+        <div class="decisions">
+          {#each choix as c (c.i)}
+            <button class="btn p" onclick={() => agir((q) => choisirScene(q, c.i))}>{c.nom}</button>
+          {/each}
+          <button class="btn" onclick={() => agir((q) => choisirScene(q, -1))}>Passer votre chemin</button>
+        </div>
+        <p class="meta">Un choix est définitif, et ses suites ne se voient pas toutes tout de suite.</p>
+      {/if}
     {:else}
       <h3>Ce que vous avez décidé</h3>
       {#if sc.choix !== undefined && D.choix[sc.choix]}<div class="lab">{D.choix[sc.choix].nom}</div>{/if}

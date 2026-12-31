@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { themeDe } from '../contenu';
   import { piecesDuRite } from '../moteur/partie';
   import { agir, quitter } from '../lib/partie.svelte';
   import { bilan, type EtatBilan } from '../moteur/bilan';
@@ -17,6 +18,7 @@
   const VU: Record<EtatBilan, string> = { vaincu: 'mis hors de combat', parti: 'retiré du combat', debout: 'encore debout' };
   const ecart = $derived(b.nbRencontres - b.nbVaincus);
   const rite = $derived(piecesDuRite(p));
+  const R = $derived(themeDe(p).rite);
 </script>
 
 <section class="card">
@@ -24,11 +26,15 @@
   <p class="meta">
     {b.sallesExplorees} salles explorées sur {b.salles} · {p.gagne ? 'donjon terminé' : 'donjon quitté avant la fin'} · {n} PJ niveau {p.reglages.niveau}
   </p>
-  {#if p.rite}
-    <h3>Le rite</h3>
-    <p class="read">{p.rite.texte}</p>
-  {:else if rite.total}
-    <p class="meta">Le rite n'a pas été accompli. Parties réunies : {rite.prises.length} sur {rite.total}.</p>
+  {#if R}
+    {#if p.rite}
+      <h3>Le rite</h3>
+      <p class="read">{p.rite.texte}</p>
+    {:else}
+      <p class="meta">Le rite n'a pas été accompli{rite.prises.length ? ` : ce que vous emportez du ${R.quoi} ne vivra pas longtemps loin du temple` : ''}.</p>
+    {/if}
+    <h3>Après votre passage</h3>
+    <p class="read">{R.dehors[p.rite?.issue ?? 'echec']}</p>
   {/if}
   {#if p.echosSortie?.length}
     <h3>En sortant</h3>

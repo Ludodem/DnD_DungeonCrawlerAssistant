@@ -211,18 +211,30 @@ const crypte: Record<string, DefScene> = {
 };
 
 const temple: Record<string, DefScene> = {
+  fresque: {
+    n: 'La fresque',
+    lieu: 'entree',
+    t: '',
+    sujets: [
+      { q: 'Regarder la fresque', r: "Elle se lit de gauche à droite, en quatre scènes. Des elfes cueillent quelque chose dans des salles où des racines sortent de terre. Ils le portent en procession, vers le bas. Ils s'agenouillent devant un autel, au pied d'un chêne immense. Dans la dernière scène, une silhouette de bois marche parmi des arbres en feuilles. La moisissure a mangé la moitié des détails." },
+      { q: 'Reconstituer ce que raconte la fresque', test: 'Histoire ou Investigation', dd: 12, r: "Ce que les elfes cueillent, ce sont les parties d'un corps : un visage, des mains, d'autres encore. Elles poussent dans le temple, là où les racines du chêne affleurent. Ils les déposent toutes sur l'autel creux, au pied du chêne : le berceau. Puis chacun pose devant le berceau quelque chose à lui. Alors le chêne se penche, souffle, et l'être de bois se lève : le Cœur de Mir. Dans la dernière scène, là où il marche, la forêt entière est en feuilles.", rate: "On fabriquait ici quelque chose, par morceaux, et on le portait plus bas, devant un arbre. Le reste est trop abîmé pour en dire plus." },
+      { q: 'Reconnaître le chêne', test: 'Religion', dd: 16, r: "Ce n'est pas un arbre, c'est un dieu : Rillifane Rallathil, le Seigneur des Feuilles, que les elfes des bois figurent comme un chêne dont les racines touchent toutes les forêts du monde. Ce temple est bâti sur l'une d'elles. Ce qui vous pèse sur la nuque depuis l'entrée, c'est son regard, et il sait ce qui est arrivé à son dernier Cœur.", rate: 'Un chêne sacré, sans doute. Les elfes en ont beaucoup.' },
+    ],
+    choix: [],
+  },
   sapeur: {
     n: 'Réserve aux huiles',
     t: "Des jarres d'huile de lampe scellées à la cire, rangées dans des niches. Un soldat de l'armée est assis par terre au milieu, très jeune, un tonnelet sur les genoux et une mèche lente à la main. Il ne l'a pas allumée. Son briquet est posé devant lui.",
     sujets: [
-      { q: '« Que fais-tu ici ? »', r: "« Sapeur Odon, troisième compagnie. On est entrés à huit par la brèche, avec l'ordre de descendre brûler ce qui pousse en bas. Je suis le dernier. Le tonnelet, c'est du feu grégeois. »" },
-      { q: "« Pourquoi n'as-tu pas allumé ? »", r: "« Parce que j'ai vu ce qui pousse. C'était vert. Je n'avais rien vu de vert depuis l'automne. » Il regarde son briquet. « Mais j'ai un ordre. Et sept camarades qui sont morts pour lui. »" },
-      { q: 'Examiner le tonnelet', test: 'Investigation ou Arcanes', dd: 13, r: "Assez de feu pour une salle entière. Jeté sur la souillure, il la brûlerait aussi bien qu'il brûlerait le reste.", rate: 'Un tonnelet cerclé de fer, scellé à la poix. Vous préférez ne pas y toucher.' },
+      { q: '« Que fais-tu ici ? »', r: "« Sapeur Odon, troisième compagnie. On est entrés à huit, avec l'ordre de brûler tout ce qui est encore vert là-dessous. Je suis le dernier. Le tonnelet, c'est du feu grégeois. »" },
+      { q: "« Pourquoi n'as-tu pas allumé ? »", r: "« J'en ai vu une, de ces choses vertes. Elle était tiède. Je n'avais rien vu de vert depuis l'automne. » Il regarde son briquet. « Mais j'ai un ordre. Si je remonte sans avoir rien brûlé, c'est le conseil de guerre. »" },
+      { q: 'Ce qu’il ne dit pas', test: 'Perspicacité', dd: 13, r: "Il finit par le lâcher, sans vous regarder. À l'entrée, sa compagnie a tiré sur des elfes qui descendaient. Six. Ils portaient des outres et des paniers, pas d'armes. « Le sergent a dit que c'était pareil. »", rate: "Il a peur, et il a honte de quelque chose. Il ne dira pas de quoi." },
+      { q: 'Examiner le tonnelet', test: 'Investigation ou Arcanes', dd: 12, r: "Assez de feu pour une salle entière. Jeté sur la moisissure, il la brûlerait aussi bien qu'il brûlerait le reste.", rate: 'Un tonnelet cerclé de fer, scellé à la poix. Vous préférez ne pas y toucher.' },
     ],
     choix: [
-      { nom: 'Lui prendre le tonnelet, et le renvoyer vers la sortie', issue: "Odon vous le tend à deux mains, presque soulagé. « Dites que je suis mort avec les autres. » Il remonte par où il est venu. Vous portez maintenant de quoi brûler une salle.", suites: [{ quoi: 'echo', ou: 'coeur', effet: 'allie', t: "Vous lancez le tonnelet d'Odon avant que la souillure n'ait bougé. Ce qui grouillait au pied du berceau brûle d'un seul coup." }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, on compte huit morts à la troisième compagnie. Personne ne cherche le sapeur Odon." }] },
-      { nom: 'Le raccompagner vers la sortie, avec son tonnelet', issue: "Il se lève, les jambes raides, et vous laisse le croquis que sa compagnie avait dressé du temple. « Je dirai que c'était impossible. Ce sera presque vrai. »", suites: [{ quoi: 'plan' }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, le sapeur Odon a fait son rapport : temple effondré, mission impossible. Son lieutenant vous regarde longtemps, puis vous laisse passer." }] },
-      { nom: 'Le laisser seul avec son ordre', issue: "Vous refermez la porte sur lui. Vous n'avez pas fait cent pas qu'un souffle chaud passe dans le couloir, avec une odeur d'huile brûlée. Tout ce qui écoute dans le temple l'a senti aussi : le risque de patrouille pendant un repos monte d'un cran.", suites: [{ quoi: 'alerte' }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, on compte huit morts à la troisième compagnie." }] },
+      { nom: 'Prendre le tonnelet, et le laisser remonter les mains vides', issue: "Odon vous le tend à deux mains. « Alors c'est vous qui l'avez, plus moi. Dites que je suis mort avec les autres. » Il remonte par où il est venu, et il ne s'arrêtera pas au cordon. Vous portez maintenant de quoi brûler une salle.", suites: [{ quoi: 'echo', ou: 'coeur', effet: 'allie', t: "Vous lancez le tonnelet d'Odon avant que la souillure n'ait bougé. Ce qui grouillait au pied du berceau brûle d'un seul coup." }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, on compte huit morts à la troisième compagnie. Personne ne cherche le sapeur Odon." }] },
+      { nom: 'Lui faire dire, là-haut, que tout a brûlé', issue: "Odon vide son tonnelet dans une rigole, loin de tout ce qui pousse, et y met le feu : il lui faut une fumée à montrer, et des mains noires. Il vous laisse le croquis que sa compagnie avait dressé du temple, puis remonte faire son rapport. La fumée court dans les galeries : le risque de patrouille pendant un repos monte d'un cran.", suites: [{ quoi: 'plan' }, { quoi: 'alerte' }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, le sapeur Odon a fait son rapport : tout ce qui était vert a brûlé. Son lieutenant l'a cru. Pour l'instant, l'armée pense que vous n'avez fait que nettoyer." }] },
+      { nom: 'Le laisser seul avec son ordre', issue: "Vous refermez la porte sur lui. Vous n'avez pas fait cent pas qu'elle se rouvre derrière vous : des bottes, un tonnelet qui cogne contre un mur, et un pas qui s'éloigne vers les salles que vous n'avez pas encore vues.", suites: [{ quoi: 'perte' }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, le sapeur Odon est rentré seul, les mains noires. Il a fait ce qu'on lui avait ordonné, autant qu'il a pu." }] },
     ],
   },
   pillard: {

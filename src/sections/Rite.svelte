@@ -33,7 +33,7 @@
     <p>{R.berceau}</p>
     <div class="lab">Ce que vous déposez</div>
     {#if noms.length}
-      <p>{compte.prises.length} sur {compte.total} : {noms.join(', ')}.</p>
+      <p>{noms.join(', ')}.</p>
     {:else}
       <p>Rien : vous n'avez réuni aucune partie du {R.quoi}.</p>
     {/if}
@@ -57,7 +57,7 @@
       {#if !noms.length}Sans aucune partie, il n'y a rien à éveiller.
       {:else if !dons.length}Sans don, le dieu ne répond pas.
       {:else if issue === 'entier'}Tout indique que le {R.quoi} sera entier.
-      {:else}Il manquera quelque chose au {R.quoi}. Donner davantage peut y suppléer.{/if}
+      {:else}Quelque chose dit que le {R.quoi} ne sera pas entier. Donner davantage peut y suppléer.{/if}
     </p>
     <button class="btn p large" onclick={() => agir((q) => accomplirRite(q, dons, qui))}>Accomplir le rite</button>
   </section>

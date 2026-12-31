@@ -149,7 +149,7 @@ describe('salles calmes', () => {
 describe('scènes', () => {
   it('chaque scène de chaque donjon se joue de bout en bout, quel que soit le choix', () => {
     for (const theme of Object.keys(THEMES)) {
-      for (const [id, D] of Object.entries(THEMES[theme].scenes)) {
+      for (const [id, D] of Object.entries(THEMES[theme].scenes).filter(([, x]) => !x.lieu)) {
         for (let c = -1; c < D.choix.length; c++) {
           const { p, s } = devant(theme, id);
           const or0 = p.or;

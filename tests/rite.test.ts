@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFS, GABARITS, THEMES } from '../src/contenu';
-import { generer, SORTIES } from '../src/moteur/generation';
+import { budgetXp } from '../src/moteur/echelle';
+import { cibleXp, generer, SORTIES } from '../src/moteur/generation';
 import * as A from '../src/moteur/partie';
 import type { Don, Partie, Reglages } from '../src/moteur/types';
 
@@ -103,7 +104,7 @@ describe('le temple : ses parties et ses gardiens', () => {
     expect(A.piecePrenable(gardee)).toBe(true);
     A.prendrePiece(p);
     expect(gardee.piece!.prise).toBe(true);
-    expect(A.piecesDuRite(p)).toEqual({ prises: [gardee.piece!.i], total: 5 });
+    expect(A.piecesDuRite(p).prises).toEqual([gardee.piece!.i]);
     // Derrière un piège : le piège n'empêche rien.
     const piegee = p.salles.find((s) => s.piece && s.genre === 'piege')!;
     aller(p, piegee.id);
@@ -177,8 +178,111 @@ describe('le rite au berceau', () => {
 
   it('les textes du rite ne désignent jamais un personnage d’eux-mêmes', () => {
     const R = THEMES.temple.rite!;
-    const textes = [R.berceau, R.prise, R.rien, R.sansDon, ...Object.values(R.corps), ...Object.values(R.suite), R.dons.butin.t, R.dons.objet.t];
+    const textes = [R.berceau, R.prise, R.rien, R.sansDon, R.perdue, R.lien.r, R.lien.rate, ...Object.values(R.corps), ...Object.values(R.suite), ...Object.values(R.dehors), R.dons.butin.t, R.dons.objet.t, THEMES.temple.intro];
     for (const t of textes) expect(t).not.toMatch(/\{qui\}|celui qui a tué|paladin/i);
     expect(R.dons.serment.t).toContain('{qui}');
+  });
+});
+
+describe('le temple : ce que la table comprend, et ce que ses choix laissent', () => {
+  it("la fresque de l'entrée s'étudie sujet par sujet, sans rien à décider", () => {
+    const p = A.nouvellePartie(reglages());
+    const s = p.salles[0];
+    const D = THEMES.temple.scenes[s.scene!.id];
+    expect(D.lieu).toBe('entree');
+    expect(s.nom).toBe(THEMES.temple.entree.n);
+    // Le rite s'y lit sans connaître le dieu ; le reconnaître est plus dur.
+    const rite = D.sujets.findIndex((x) => x.test && x.r.includes('berceau'));
+    const dieu = D.sujets.findIndex((x) => x.test === 'Religion');
+    expect(D.sujets[dieu].dd!).toBeGreaterThan(D.sujets[rite].dd!);
+    A.sujetScene(p, rite, true);
+    A.sujetScene(p, dieu, false);
+    expect(s.scene!.vus).toEqual({ [rite]: 'dit', [dieu]: 'rate' });
+    A.choisirScene(p, -1);
+    expect(s.scene!.etape).toBe('debut');
+    // Un donjon sans fresque n'a rien à son entrée, et la fresque n'est jamais tirée ailleurs.
+    expect(A.nouvellePartie(reglages({ theme: 'fort' })).salles[0].scene).toBeUndefined();
+    for (let i = 0; i < 40; i++) expect(generer(reglages({ graine: `F${i}` })).filter((x) => x.scene?.id === s.scene!.id)).toHaveLength(1);
+  });
+
+  it('le premier combat est une mise en jambes, les autres restent au budget', () => {
+    for (let i = 0; i < 30; i++) {
+      const p = A.nouvellePartie(reglages({ graine: `W${i}` }));
+      const combats = p.salles.filter((x) => x.genre === 'combat').sort((a, b) => a.profondeur - b.profondeur || a.id - b.id);
+      const budget = budgetXp(p.reglages);
+      expect(cibleXp(p, combats[0])).toBeLessThanOrEqual(budget * 0.6);
+      for (const s of combats.slice(1)) expect(cibleXp(p, s)).toBeGreaterThanOrEqual(budget * 0.8);
+      // Jamais un combat de gardiens.
+      expect(combats[0].special).toBeUndefined();
+    }
+  });
+
+  it("comprendre un lieu béni vaut pour tous les autres ; rater n'empêche pas de prendre", () => {
+    const p = A.nouvellePartie(reglages());
+    const [a, b] = p.salles.filter((s) => s.piece && !s.special);
+    aller(p, a.id);
+    nettoyer(p);
+    A.etudierPiece(p, false);
+    expect(a.piece!.lien).toBe('rate');
+    expect(A.lienCompris(p)).toBe(false);
+    A.etudierPiece(p, true);
+    expect(a.piece!.lien).toBe('rate');
+    A.prendrePiece(p);
+    expect(a.piece!.prise).toBe(true);
+    aller(p, b.id);
+    A.etudierPiece(p, true);
+    expect(A.lienCompris(p)).toBe(true);
+  });
+
+  it("une partie détruite ne se prend plus et manque au rite", () => {
+    let p = A.nouvellePartie(reglages());
+    for (let i = 0; !p.salles.some((x) => x.scene?.id === 'sapeur'); i++) p = A.nouvellePartie(reglages({ graine: `Q${i}` }));
+    const s = p.salles.find((x) => x.scene?.id === 'sapeur')!;
+    aller(p, s.id);
+    const D = THEMES.temple.scenes.sapeur;
+    A.choisirScene(p, D.choix.findIndex((c) => (c.suites ?? []).some((x) => x.quoi === 'perte')));
+    const perdues = p.salles.filter((x) => x.piece?.perdue);
+    expect(perdues).toHaveLength(1);
+    expect(perdues[0].piece!.prise).toBe(false);
+    // Dans une salle que rien ne garde et que le groupe n'avait pas encore vue, s'il en restait une.
+    expect(perdues[0].special).toBeUndefined();
+    aller(p, perdues[0].id);
+    nettoyer(p);
+    expect(A.piecePrenable(perdues[0])).toBe(false);
+    A.prendrePiece(p);
+    expect(A.piecesDuRite(p).prises).not.toContain(perdues[0].piece!.i);
+    // Toutes les autres réunies, il en manque une : le Cœur n'est pas entier avec un seul don.
+    for (const x of p.salles.filter((y) => y.piece && !y.piece.perdue)) {
+      aller(p, x.id);
+      nettoyer(p);
+      A.prendrePiece(p);
+    }
+    expect(A.issueDuRite(p, ['serment'])).toBe('diminue');
+  });
+
+  it('la rencontre avec la rescapée laisse une trace à la sortie, différente selon son issue', () => {
+    const vus = new Set<string>();
+    for (const option of ['reussi', 'intimide', 'rate', 'laisser'] as const) {
+      const p = A.nouvellePartie(reglages());
+      aller(p, p.salles.find((s) => s.rencontre?.id === 'rescape')!.id);
+      A.rencontre(p, option);
+      expect(A.salleIci(p).rencontre!.etape).toBe('fini');
+      A.sortir(p);
+      expect(p.echosSortie).toHaveLength(1);
+      vus.add(p.echosSortie![0]);
+    }
+    expect(vus.size).toBe(4);
+  });
+
+  it("payer le passage aux pillards n'apporte aucun bienfait, seulement ce qu'ils savent", () => {
+    const p = A.nouvellePartie(reglages());
+    aller(p, p.salles.find((s) => s.rencontre?.id === 'gardien')!.id);
+    A.rencontre(p, 'payer');
+    expect(A.salleIci(p).rencontre!.issue).not.toContain('PV temporaires');
+    expect(Object.values(p.connu['temple.boss'] ?? {})).toContain('vul');
+    const q = A.nouvellePartie(reglages({ theme: 'crypte' }));
+    aller(q, q.salles.find((s) => s.rencontre?.id === 'gardien')!.id);
+    A.rencontre(q, 'payer');
+    expect(A.salleIci(q).rencontre!.issue).toContain('PV temporaires');
   });
 });
