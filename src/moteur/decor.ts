@@ -24,7 +24,7 @@ export function gabaritDe(nom: string): [number, number] {
 }
 
 /* Ce qui est en pierre, scellé ou bâti pour tenir ne se déplace pas. */
-const FIXE = /pierre|sarcophage|tombeau|stalle|barricade/i;
+const FIXE = /pierre|sarcophage|tombeau|stalle|barricade|racine|souche/i;
 export const estMobile = (s: Salle, d: Decor): boolean => d.t === 'abri' && !FIXE.test(s.noms.abri ?? '');
 
 /** `l`, `h` : pour essayer un autre encombrement que le sien. Vrai si ce meuble peut être posé avec son coin en (x, y) : dans la salle, sur des cases libres, sans chevaucher un escalier ni un bord de zone. */

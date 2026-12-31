@@ -8,13 +8,15 @@
   import { agir, annuler, jeu } from '../lib/partie.svelte';
   import { estMobile } from '../moteur/decor';
   import { ordreConnu } from '../moteur/ordre';
-  import { basculerArbitre, revenir, sortir } from '../moteur/partie';
+  import { piecesDuRite, basculerArbitre, revenir, sortir } from '../moteur/partie';
   import type { Partie } from '../moteur/types';
   import Bilan from './Bilan.svelte';
   import Butin from './Butin.svelte';
   import { nomEtage } from '../moteur/generation';
   import Carte from './Carte.svelte';
   import Curiosite from './Curiosite.svelte';
+  import Piece from './Piece.svelte';
+  import Rite from './Rite.svelte';
   import Scene from './Scene.svelte';
   import Coffre from './Coffre.svelte';
   import Combat from './Combat.svelte';
@@ -43,6 +45,7 @@
     deplacer = false;
   });
   const bandeau = $derived(!!p.persos?.length && ordreConnu(salle.combat));
+  const rite = $derived(piecesDuRite(p));
   let voirButin = $state(false);
 
   function versBilan() {
@@ -67,6 +70,11 @@
     <button class="outil" aria-expanded={voirButin} aria-label="Butin · {p.or} po" onclick={() => (voirButin = !voirButin)}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M9.5 14.3c.5 1 1.4 1.5 2.5 1.5 1.4 0 2.5-.8 2.5-1.9s-1-1.6-2.5-1.9-2.5-.8-2.5-1.9 1.1-1.9 2.5-1.9c1.1 0 2 .5 2.5 1.5M12 6.5v11" /></svg><span>{p.or} po</span>
     </button>
+    {#if theme.rite}
+      <span class="outil compteur" aria-label="Parties du {theme.rite.quoi} réunies : {rite.prises.length} sur {rite.total}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4-2.5-7-5.7-7-9.6C5 8 7.2 6 9.6 6c1 0 1.8.4 2.4 1 .6-.6 1.400-1 2.4-1C16.800 6 19 8 19 11.400c0 3.900-3 7.100-7 9.600zM12 7V3" /></svg><span>{rite.prises.length}/{rite.total}</span>
+      </span>
+    {/if}
     <button class="outil" aria-pressed={p.arbitre} aria-label="Vue arbitre : {p.arbitre ? 'oui' : 'non'}" onclick={() => agir(basculerArbitre)}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg><span>Arbitre</span>
     </button>
@@ -124,6 +132,8 @@
       {#each salle.echos as e}<p class="read">{e}</p>{/each}
     </section>
   {/if}
+  {#if salle.piece}{#key salle.id}<Piece {p} {salle} />{/key}{/if}
+  {#if theme.rite && salle.genre === 'boss'}<Rite {p} />{/if}
   {#if salle.scene}{#key salle.id}<Scene {p} {salle} />{/key}{/if}
   {#if salle.curiosite}{#key salle.id}<Curiosite {p} {salle} />{/key}{/if}
   {#if salle.combat}<Combat {p} {salle} />{/if}

@@ -10,6 +10,7 @@
 [data-donjon='fort'] { --brine: #ff9257; }
 [data-donjon='tour'] { --brine: #8fb8ff; }
 [data-donjon='crypte'] { --brine: #a9cf9f; }
+[data-donjon='temple'] { --brine: #cfd66a; }
 
 /* ---------- fond et texte ---------- */
 body {

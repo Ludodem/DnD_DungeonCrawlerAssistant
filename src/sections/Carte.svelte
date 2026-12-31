@@ -81,6 +81,7 @@
     {#each visibles as s (s.id)}
       <rect class={s.id === p.ici ? 'mc' : s.exploree ? 'mr' : 'mu'} x={cx(s) - cl / 2} y={cy(s) - ch / 2} width={cl} height={ch} rx="5" />
       <text class={s.exploree ? 'mx' : 'mxu'} x={cx(s)} y={cy(s) + 3}>{s.exploree ? (s.id === p.ici ? 'ici' : `salle ${s.ordre}`) : salleDevinee(p, s) ? INDICE[s.genre] : '?'}</text>
+      {#if s.piece && !s.piece.prise && (s.exploree || salleDevinee(p, s))}<text class="me" class:ici={s.id === p.ici} style="text-anchor:start" x={cx(s) - cl / 2 + 5} y={cy(s) - ch / 2 + 13}>❖</text>{/if}
       {#if escaliers(s)}<text class="me" class:ici={s.id === p.ici} x={cx(s) + cl / 2 - 5} y={cy(s) - ch / 2 + 13}>{escaliers(s)}</text>{/if}
     {/each}
   </svg>
@@ -89,5 +90,6 @@
     <span><i style="border:1.5px dashed var(--muted)"></i>Pas encore visitée</span>
     <span><i style="border-top:2px dashed var(--bad);height:0;border-radius:0"></i>Passage verrouillé</span>
     {#if p.salles.some((s) => s.portes.H || s.portes.B)}<span>▲ ▼ Escalier vers un autre niveau</span>{/if}
+    {#if p.salles.some((s) => s.piece)}<span>❖ Lieu béni, pas encore cueilli</span>{/if}
   </div>
 </section>

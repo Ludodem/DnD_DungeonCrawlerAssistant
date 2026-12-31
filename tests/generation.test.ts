@@ -8,11 +8,15 @@ const THEMES_IDS = Object.keys(THEMES);
 const LONGUEURS = ['court', 'moyen', 'long', 'expedition'] as const;
 
 describe('génération du donjon', () => {
-  it('propose quatre thèmes, chacun complet', () => {
-    expect(THEMES_IDS).toHaveLength(4);
+  it('propose cinq thèmes, chacun complet', () => {
+    expect(THEMES_IDS).toHaveLength(5);
     for (const t of Object.values(THEMES)) {
       expect(t.salles.length).toBeGreaterThanOrEqual(8);
-      expect(Object.keys(t.defs).sort()).toEqual(['boss', 'brute', 'essaim', 'gardien', 'lanceur', 'leurre', 'lourd', 'meute', 'tireur']);
+      // Les neuf châssis ordinaires, plus les gardiens du thème s'il en a : ceux-là ne servent qu'à leurs propres combats.
+      const gardiens = Object.values(t.gardes ?? {}).flatMap((g) => g.map(([id]) => id));
+      expect(Object.keys(t.defs).filter((id) => !gardiens.includes(id)).sort()).toEqual(['boss', 'brute', 'essaim', 'gardien', 'lanceur', 'leurre', 'lourd', 'meute', 'tireur']);
+      for (const id of gardiens) expect(t.defs[id]).toBeDefined();
+      for (const role of Object.keys(t.gardes ?? {})) expect(t.speciaux[role]).toBeDefined();
       expect(Object.keys(t.pieges)).toHaveLength(3);
       // Chaque relief, de la salle nue à la salle très construite, a au moins deux types de salle qui l'acceptent.
       for (const relief of [0, 1, 2, 3]) expect(t.salles.filter((s) => s.plans.some((pl) => PLANS[pl] === relief)).length).toBeGreaterThanOrEqual(2);

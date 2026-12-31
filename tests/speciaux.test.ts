@@ -28,7 +28,8 @@ describe('monstres repris du SRD', () => {
   });
 
   it('chaque thème en a cinq, rangés en trois rôles du plus faible au plus fort, plus un rôle inventé', () => {
-    for (const t of Object.values(THEMES)) {
+    // Un thème à gardiens a ses propres combats surprenants, sans monstre du SRD.
+    for (const t of Object.values(THEMES).filter((x) => !x.gardes)) {
       expect(Object.keys(t.blocs)).toHaveLength(5);
       expect(Object.keys(t.speciaux)).toHaveLength(4);
       expect(t.speciaux.sorcier).toEqual(['lanceur']);
@@ -217,7 +218,8 @@ describe('combats surprenants', () => {
   });
 
   it("ajoute le spécial à une escorte réduite, sans dépasser 7 pions à 4 joueurs", () => {
-    for (const theme of Object.keys(THEMES)) {
+    // Les combats de gardiens n'ont pas d'escorte : ils ont leurs propres tests (rite.test.ts).
+    for (const theme of Object.keys(THEMES).filter((t) => !THEMES[t].gardes)) {
       const p = A.nouvellePartie(reglages(theme, 6));
       for (const s of p.salles.filter((x) => x.special)) {
         const avec = composer(p, s);

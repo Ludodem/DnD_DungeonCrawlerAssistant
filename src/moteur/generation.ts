@@ -340,6 +340,25 @@ export function generer(c: Reglages): Salle[] {
   const nbSpeciaux = c.longueur === 'long' || c.longueur === 'expedition' ? 2 : c.longueur === 'moyen' ? 1 : r() < 0.6 ? 1 : 0;
   candidats.slice(0, nbSpeciaux).forEach((s, i) => (s.special = roles[i % roles.length]));
 
+  // Le rite du donjon : ses parties poussent dans des salles différentes. D'abord là où un gardien veille, puis
+  // derrière un piège, puis ailleurs, en les répartissant entre les niveaux. Jamais dans une scène ni une rencontre.
+  if (theme.rite) {
+    const gardees = autres.filter((s) => s.special && theme.gardes?.[s.special]);
+    const piegee = melanger(r, autres.filter((s) => s.genre === 'piege')).slice(0, 1);
+    const reste = melanger(r, autres.filter((s) => !gardees.includes(s) && !piegee.includes(s) && (s.genre === 'combat' || s.genre === 'piege' || s.curiosite)));
+    const choisies = [...gardees, ...piegee];
+    const parNiveau = (e: number) => choisies.filter((s) => s.etage === e).length;
+    while (choisies.length < theme.rite.pieces.length && reste.length) {
+      reste.sort((a, b) => parNiveau(a.etage ?? 0) - parNiveau(b.etage ?? 0));
+      choisies.push(reste.shift()!);
+    }
+    const rangs = melanger(r, theme.rite.pieces.map((_, i) => i));
+    choisies.slice(0, theme.rite.pieces.length).forEach((s, k) => {
+      s.piece = { i: rangs[k], prise: false };
+      s.texte += ` ${theme.rite!.pieces[rangs[k]].t}`;
+    });
+  }
+
   // Les dimensions (plus grandes pour une salle construite), les portes, les verrous.
   let verrous = 0;
   for (const s of salles) {
@@ -690,11 +709,13 @@ const ECHELLES_PV = [1, 0.85, 1.15, 1.3, 1.5, 1.75, 2];
 
 export function composer(p: Partie, s: Salle): { type: string; n: number }[] {
   const c = p.reglages;
-  const special = s.special ? choisirSpecial(p, s.special) : null;
+  // Un combat de gardiens : leur propre composition, sur tout le budget, sans personne d'autre.
+  const garde = s.special ? themeDe(p).gardes?.[s.special] : undefined;
+  const special = s.special && !garde ? choisirSpecial(p, s.special) : null;
   const cible = cibleXp(p, s);
   // Dans un combat surprenant, le monstre spécial prend sa part du budget ; l'escorte en garde au moins un tiers.
   const reste = special ? Math.max(cible / 3, cible - xpDe(p, special.type) * special.n) : cible;
-  const parts = GABARITS[s.gabarit ?? 'equipe'].map(([chassis, part]) => {
+  const parts = (garde ?? GABARITS[s.gabarit ?? 'equipe']).map(([chassis, part]) => {
     const type = `${c.theme}.${chassis}`;
     return { type, n: Math.max(1, Math.round((reste * part) / xpDe(p, type))) };
   });

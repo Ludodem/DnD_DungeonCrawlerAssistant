@@ -71,6 +71,10 @@ input, select { background: var(--bg); border: 1px solid var(--line); border-rad
 .pastille.danger { background: var(--bad); opacity: 0.55; } .pastille.haut { border: 2px solid var(--brine); background: none; }
 .pastille.bas { border: 2px dashed var(--ink); background: none; } .pastille.escalier { border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); background: none; height: 8px; }
 .me { fill: var(--ink); font: 700 11px var(--fb); text-anchor: end; } .me.ici { fill: var(--on); }
+.outil.compteur { cursor: default; }
+.btn.don { display: grid; gap: 2px; }
+.btn.don small { font-weight: 400; opacity: 0.85; }
+.rite .field { display: grid; gap: 4px; margin: 8px 0; }
 .sujets { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .sujets .btn { width: 100%; text-align: left; }
 .sujets .read, .scene .read { margin: 6px 0 0; }

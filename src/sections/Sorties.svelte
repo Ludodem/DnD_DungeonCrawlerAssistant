@@ -52,7 +52,7 @@
     {#each sorties as s (s.k)}
       <button class="btn" onclick={() => passer(s.k)}>
         {titre(s.k)}{s.porte.verrou ? ' · verrouillée' : ''}
-        <small>{estEscalier(s.k) ? `${nomEtage(p, s.cible.etage ?? 0)} · ` : ''}{s.cible.exploree ? `Retour : ${s.cible.nom}` : salleDevinee(p, s.cible) ? `Inconnu, le plan indique : ${INDICE[s.cible.genre]}` : 'Inconnu'}</small>
+        <small>{estEscalier(s.k) ? `${nomEtage(p, s.cible.etage ?? 0)} · ` : ''}{s.cible.exploree ? `Retour : ${s.cible.nom}` : salleDevinee(p, s.cible) ? `Inconnu, le plan indique : ${INDICE[s.cible.genre]}${s.cible.piece ? ', un lieu béni' : ''}` : 'Inconnu'}{s.cible.exploree && s.cible.piece && !s.cible.piece.prise ? ' · lieu béni pas encore cueilli' : ''}</small>
       </button>
     {/each}
   </div>

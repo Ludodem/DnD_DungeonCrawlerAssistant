@@ -7,7 +7,7 @@ import { etatsDans, phrasesDe } from './etats';
 import { ordre, passerLaMain } from './ordre';
 import { repartirTresors } from './tresor';
 import { de } from './hasard';
-import type { Suite, Carac, Dir, EtatPj, Fait, Ligne, Monstre, Partie, Perso, Reglages, Salle } from './types';
+import type { Don, Issue, Suite, Carac, Dir, EtatPj, Fait, Ligne, Monstre, Partie, Perso, Reglages, Salle } from './types';
 import { valeur } from './xp';
 
 /* La partie et tout ce que la table peut y faire. Chaque action modifie la partie en place. */
@@ -55,7 +55,7 @@ function rattraper(p: Partie, s: Salle): void {
     // Ajouter à une liste en deux temps : sur l'état de l'interface, un tableau créé et rempli d'un seul geste se perd.
     s.echos ??= [];
     if (e.effet === 'renfort') {
-      ajouterMonstres(p, s, escorte, 1, false);
+      ajouterMonstres(p, s, e.chassis ? `${p.reglages.theme}.${e.chassis}` : escorte, 1, false);
       s.echos.push(`${e.t} Un ennemi de plus dans ce combat.`);
     } else if (e.effet === 'allie' && i >= 0) {
       f.monstres.splice(i, 1);
@@ -79,7 +79,7 @@ export function aller(p: Partie, dir: Dir): 'ok' | 'verrou' {
   if (porte.verrou) {
     if (!p.clef) return 'verrou';
     deverrouiller(p, s, dir);
-    p.annonce = 'La clef du contremaître ouvre la porte.';
+    p.annonce = `${themeDe(p).clef.n} : elle ouvre la porte.`;
   }
   entrer(p, p.salles[porte.vers], DIRS[dir].o);
   return 'ok';
@@ -425,6 +425,58 @@ export function piegeRegle(p: Partie, annonce = ''): void {
   p.annonce = annonce;
 }
 
+/* ---------- le rite du donjon ---------- */
+
+/** Les parties réunies et celles qui existent, par leur rang dans `rite.pieces`. */
+export function piecesDuRite(p: Partie): { prises: number[]; total: number } {
+  const salles = p.salles.filter((s) => s.piece);
+  return { prises: salles.filter((s) => s.piece!.prise).map((s) => s.piece!.i), total: salles.length };
+}
+/** Y a-t-il encore des ennemis debout dans cette salle ? */
+const combatEnCours = (s: Salle): boolean => Boolean(s.combat && !s.combat.range && s.combat.monstres.some((m) => m.pv > 0));
+/** La partie de cette salle peut-elle être prise ? Pas tant qu'un ennemi la garde. */
+export const piecePrenable = (s: Salle): boolean => Boolean(s.piece && !s.piece.prise && !combatEnCours(s));
+/** Le groupe prend la partie qui pousse dans cette salle. */
+export function prendrePiece(p: Partie): void {
+  const s = salleIci(p);
+  if (!piecePrenable(s)) return;
+  s.piece!.prise = true;
+}
+/**
+ * L'issue du rite : selon la part des parties réunies, relevée d'un cran si la table donne deux fois ou plus.
+ * Sans aucune partie, ou sans aucun don, rien ne s'éveille.
+ */
+export function issueDuRite(p: Partie, dons: Don[]): Issue {
+  const { prises, total } = piecesDuRite(p);
+  if (!prises.length || !dons.length) return 'echec';
+  const rangs: Issue[] = ['fragile', 'diminue', 'entier'];
+  const base = prises.length === total ? 2 : prises.length * 2 >= total ? 1 : 0;
+  return rangs[Math.min(2, base + (dons.length >= 2 ? 1 : 0))];
+}
+/** Le rite peut-il être accompli ici ? Au cœur du donjon, une fois, et pas en plein combat. */
+export const riteOuvert = (p: Partie): boolean => {
+  const s = salleIci(p);
+  return Boolean(themeDe(p).rite && s.genre === 'boss' && !p.rite && !combatEnCours(s));
+};
+/** La table accomplit le rite : elle dépose ce qu'elle a réuni et donne ce qu'elle a choisi. `qui` : celui qui prête serment. */
+export function accomplirRite(p: Partie, dons: Don[], qui?: string): void {
+  const R = themeDe(p).rite;
+  if (!R || !riteOuvert(p)) return;
+  const issue = issueDuRite(p, dons);
+  const nom = qui?.trim() || "l'un de vous";
+  const offrandes = dons.map((d) => R.dons[d].t.replace('{qui}', nom));
+  let texte: string;
+  if (!piecesDuRite(p).prises.length) texte = R.rien;
+  else if (!dons.length) texte = R.sansDon;
+  else texte = [R.corps[issue as Exclude<Issue, 'echec'>], ...offrandes, R.suite[issue as Exclude<Issue, 'echec'>]].join(' ');
+  if (issue !== 'echec' && dons.includes('butin')) {
+    // Tout ce qui a été trouvé ici retourne au lieu, sauf la clef.
+    p.or = 0;
+    p.butin = p.butin.filter((o) => o.n === themeDe(p).clef.n);
+  }
+  p.rite = { dons: [...dons], qui: dons.includes('serment') ? nom : undefined, issue, texte };
+}
+
 /* ---------- scènes des salles calmes ---------- */
 
 const arrondi = (x: number): number => Math.max(5, Math.round(x / 5) * 5);
@@ -449,7 +501,7 @@ function suivre(p: Partie, s: Salle, suites: Suite[] = []): number {
     else if (x.quoi === 'paix') p.patrouilles = MAX_PATROUILLES;
     else if (x.quoi === 'echo') {
       p.echos ??= [];
-      p.echos.push({ ou: x.ou, t: x.t.replace('{or}', String(arrondi((x.or ?? 0) * sc.or))), effet: x.effet, or: x.or ? arrondi(x.or * sc.or) : undefined });
+      p.echos.push({ ou: x.ou, chassis: x.chassis, t: x.t.replace('{or}', String(arrondi((x.or ?? 0) * sc.or))), effet: x.effet, or: x.or ? arrondi(x.or * sc.or) : undefined });
     }
   }
   p.or += gain;

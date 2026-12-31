@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { piecesDuRite } from '../moteur/partie';
   import { agir, quitter } from '../lib/partie.svelte';
   import { bilan, type EtatBilan } from '../moteur/bilan';
   import * as A from '../moteur/partie';
@@ -15,6 +16,7 @@
   const parPj = (x: number) => fr(Math.floor(x / n));
   const VU: Record<EtatBilan, string> = { vaincu: 'mis hors de combat', parti: 'retiré du combat', debout: 'encore debout' };
   const ecart = $derived(b.nbRencontres - b.nbVaincus);
+  const rite = $derived(piecesDuRite(p));
 </script>
 
 <section class="card">
@@ -22,6 +24,12 @@
   <p class="meta">
     {b.sallesExplorees} salles explorées sur {b.salles} · {p.gagne ? 'donjon terminé' : 'donjon quitté avant la fin'} · {n} PJ niveau {p.reglages.niveau}
   </p>
+  {#if p.rite}
+    <h3>Le rite</h3>
+    <p class="read">{p.rite.texte}</p>
+  {:else if rite.total}
+    <p class="meta">Le rite n'a pas été accompli. Parties réunies : {rite.prises.length} sur {rite.total}.</p>
+  {/if}
   {#if p.echosSortie?.length}
     <h3>En sortant</h3>
     {#each p.echosSortie as e}<p class="read">{e}</p>{/each}

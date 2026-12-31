@@ -169,6 +169,8 @@ export interface Salle {
   scene?: { id: string; etape: 'debut' | 'fini'; vus: Record<number, 'dit' | 'rate'>; choix?: number; issue?: string; or: number; savoir?: { cle: string; degats: string } };
   /** Ce que d'anciens choix ont changé ici : des textes à lire en entrant. */
   echos?: string[];
+  /** Une partie de ce que le rite du donjon demande pousse ici (son rang dans `rite.pieces`). */
+  piece?: { i: number; prise: boolean };
   /** Un repos court pris ici ne peut pas être interrompu. */
   abri?: boolean;
   id: number;
@@ -263,9 +265,11 @@ export interface Partie {
   /** Le groupe est sorti du donjon : on affiche le bilan. */
   sorti?: boolean;
   /** Les suites de ses choix qui attendent encore le groupe, au cœur du donjon ou à la sortie. */
-  echos?: { ou: 'coeur' | 'sortie'; t: string; effet?: 'allie' | 'renfort'; or?: number; fait?: boolean }[];
+  echos?: { ou: 'coeur' | 'sortie'; t: string; effet?: 'allie' | 'renfort'; chassis?: string; or?: number; fait?: boolean }[];
   /** Celles qui l'ont rattrapé à la sortie. */
   echosSortie?: string[];
+  /** Le rite accompli au cœur du donjon : ce qui a été donné, par qui, et ce qui en est sorti. */
+  rite?: { dons: Don[]; qui?: string; issue: Issue; texte: string };
   /** Les niveaux dont le groupe a trouvé le tracé. */
   etagesConnus?: number[];
   /** Patrouilles déjà attirées par les fouilles. */
@@ -432,6 +436,28 @@ export interface DefPiege {
 }
 
 /** Un type de salle d'un thème : de quoi écrire sa description et choisir son plan. */
+/** Ce que le rite d'un donjon donne, du meilleur au pire. */
+export type Issue = 'entier' | 'diminue' | 'fragile' | 'echec';
+export type Don = 'butin' | 'objet' | 'serment';
+export interface Rite {
+  /** Le nom de ce qu'on rassemble, pour le compteur. */
+  quoi: string;
+  /** Les parties : leur nom, et la phrase qui montre l'endroit où chacune pousse. */
+  pieces: { n: string; t: string }[];
+  /** Ce qu'on lit en prenant une partie. */
+  prise: string;
+  /** À quoi sert le cœur du donjon, dit simplement. */
+  berceau: string;
+  /** Les dons possibles : leur nom, ce qu'ils coûtent, et ce qu'on lit quand on les fait (`{qui}` : celui qui s'engage). */
+  dons: Record<Don, { nom: string; cout: string; t: string }>;
+  /** Le corps qui se forme, puis ce qui s'ensuit, selon l'issue. */
+  corps: Record<Exclude<Issue, 'echec'>, string>;
+  suite: Record<Exclude<Issue, 'echec'>, string>;
+  /** Rien à éveiller ; puis : rien d'offert. */
+  rien: string;
+  sansDon: string;
+}
+
 /** Où une salle a sa place dans le donjon : près de l'entrée, ou près du cœur. Sans rien : partout. */
 export type Place = 'seuil' | 'fond';
 
@@ -443,7 +469,7 @@ export type Suite =
   | { quoi: 'clef' }
   | { quoi: 'alerte' }
   | { quoi: 'paix' }
-  | { quoi: 'echo'; ou: 'coeur' | 'sortie'; t: string; effet?: 'allie' | 'renfort'; or?: number };
+  | { quoi: 'echo'; ou: 'coeur' | 'sortie'; t: string; effet?: 'allie' | 'renfort'; chassis?: string; or?: number };
 
 /** Une scène de salle calme : une situation ouverte, des sujets à creuser, des choix sans bonne réponse évidente. */
 export interface DefScene {
@@ -516,6 +542,13 @@ export interface Theme {
   indices: string[];
   /** Les salles calmes, une par effet : leur nom, ce qu'on y voit, le test à tenter, ce qu'on y gagne. `abri` n'a pas de test. */
   curiosites: Record<Effet, { n: string; ou?: Place; t: string; test: string; reussite: string }>;
+  /**
+   * Des combats où le monstre spécial n'a pas d'escorte tirée du donjon : pour ce rôle, la composition entière
+   * (châssis et part du budget), prise parmi les `defs` du thème. Sert aux gardiens, qui ne se mêlent à rien d'autre.
+   */
+  gardes?: Record<string, [string, number][]>;
+  /** Un donjon dont le but est un rite : des parties à rassembler dans ses salles, à déposer au cœur, contre un don. */
+  rite?: Rite;
   /** Les scènes des salles calmes (`scenes.ts`). */
   scenes: Record<string, DefScene>;
   /**

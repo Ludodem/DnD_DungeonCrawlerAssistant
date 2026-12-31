@@ -210,4 +210,52 @@ const crypte: Record<string, DefScene> = {
   },
 };
 
-export const SCENES: Record<string, Record<string, DefScene>> = { saline, fort, tour, crypte };
+const temple: Record<string, DefScene> = {
+  sapeur: {
+    n: 'Réserve aux huiles',
+    t: "Des jarres d'huile de lampe scellées à la cire, rangées dans des niches. Un soldat de l'armée est assis par terre au milieu, très jeune, un tonnelet sur les genoux et une mèche lente à la main. Il ne l'a pas allumée. Son briquet est posé devant lui.",
+    sujets: [
+      { q: '« Que fais-tu ici ? »', r: "« Sapeur Odon, troisième compagnie. On est entrés à huit par la brèche, avec l'ordre de descendre brûler ce qui pousse en bas. Je suis le dernier. Le tonnelet, c'est du feu grégeois. »" },
+      { q: "« Pourquoi n'as-tu pas allumé ? »", r: "« Parce que j'ai vu ce qui pousse. C'était vert. Je n'avais rien vu de vert depuis l'automne. » Il regarde son briquet. « Mais j'ai un ordre. Et sept camarades qui sont morts pour lui. »" },
+      { q: 'Examiner le tonnelet', test: 'Investigation ou Arcanes', dd: 13, r: "Assez de feu pour une salle entière. Jeté sur la souillure, il la brûlerait aussi bien qu'il brûlerait le reste.", rate: 'Un tonnelet cerclé de fer, scellé à la poix. Vous préférez ne pas y toucher.' },
+    ],
+    choix: [
+      { nom: 'Lui prendre le tonnelet, et le renvoyer vers la sortie', issue: "Odon vous le tend à deux mains, presque soulagé. « Dites que je suis mort avec les autres. » Il remonte par où il est venu. Vous portez maintenant de quoi brûler une salle.", suites: [{ quoi: 'echo', ou: 'coeur', effet: 'allie', t: "Vous lancez le tonnelet d'Odon avant que la souillure n'ait bougé. Ce qui grouillait au pied du berceau brûle d'un seul coup." }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, on compte huit morts à la troisième compagnie. Personne ne cherche le sapeur Odon." }] },
+      { nom: 'Le raccompagner vers la sortie, avec son tonnelet', issue: "Il se lève, les jambes raides, et vous laisse le croquis que sa compagnie avait dressé du temple. « Je dirai que c'était impossible. Ce sera presque vrai. »", suites: [{ quoi: 'plan' }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, le sapeur Odon a fait son rapport : temple effondré, mission impossible. Son lieutenant vous regarde longtemps, puis vous laisse passer." }] },
+      { nom: 'Le laisser seul avec son ordre', issue: "Vous refermez la porte sur lui. Vous n'avez pas fait cent pas qu'un souffle chaud passe dans le couloir, avec une odeur d'huile brûlée. Tout ce qui écoute dans le temple l'a senti aussi : le risque de patrouille pendant un repos monte d'un cran.", suites: [{ quoi: 'alerte' }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, on compte huit morts à la troisième compagnie." }] },
+    ],
+  },
+  pillard: {
+    n: 'Niche des ex-voto',
+    ou: 'seuil',
+    t: "Des centaines de petites figures de bronze sont clouées aux murs : des mains, des yeux, des enfants. Un homme en cuir de maraude est assis dessous, un sac ouvert entre les jambes. Son bras gauche est blanc de moisissure jusqu'au coude, et la moisissure monte.",
+    sujets: [
+      { q: '« Qui es-tu ? »', r: "« Bertil. J'étais avec Garin. J'ai touché un de ces machins pâles à main nue, et ils m'ont laissé là avec ma part. » Il pousse le sac du pied. « Elle est à qui me sort d'ici. »" },
+      { q: 'Examiner son bras', test: 'Médecine ou Nature', dd: 13, r: "La moisissure n'a pas passé le coude. Tranché maintenant, au-dessus, le bras emporte le mal. Dans une heure, il n'y aura plus rien à trancher : il sera comme les autres.", rate: "Vous n'avez jamais rien vu de pareil. Vous ne savez pas si cela s'arrête." },
+      { q: 'Regarder dans le sac', r: "Des bronzes arrachés au mur, par dizaines. Les clous y sont encore." },
+    ],
+    choix: [
+      { nom: 'Lui trancher le bras, et prendre le sac en paiement', apres: 1, issue: "Il mord sa ceinture. Quand c'est fait, il est gris, mais ses yeux sont clairs. Il vous laisse le sac, {or} po de bronzes, et repart vers la brèche en se tenant aux murs.", suites: [{ quoi: 'or', k: 1 }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, un manchot en cuir de maraude est assis avec les blessés de l'armée. Il lève son moignon pour vous saluer." }] },
+      { nom: 'Lui trancher le bras, et lui faire reclouer les bronzes', apres: 1, issue: "Il mord sa ceinture. Ensuite, d'une seule main, il recloue les bronzes un à un pendant que vous tenez la lampe. Quand le dernier est remis, la moisissure du mur a reculé d'une paume. Bertil vous dit ce qui faisait reculer les choses pâles, et repart vers la brèche.", suites: [{ quoi: 'savoir' }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, un manchot en cuir de maraude est assis avec les blessés de l'armée. Il n'a plus de sac. Il vous salue quand même." }] },
+      { nom: 'Prendre le sac et le laisser là', issue: "Il ne proteste pas. Il vous regarde partir avec ses {or} po de bronzes, le bras contre lui.", suites: [{ quoi: 'or', k: 1.5 }, { quoi: 'echo', ou: 'sortie', t: "Au cordon, personne n'a vu ressortir un nommé Bertil." }] },
+      { nom: "L'achever avant que le mal ne le prenne", issue: "Il ferme les yeux avant vous. « Faites vite. »" },
+    ],
+  },
+  biche: {
+    n: 'Tanière sous la racine',
+    ou: 'fond',
+    t: "Sous une racine, un terrier tapissé de feuilles. Une biche y est couchée, vivante : la première bête vivante que vous voyez dans ce bois. Elle ne fuit pas. Entre ses pattes, un faon ; sur le flanc du faon, une tache blanche grande comme une paume.",
+    sujets: [
+      { q: 'Approcher la biche', test: 'Dressage ou Survie', dd: 12, r: "Elle vous laisse venir. Elle n'a plus la force de fuir, et elle lèche la tache sans arrêt : c'est ce qui l'empêche de s'étendre, et c'est ce qui l'épuise.", rate: 'Elle se dresse entre vous et le petit, tremblante.' },
+      { q: 'Examiner la tache', test: 'Médecine ou Nature', dd: 13, r: "La souillure, à son début. Une lame rougie au feu l'arrêterait, au prix d'une brûlure profonde. Un sort ou une potion de soins la refermerait sans douleur.", rate: 'Une moisissure, comme partout ici. Vous ne savez pas si elle est profonde.' },
+      { q: 'Regarder le terrier', r: "Les feuilles de la litière sont vertes, et fraîches. Elle les a cueillies quelque part dans le temple." },
+    ],
+    choix: [
+      { nom: 'Soigner le faon : un sort ou une potion de soins', issue: "Dépensez le sort ou la potion. La tache pâlit et tombe comme une croûte. La biche se lève, vous regarde, et sort du terrier : elle marche devant vous jusqu'au prochain carrefour, et vous voyez par où elle passe.", suites: [{ quoi: 'plan' }, { quoi: 'echo', ou: 'sortie', t: "À la lisière, sous les arbres nus, une biche et son faon vous regardent passer." }] },
+      { nom: 'Brûler la tache avec une lame rougie', issue: "Le faon crie. La tache noircit et tombe. La biche ne vous quitte pas des yeux, mais elle ne bouge pas.", suites: [{ quoi: 'echo', ou: 'sortie', t: "À la lisière, sous les arbres nus, une biche et un faon qui boite vous regardent passer." }] },
+      { nom: 'Les laisser', issue: 'Vous reculez. La biche se remet à lécher.' },
+    ],
+  },
+};
+
+export const SCENES: Record<string, Record<string, DefScene>> = { saline, fort, tour, crypte, temple };

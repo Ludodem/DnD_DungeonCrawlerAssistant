@@ -185,6 +185,9 @@ export const CHASSIS: Record<string, (p: Peau) => DefMonstre> = {
   }),
 };
 
+/** Habille un monstre à part, sous son propre nom, avec la mécanique d'un châssis : il n'entre dans aucune composition ordinaire. */
+export const habillerEn = (chassis: string, peau: Peau): DefMonstre => CHASSIS[chassis](peau);
+
 /** Habille tous les châssis avec les peaux d'un thème. */
 export function habiller(peaux: Record<string, Peau>): Record<string, DefMonstre> {
   return Object.fromEntries(Object.entries(peaux).map(([id, peau]) => [id, CHASSIS[id](peau)]));
