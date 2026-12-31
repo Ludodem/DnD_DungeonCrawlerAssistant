@@ -24,6 +24,19 @@
     commencer({ theme, n, niveau, difficulte, longueur, graine: graine.trim().toUpperCase() || nouvelleGraine() }, noms.slice(0, n));
     scrollTo(0, 0);
   }
+
+  /** Le personnage dont on a touché le médaillon sans qu'il ait de nom : on le dit, au lieu de ne rien faire. */
+  let sansNom = $state(-1);
+  function portraitDu(i: number): void {
+    const nom = noms[i].nom.trim();
+    if (nom) {
+      sansNom = -1;
+      ouvrirPortrait(nom);
+      return;
+    }
+    sansNom = i;
+    document.getElementById(`c-nom-${i}`)?.focus();
+  }
 </script>
 
 <div class="ecran" data-donjon={theme}>
@@ -78,12 +91,13 @@
       {#each noms.slice(0, n) as x, i}
         {@const portrait = portraitDe(x.nom)}
         <div class="ligne-pj">
-          <button type="button" class="rond" class:pret={!!x.nom.trim()} disabled={!x.nom.trim()} title={x.nom.trim() ? 'Choisir un portrait' : "Saisissez d'abord le nom"} aria-label="Portrait du personnage {i + 1}" onclick={() => ouvrirPortrait(x.nom)}>
+          <button type="button" class="rond" class:pret={!!x.nom.trim()} title={x.nom.trim() ? 'Choisir un portrait' : "Saisissez d'abord le nom"} aria-label="Portrait du personnage {i + 1}" onclick={() => portraitDu(i)}>
             {#if portrait}<img src={portrait} alt="Portrait de {x.nom}" />{:else}{i + 1}{/if}
           </button>
-          <input placeholder="Nom du personnage" aria-label="Nom du personnage {i + 1}" maxlength="24" autocomplete="off" bind:value={x.nom} />
+          <input id="c-nom-{i}" placeholder="Nom du personnage" aria-label="Nom du personnage {i + 1}" maxlength="24" autocomplete="off" bind:value={x.nom} />
           <input placeholder="Joueur" aria-label="Joueur du personnage {i + 1}" maxlength="24" autocomplete="off" bind:value={x.joueur} />
         </div>
+        {#if sansNom === i && !x.nom.trim()}<p class="flash" role="status">Donnez d'abord un nom à ce personnage : son portrait est rangé sous ce nom.</p>{/if}
       {/each}
       <div class="row">
         <button type="button" class="btn s" disabled={n >= 8} onclick={() => n++}>Ajouter un personnage</button>

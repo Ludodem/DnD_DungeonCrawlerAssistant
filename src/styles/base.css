@@ -185,7 +185,7 @@ button.chip.pj.on { background: var(--brine); border-color: var(--brine); color:
 .recadrage .zoom { display: flex; align-items: center; gap: 10px; }
 .recadrage .zoom input { flex: 1; min-width: 0; }
 .recadrage .row { justify-content: flex-end; }
-.rond:disabled { cursor: default; }
+.rond:not(.pret) { cursor: pointer; opacity: 0.75; }
 .galerie { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .galerie button { display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--bg); }
 .galerie button:hover, .galerie button:focus-visible { border-color: var(--brine); }
