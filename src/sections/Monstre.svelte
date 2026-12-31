@@ -2,7 +2,7 @@
   import { DEFS } from '../contenu';
   import { couleurPion } from '../lib/couleurs';
   import { CARACS, etatPv, positif, TYPES_DEGATS } from '../lib/format';
-  import { agir } from '../lib/partie.svelte';
+  import { agir, noter } from '../lib/partie.svelte';
   import { saisie } from '../lib/saisie.svelte';
   import { attaqueDeBase, caDe, vivant } from '../moteur/combat';
   import { base } from '../moteur/echelle';
@@ -25,6 +25,10 @@
   const connu = $derived(Object.entries(p.connu[m.type] ?? {}));
   /** Il a de quoi frapper au corps à corps un PJ qui s'éloigne. */
   const frappeDePres = $derived(!!attaqueDeBase(def, p.reglages.niveau, p.reglages.n));
+
+  /** De son dernier tour, ce qui reste utile une fois replié : les signes annonciateurs, et le nom de ce qu'il a fait. */
+  const signes = $derived((m.dernier ?? []).filter((l) => l.k === 'sign'));
+  const actes = $derived((m.dernier ?? []).flatMap((l) => (l.k === 'atk' || l.k === 'save' ? [l.nom] : l.k === 'move' ? ['déplacement'] : [])));
 
   const persos = $derived(p.persos ?? []);
   const auteur = $derived(persos.find((x) => x.id === p.choisi));
@@ -79,17 +83,46 @@
       Arbitre : {m.pv} / {m.pvMax} PV · CR {valeur(p, m).cr}{def.fixe ? '' : ` · attaque +${base(p.reglages.niveau).atk}`} · résiste {def.res.join(', ') || 'rien'} · faible {def.vul.join(', ') || 'rien'} · insensible {def.imm.join(', ') || 'rien'}
     </div>
   {/if}
-  {#if m.msg}<div class="msg">{m.msg}</div>{/if}
+  {#if !vivant(m) && m.msg}<div class="msg" role="status">{m.msg}</div>{/if}
 
   {#if vivant(m)}
+    <!-- Ce que les personnages lui font : toujours en haut, avec le résultat juste dessous. -->
+    <div class="degats">
+      <input type="number" inputmode="numeric" min="0" placeholder="Dégâts" aria-label="Dégâts infligés à {m.label}" bind:value={montant} />
+      <select aria-label="Type de dégâts" bind:value={type}>
+        <option value="">Type</option>
+        {#each TYPES_DEGATS as t}<option>{t}</option>{/each}
+      </select>
+      <button class="btn p" onclick={() => infliger()}>Infliger</button>
+    </div>
+    {#if m.msg}<div class="msg" role="status">{m.msg}</div>{/if}
+    {#if persos.length}
+      <div class="row">
+        <span class="meta">{auteur ? `Noté pour ${auteur.nom}.` : 'Dégâts notés pour personne.'}</span>
+        {#if A.attaqueEnCours(p)}<button class="btn s" onclick={() => infliger(true)}>Même attaque que la précédente</button>{/if}
+      </div>
+    {/if}
     {#each def.traits ?? [] as trait}
       <p class="trait"><b>En permanence.</b> {trait}</p>
     {/each}
+
+    <!-- Ce qu'il fait : son tour, déplié tant que la table s'en occupe, replié ensuite. -->
     <div class="row">
       <button class="btn grow" class:l={!aJoue} onclick={() => agir((q) => A.tourMonstre(q, m.id))}>{aJoue ? 'Rejouer un tour' : 'Jouer son tour'}</button>
       <span class="meta">{tpr > 1 ? `${m.joue} / ${tpr} tours ce round` : aJoue ? 'A joué ce round' : 'Pas encore joué'}</span>
     </div>
-    {#if m.dernier}<Lignes lignes={m.dernier} touches={touches(false)} />{/if}
+    {#if m.dernier && !m.plie}
+      <Lignes lignes={m.dernier} touches={touches(false)} />
+      {#if actes.length}<button class="btn s" onclick={() => noter((q) => A.plierTour(q, m.id, true))}>C'est noté : replier son tour</button>{/if}
+    {:else if m.dernier}
+      {#if signes.length}<Lignes lignes={signes} />{/if}
+      {#if actes.length}
+        <div class="row tour-plie">
+          <span class="meta">Son tour est noté : {actes.join(', ')}.</span>
+          <button class="btn s" onclick={() => noter((q) => A.plierTour(q, m.id, false))}>Revoir</button>
+        </div>
+      {/if}
+    {/if}
     <div class="row">
       <span class="meta">Réaction : {m.reaction ? 'utilisée ce round' : 'disponible'}</span>
       {#if frappeDePres}<button class="btn s" disabled={m.reaction} onclick={() => agir((q) => A.opportunite(q, m.id))}>Attaque d'opportunité</button>{/if}
@@ -100,23 +133,9 @@
         <button class="btn s" onclick={toucher}>Il réagit ?</button>
       </div>
     {/if}
-    {#if m.reac}
+    {#if m.reac && !m.plie}
       <div class="lab">Sa réaction</div>
       <Lignes lignes={m.reac} touches={touches(true)} />
-    {/if}
-    <div class="row">
-      <input class="grow" type="number" inputmode="numeric" min="0" placeholder="Dégâts" aria-label="Dégâts infligés à {m.label}" bind:value={montant} />
-      <select class="grow" aria-label="Type de dégâts" bind:value={type}>
-        <option value="">Type (facultatif)</option>
-        {#each TYPES_DEGATS as t}<option>{t}</option>{/each}
-      </select>
-      <button class="btn p" onclick={() => infliger()}>Infliger</button>
-    </div>
-    {#if persos.length}
-      <div class="row">
-        <span class="meta">{auteur ? `Noté pour ${auteur.nom}.` : 'Personne de désigné : ces dégâts ne seront attribués à personne.'}</span>
-        {#if A.attaqueEnCours(p)}<button class="btn s" onclick={() => infliger(true)}>Même attaque que la précédente</button>{/if}
-      </div>
     {/if}
     <details>
       <summary>Sauvegardes, options</summary>
@@ -126,6 +145,7 @@
           <div class="sv">
             {#each CARACS as [c, nom]}<button class="btn s" onclick={() => agir((q) => A.jetSauvegarde(q, m.id, c))}>{nom}</button>{/each}
           </div>
+          {#if m.msg.startsWith('Sauvegarde')}<div class="msg" role="status">{m.msg}</div>{/if}
         </div>
         <input value={m.note} placeholder="Note : à terre, concentré sur lui, marqué…" aria-label="Note sur {m.label}" onchange={(e) => agir((q) => A.noter(q, m.id, e.currentTarget.value))} />
         <div class="row">

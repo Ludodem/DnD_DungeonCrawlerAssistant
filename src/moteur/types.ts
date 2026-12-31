@@ -103,6 +103,8 @@ export interface Monstre {
   reaction?: boolean;
   /** Ce que sa réaction a produit (une attaque d'opportunité), affiché jusqu'à son prochain tour. */
   reac?: Ligne[];
+  /** Le détail de son dernier tour est replié : la table est passée à autre chose. */
+  plie?: boolean;
 }
 
 export interface Combat {

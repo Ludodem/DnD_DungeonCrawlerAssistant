@@ -108,6 +108,11 @@ input, select { background: var(--bg); border: 1px solid var(--line); border-rad
 .h2 .pill { border-color: var(--lamp); color: var(--lamp); } .h3 .pill, .h4 .pill { border-color: var(--bad); color: var(--bad); } .h4 .pill { background: var(--bad); color: var(--on); }
 .out .pill { border-color: var(--muted); color: var(--muted); background: none; }
 .msg { font-weight: 700; }
+.mon .msg { background: var(--creux); border-left: 3px solid var(--lamp); border-radius: 6px; padding: 8px 10px; }
+/* La saisie des dégâts tient sur une ligne, même sur un téléphone étroit. */
+.mon .degats { display: grid; grid-template-columns: minmax(5.6em, 1fr) minmax(0, 1.1fr) auto; gap: 8px; align-items: center; }
+.tour-plie { flex-wrap: nowrap; }
+.tour-plie .meta { flex: 1 1 auto; min-width: 0; }
 .lines { list-style: none; margin: 0; padding: 10px 12px; background: var(--lampbg); border-radius: 8px; display: flex; flex-direction: column; gap: 8px; }
 .lines b { font-family: var(--fd); }
 .lines small { display: block; color: var(--muted); }

@@ -139,7 +139,10 @@ export function prendreLaMain(p: Partie, cle: string): void {
   const liste = ordre(p, s);
   const vise = liste.find((c) => c.cle === cle);
   if (!vise) return;
-  if (vise.genre === 'pj') p.choisi = vise.id;
+  if (vise.genre === 'pj') {
+    p.choisi = vise.id;
+    replier(s);
+  }
   // Pour un adversaire qui joue deux fois, la main va à son premier tour encore à jouer.
   const libre = liste.find((c) => c.id === vise.id && !c.joue);
   if (libre) f.courant = libre.cle;
@@ -151,6 +154,7 @@ export function tourPj(p: Partie, id: string): void {
   const s = salleIci(p);
   const f = s.combat;
   if (!f || f.fini || !p.persos?.some((x) => x.id === id)) return;
+  replier(s);
   const joues = (f.jouesPj ??= {});
   if (joues[id]) {
     // On lui rend son tour : il reprend la main.
@@ -172,7 +176,21 @@ export function tourMonstre(p: Partie, id: string): void {
   const m = monstre(p, id);
   if (!m) return;
   jouerTour(p, salleIci(p), m);
+  // Son tour s'affiche en grand ; celui des autres a fait son temps.
+  replier(salleIci(p), m.id);
   passerLaMain(p, salleIci(p));
+}
+/**
+ * Replie le détail du dernier tour de chaque ennemi, sauf celui qu'on nomme. Dès qu'un autre joue, ou qu'un
+ * personnage agit, ces attaques sont du passé : elles ne doivent plus tenir de place à l'écran.
+ */
+function replier(s: Salle, sauf?: string): void {
+  for (const m of s.combat?.monstres ?? []) m.plie = m.id !== sauf;
+}
+/** La table replie ou rouvre elle-même le dernier tour d'un ennemi. */
+export function plierTour(p: Partie, id: string, plie: boolean): void {
+  const m = monstre(p, id);
+  if (m) m.plie = plie;
 }
 /* ---------- le journal : qui a fait quoi, pour les statistiques ---------- */
 
@@ -210,6 +228,8 @@ export function degats(p: Partie, id: string, montant: number, type: string, opt
   const suite = !!opt.suite && attaqueEnCours(p);
   const v = valeur(p, m);
   const r = infligerDegats(p, salleIci(p), m, montant, type);
+  // Un personnage frappe : les tours des ennemis sont derrière nous.
+  replier(salleIci(p));
   const attaque = suite ? p.derniereAttaque!.id : (p.attaques = (p.attaques ?? 0) + 1);
   const nom = opt.nom?.trim() || undefined;
   p.derniereAttaque = { id: attaque, pj: p.choisi, combat: ici.combat, round: ici.round };
@@ -333,6 +353,8 @@ export function opportunite(p: Partie, id: string): void {
   const lignes = attaqueOpportunite(p, salleIci(p), m);
   if (!lignes) return;
   m.reaction = true;
+  // Sa réaction doit se voir.
+  m.plie = false;
   m.reac = lignes;
   m.msg = '';
 }
