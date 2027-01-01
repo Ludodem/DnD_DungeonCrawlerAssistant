@@ -31,4 +31,11 @@ export const CONSOMMABLES: Partial<Record<Rarete, Objet[]>> = {
 /** Les familles de tables d'objets magiques aléatoires du Dungeon Master's Guide 2024. */
 export const FAMILLES = ['Arcana', 'Armaments', 'Implements', 'Relics'];
 /** Ce que le plan du rescapé indique pour une salle pas encore visitée. */
+/** Ce qui peut trahir un passage dérobé dans la salle qui le cache : une fois sur deux, la description en glisse un. */
+export const INDICES_PASSAGE = [
+  "Un courant d'air vient d'un mur où il n'y a pas de porte.",
+  'Des traces de pas vont droit vers un mur, et s’y arrêtent.',
+  'Un pan de mur sonne plus clair que les autres quand on passe devant.',
+  'La poussière du sol dessine un quart de cercle au pied d’un mur.',
+];
 export const INDICE: Record<Genre, string> = { combat: 'monstres', boss: 'le cœur', piege: 'danger', rencontre: "quelqu'un", entree: 'entrée', calme: 'calme', vide: 'rien' };

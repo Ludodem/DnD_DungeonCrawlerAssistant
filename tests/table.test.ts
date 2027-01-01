@@ -73,7 +73,7 @@ describe('fouille critique', () => {
 
   it("trouve quand même quelques pièces là où rien n'était caché, sans objet magique", () => {
     const p = partie('fort', 'FOUILLE', 'long');
-    const s = p.salles.find((x) => !x.cache && x.genre !== 'entree' && x.genre !== 'boss')!;
+    const s = p.salles.find((x) => !x.cache && !A.passagesCaches(x).length && x.genre !== 'entree' && x.genre !== 'boss')!;
     p.ici = s.id;
     A.fouiller(p, 0, 6, true);
     expect(s.fouillee).toBe(true);

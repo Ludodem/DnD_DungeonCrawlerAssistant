@@ -18,6 +18,8 @@ function aller(p: Partie, cible: number): void {
   for (let id = cible; id !== p.ici; id = prec.get(id)!) chemin.unshift(id);
   for (const id of chemin) {
     const s = A.salleIci(p);
+    // Un passage dérobé sur le chemin : on le tient pour trouvé.
+    A.revelerPassage(p, SORTIES.find((k) => s.portes[k]?.vers === id)!);
     A.forcerPorte(p, SORTIES.find((k) => s.portes[k]?.vers === id)!);
   }
 }
@@ -116,7 +118,8 @@ describe('salles calmes', () => {
     const p = partieAvec('plan');
     const s = calme(p, 'plan')!;
     aller(p, s.id);
-    const ailleurs = p.salles.find((x) => !x.exploree && x.etage === s.etage! + 1);
+    // Une salle derrière un passage dérobé ne figure sur aucun tracé.
+    const ailleurs = p.salles.find((x) => !x.exploree && x.etage === s.etage! + 1 && !Object.values(x.portes).every(A.cachee));
     const loin = p.salles.find((x) => !x.exploree && x.etage! > s.etage! + 1);
     if (ailleurs) expect(A.salleDevinee(p, ailleurs)).toBe(false);
     A.curiosite(p, true);
@@ -313,6 +316,16 @@ describe('donjons étalés', () => {
         expect(p.salles.filter((s) => (s.etage ?? 0) === fin && s.genre === 'combat').length, `${theme} ${g}`).toBeLessThanOrEqual(1);
         // Aucun escalier à moins de trois portes de l'entrée.
         for (const s of p.salles.filter((x) => (x.etage ?? 0) === 0 && (x.portes.H || x.portes.B))) expect(s.profondeur, `${theme} ${g}`).toBeGreaterThanOrEqual(3);
+      }
+      // Les salles de passage ne s'enfilent pas : trois à la file reste l'exception.
+      let files = 0;
+      for (let g = 0; g < 100; g++) {
+        const p = partie(theme, 'expedition', 100 + g);
+        const voisines = (s: Salle) => (['N', 'E', 'S', 'O'] as const).filter((k) => s.portes[k]).map((k) => p.salles[s.portes[k]!.vers]);
+        if (p.salles.some((b) => b.genre === 'vide' && voisines(b).filter((x) => x.genre === 'vide').length >= 2)) files++;
+      }
+      expect(files, theme).toBeLessThanOrEqual(12);
+      {
       }
       // Les autres longueurs, et les autres donjons, n'en ont pas.
       expect(partie(theme, 'long', 1).salles.some((s) => s.genre === 'vide')).toBe(false);

@@ -1,9 +1,9 @@
-import { DEFS, GABARITS, GABARITS_DURS, GABARITS_FACILES, THEMES, themeDe } from '../contenu';
+import { DEFS, GABARITS, GABARITS_DURS, GABARITS_FACILES, INDICES_PASSAGE, THEMES, themeDe } from '../contenu';
 import { casesDe, gabaritDe, peutAller } from './decor';
 import { base, budgetXp, DIFF, PALIER } from './echelle';
 import { valeurType } from './xp';
 import { type Alea, choisir, entier, hacher, melanger, mulberry } from './hasard';
-import type { Decor, Dir, Effet, Genre, Partie, Place, Reglages, Salle, Theme, TypeDecor, TypeSalle, Zone } from './types';
+import type { Decor, Dir, Effet, Genre, Partie, Place, Porte, Reglages, Salle, Theme, TypeDecor, TypeSalle, Zone } from './types';
 
 /*
  * Le donjon : des niveaux empilés, chacun fait de quelques salles reliées par des portes ; un escalier mène d'un
@@ -303,10 +303,6 @@ export function generer(c: Reglages): Salle[] {
       const autre = melanger(r, libres.filter((x) => enHaut(x) && x.genre !== 'vide'))[0];
       if (autre) echanger(s, autre);
     }
-    for (const s of libres.filter((x) => x.genre === 'vide' && enHaut(x) && auBout(x))) {
-      const autre = melanger(r, libres.filter((x) => enHaut(x) && x.genre !== 'vide' && !auBout(x)))[0];
-      if (autre) echanger(s, autre);
-    }
     // Le contenu ne se tasse pas au fond : un seul combat dans l'enfilade avant le cœur, et deux au moins au premier niveau.
     const auFond = (s: Salle) => (s.etage ?? 0) === E - 1;
     const paisible = (s: Salle) => s.genre === 'rencontre' || s.genre === 'piege' || s.genre === 'calme';
@@ -319,6 +315,39 @@ export function generer(c: Reglages): Salle[] {
       const cible = melanger(r, libres.filter((x) => enHaut(x) && paisible(x)))[0];
       if (!source || !cible) break;
       echanger(source, cible);
+    }
+    // Où mettre les salles de passage du premier niveau ? On cherche le rangement qui gêne le moins : d'abord pas
+    // trois à la file, ensuite pas au bout d'une branche (on y trouve quelque chose), enfin pas à l'escalier.
+    const voisines = (s: Salle) => ORDRE_DIRS.filter((k) => s.portes[k]).map((k) => salles[s.portes[k]!.vers]);
+    const duNiveau = libres.filter(enHaut);
+    const gene = () =>
+      duNiveau.reduce((n, b) => {
+        if (b.genre !== 'vide') return n;
+        return n + (voisines(b).filter((x) => x.genre === 'vide').length >= 2 ? 10 : 0) + (auBout(b) ? 2 : 0) + (b.portes[F.sens] ? 1 : 0);
+      }, 0);
+    for (let garde = 0; garde < 30; garde++) {
+      const avant = gene();
+      if (!avant) break;
+      let mieux: [Salle, Salle] | null = null;
+      let gain = 0;
+      for (const a of melanger(r, duNiveau.filter((x) => x.genre === 'vide'))) {
+        for (const b of melanger(r, duNiveau.filter((x) => x.genre !== 'vide'))) {
+          echanger(a, b);
+          const g = avant - gene();
+          echanger(a, b);
+          if (g > gain) [mieux, gain] = [[a, b], g];
+        }
+      }
+      if (!mieux) break;
+      echanger(mieux[0], mieux[1]);
+    }
+    // L'escalier du premier niveau : s'il reste dans une salle nue et qu'il y a un piège à cet étage, c'est lui qui le garde.
+    const descente = duNiveau.find((x) => x.genre === 'vide' && x.portes[F.sens]);
+    const piege = descente && melanger(r, duNiveau.filter((x) => x.genre === 'piege'))[0];
+    if (descente && piege) {
+      const avant = gene();
+      echanger(descente, piege);
+      if (gene() > avant + 2) echanger(descente, piege);
     }
   }
   /** Les salles qui prennent un type du thème ; les salles calmes et les salles de passage ont leur propre nom. */
@@ -563,6 +592,29 @@ export function generer(c: Reglages): Salle[] {
     if (s.id === 0) {
       const libre = (['S', 'O', 'E', 'N'] as Dir[]).find((k) => !s.portes[k]) ?? 'S';
       s.entree = { dir: libre, pos: surMur(libre) ? entier(r, 1, s.l - 2) : entier(r, 1, s.h - 2) };
+    }
+  }
+  // Des passages dérobés : une ou deux salles en cul-de-sac, hors du chemin du cœur, dont la porte ne se voit pas.
+  // Un tirage à part : il ne change rien au reste du donjon.
+  const nbSecrets = c.longueur === 'expedition' ? 2 : c.longueur === 'long' ? 1 : 0;
+  if (nbSecrets) {
+    const rs = mulberry(hacher(`${theme.id}|${c.graine.toUpperCase()}|${c.longueur}|secret`));
+    // Ni la très grande salle ni un combat de gardiens : ce sont les temps forts du donjon. Une salle qui porte une
+    // partie du rite ne passe qu'après les autres, et trois fois sur dix seulement.
+    const possibles = melanger(rs, autres.filter((s, i) => i > 0 && Object.keys(s.portes).length === 1 && s.genre !== 'vide' && !s.vaste && !s.special));
+    const avecPartie = rs() < 0.3;
+    const candidates = [...possibles.filter((s) => !s.piece), ...possibles.filter((s) => s.piece && avecPartie)];
+    const cachees: Salle[] = [];
+    for (const s of candidates) {
+      if (cachees.length >= nbSecrets) break;
+      const [k, porte] = Object.entries(s.portes)[0] as [Dir, Porte];
+      const devant = salles[porte.vers];
+      // Ni par un escalier, ni depuis l'entrée ; pas deux dans la même salle, et une seule qui cache une partie du rite.
+      if (estEscalier(k) || devant.id === 0 || cachees.some((x) => Object.values(x.portes)[0]!.vers === devant.id) || (s.piece && cachees.some((x) => x.piece))) continue;
+      const dd = choisir(rs, [13, 15]);
+      for (const q of [porte, devant.portes[DIRS[k].o]!]) Object.assign(q, { secret: true, verrou: false, dd });
+      if (rs() < 0.5) devant.texte += ` ${choisir(rs, INDICES_PASSAGE)}`;
+      cachees.push(s);
     }
   }
   for (const s of salles) amenager(r, s, projets.get(s.id)!);

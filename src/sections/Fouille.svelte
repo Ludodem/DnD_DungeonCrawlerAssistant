@@ -1,6 +1,7 @@
 <script lang="ts">
   import { positif } from '../lib/format';
   import { agir } from '../lib/partie.svelte';
+  import { nomSortie, SORTIES } from '../moteur/generation';
   import * as A from '../moteur/partie';
   import type { Partie, Salle } from '../moteur/types';
 
@@ -16,6 +17,8 @@
       !(salle.rencontre && salle.rencontre.etape === 'debut'),
   );
   let vingt = $state(false);
+  /** Les passages dérobés que la table a trouvés dans cette salle. */
+  const passages = $derived(SORTIES.filter((k) => salle.portes[k]?.secret && salle.portes[k]?.trouvee));
   function fouiller() {
     if (!positif(resultat) && !vingt) return;
     const v = positif(resultat) ? resultat : 20;
@@ -28,8 +31,11 @@
   <section class="card sec">
     <h3>Fouiller la salle</h3>
     {#if salle.fouillee}
-      <p>{salle.trouve ? `Vous trouvez ${salle.trouve}, ajoutés au butin.` : 'Vous ne trouvez rien de plus ici.'}</p>
-      {#if p.arbitre && salle.cache && !salle.cache.pris && !(salle.combat && !salle.combat.fini)}
+      {#each passages as k (k)}
+        <p class="flash"><b>Un passage dérobé.</b> Vous le trouvez derrière {nomSortie(k).replace(/^(la porte|l'escalier)/, 'le mur')} : il figure maintenant parmi les sorties.</p>
+      {/each}
+      <p>{salle.trouve ? `Vous trouvez ${salle.trouve}, ajoutés au butin.` : passages.length ? 'Rien d’autre ici.' : 'Vous ne trouvez rien de plus ici.'}</p>
+      {#if p.arbitre && ((salle.cache && !salle.cache.pris) || A.passagesCaches(salle).length) && !(salle.combat && !salle.combat.fini)}
         <div class="row"><button class="btn s" onclick={() => agir(A.fouillerTout)}>Arbitre : révéler ce qui restait caché</button></div>
       {/if}
     {:else}

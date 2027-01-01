@@ -1,3 +1,4 @@
+import { cachee } from '../moteur/partie';
 import { DEFS, themeDe } from '../contenu';
 import { regleDanger } from '../moteur/echelle';
 import type { Decor, Dir, Monstre, Partie, Salle, Zone } from '../moteur/types';
@@ -43,7 +44,7 @@ export function elements(p: Partie, s: Salle): Element[] {
     { cle: 'entree', nom: 'Votre entrée', regle: '' },
     { cle: 'porte', nom: 'Porte', regle: '' },
   ];
-  if (!(Object.keys(s.portes) as Dir[]).some((k) => !estEscalier(k))) out.splice(1, 1);
+  if (!(Object.keys(s.portes) as Dir[]).some((k) => !estEscalier(k) && !cachee(s.portes[k]))) out.splice(1, 1);
   const presents = new Set(s.decors.map((d) => d.t));
   for (const t of ['obstacle', 'abri', 'difficile', 'danger'] as const) if (presents.has(t)) out.push({ cle: t, nom: maj(s.noms[t]), regle: regleDuDecor(p, t) });
   for (const z of s.zones) out.push({ cle: z.t, nom: nomDeZone(z), regle: regleDeZone(z) });
@@ -68,7 +69,7 @@ export function decrireCase(p: Partie, s: Salle, x: number, y: number): { titre:
   for (const m of pionsPlaces(s)) if (ici(m.pos!)) lignes.push(`${m.label}, ${DEFS[m.type].nom} : sa position de départ.`);
   for (const k of Object.keys(s.portes) as Dir[]) {
     const porte = s.portes[k]!;
-    if (!ici(caseDuMur(s, k, porte.pos))) continue;
+    if (cachee(porte) || !ici(caseDuMur(s, k, porte.pos))) continue;
     const vers = p.salles[porte.vers];
     const suite = p.depuis === k ? 'vous êtes entrés par là' : porte.verrou ? 'elle est verrouillée' : vers?.exploree ? `elle mène à : ${vers.nom}` : "vous ne savez pas encore où elle mène";
     lignes.push(`${maj(nomSortie(k).replace(/^(la |l')/, ''))} : ${suite.replace(/\belle\b/g, estEscalier(k) ? 'il' : 'elle')}.`);

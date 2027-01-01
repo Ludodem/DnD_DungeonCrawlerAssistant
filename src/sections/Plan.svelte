@@ -6,7 +6,7 @@
   import { vivant } from '../moteur/combat';
   import { estMobile, hauteurDe, largeurDe, peutAller } from '../moteur/decor';
   import { caseDePorte, estEscalier } from '../moteur/generation';
-  import { deplacerDecor } from '../moteur/partie';
+  import { deplacerDecor, cachee } from '../moteur/partie';
   import type { Dir, Partie, Salle } from '../moteur/types';
 
   /* `mobile` : la table a demandé à déplacer les meubles ; ils se font alors glisser d'une case à l'autre. */
@@ -25,7 +25,7 @@
     return { x: m + salle.l * c - 7, y: m + pos * c, w: 14, h: c };
   }
   const portes = $derived([
-    ...(Object.keys(salle.portes) as Dir[]).filter((k) => !estEscalier(k)).map((k) => ({ ...cadre(k, salle.portes[k]!.pos), nom: k as string, entree: p.depuis === k })),
+    ...(Object.keys(salle.portes) as Dir[]).filter((k) => !estEscalier(k) && !cachee(salle.portes[k])).map((k) => ({ ...cadre(k, salle.portes[k]!.pos), nom: k as string, entree: p.depuis === k })),
     ...(salle.entree ? [{ ...cadre(salle.entree.dir, salle.entree.pos), nom: '↓', entree: !p.depuis }] : []),
   ]);
   /** Les escaliers vers un autre niveau : chacun occupe une case, dans un angle. */

@@ -7,7 +7,7 @@ import { etatsDans, phrasesDe } from './etats';
 import { ordre, passerLaMain } from './ordre';
 import { repartirTresors } from './tresor';
 import { de } from './hasard';
-import type { Don, Issue, Suite, Carac, Dir, EtatPj, Fait, Ligne, Monstre, Partie, Perso, Reglages, Salle } from './types';
+import type { Don, Issue, Suite, Carac, Dir, EtatPj, Fait, Ligne, Monstre, Partie, Perso, Porte, Reglages, Salle } from './types';
 import { valeur } from './xp';
 
 /* La partie et tout ce que la table peut y faire. Chaque action modifie la partie en place. */
@@ -77,7 +77,7 @@ function deverrouiller(p: Partie, s: Salle, dir: Dir): void {
 export function aller(p: Partie, dir: Dir): 'ok' | 'verrou' {
   const s = salleIci(p);
   const porte = s.portes[dir];
-  if (!porte) return 'ok';
+  if (!porte || cachee(porte)) return 'ok';
   if (porte.verrou) {
     if (!p.clef) return 'verrou';
     deverrouiller(p, s, dir);
@@ -668,7 +668,23 @@ export function curiosite(p: Partie, reussi: boolean): void {
   } else c.issue = C.reussite;
 }
 /** Le groupe sait-il ce qu'il y a dans cette salle sans y être entré ? Par le plan du donjon, ou par celui de son niveau. */
-export const salleDevinee = (p: Partie, s: Salle): boolean => p.plan || (p.etagesConnus ?? []).includes(s.etage ?? 0);
+export const salleDevinee = (p: Partie, s: Salle): boolean => (p.plan || (p.etagesConnus ?? []).includes(s.etage ?? 0)) && !Object.values(s.portes).every(cachee);
+
+/* ---------- passages dérobés ---------- */
+
+/** Un passage dérobé que la table n'a pas encore trouvé : il n'apparaît ni dans les sorties, ni sur le plan, ni sur la carte. */
+export const cachee = (porte: Porte | undefined): boolean => !!porte?.secret && !porte.trouvee;
+/** Les passages dérobés de cette salle qui restent à trouver. */
+export const passagesCaches = (s: Salle): Dir[] => SORTIES.filter((k) => cachee(s.portes[k]));
+/** La table trouve un passage dérobé (fouille réussie, ou décision de l'arbitre) : il devient une sortie comme une autre. */
+export function revelerPassage(p: Partie, dir: Dir): void {
+  const s = salleIci(p);
+  const porte = s.portes[dir];
+  if (!porte?.secret) return;
+  porte.trouvee = true;
+  const retour = p.salles[porte.vers].portes[DIRS[dir].o];
+  if (retour) retour.trouvee = true;
+}
 
 /* ---------- rencontres ---------- */
 
@@ -749,8 +765,11 @@ export function fouiller(p: Partie, valeur: number, d6 = de(6), critique = false
   if (!(valeur > 0 || critique) || s.fouillee) return;
   s.fouillee = true;
   s.trouve = '';
+  // Un passage dérobé se trouve comme une cache ; un 20 naturel le trouve à coup sûr.
+  const passages = passagesCaches(s).filter((k) => critique || valeur >= (s.portes[k]!.dd ?? 0));
+  for (const k of passages) revelerPassage(p, k);
   if (s.cache && !s.cache.pris && (critique || valeur >= (s.cache.dd ?? 0))) reveler(p, s);
-  else if (critique) {
+  else if (critique && !passages.length) {
     // Rien n'était caché ici : quelques pièces oubliées. De l'or seulement, les objets magiques ont leur budget.
     s.cache = { or: 5 * p.reglages.niveau + de(10), dd: 0 };
     reveler(p, s);
@@ -761,6 +780,7 @@ export function fouiller(p: Partie, valeur: number, d6 = de(6), critique = false
 export function fouillerTout(p: Partie): void {
   const s = salleIci(p);
   s.fouillee = true;
+  for (const k of passagesCaches(s)) revelerPassage(p, k);
   if (s.cache && !s.cache.pris) reveler(p, s);
 }
 function reveler(p: Partie, s: Salle): void {
@@ -805,7 +825,7 @@ export function repos(p: Partie, guet?: number, d6 = de(6)): void {
 }
 /** La porte ou l'escalier par où une patrouille arrive : de préférence depuis une salle que le groupe n'a pas encore vue. */
 function porteDePatrouille(p: Partie, s: Salle): Dir | null {
-  const dirs = SORTIES.filter((k) => s.portes[k]);
+  const dirs = SORTIES.filter((k) => s.portes[k] && !cachee(s.portes[k]));
   const ouvertes = dirs.filter((k) => !s.portes[k]!.verrou);
   const inconnues = ouvertes.filter((k) => !p.salles[s.portes[k]!.vers].exploree);
   const choix = inconnues.length ? inconnues : ouvertes.length ? ouvertes : dirs;

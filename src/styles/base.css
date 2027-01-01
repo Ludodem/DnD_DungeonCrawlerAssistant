@@ -222,3 +222,19 @@ button.chip.pj.on { background: var(--brine); border-color: var(--brine); color:
 .etats li > span { min-width: 0; }
 .chip.pj .nb, .medaillon .nb-etats { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--lamp); color: var(--on); font-size: 0.7rem; font-weight: 800; display: inline-grid; place-items: center; }
 .medaillon .nb-etats { position: absolute; top: -4px; left: -4px; border: 2px solid var(--surface); min-width: 22px; height: 22px; }
+
+/* La carte en pleine page : tous les niveaux connus, pour la regarder à plusieurs. */
+dialog.grande-carte { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 14px 14px 40px; border: 0; background: var(--bg); color: var(--ink); overflow: auto; }
+dialog.grande-carte::backdrop { background: var(--bg); }
+.tete-carte { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: -14px; padding: 10px 0; background: var(--bg); z-index: 1; }
+.niveau-grand { margin: 6px 0 22px; }
+.niveau-grand h3 { margin-bottom: 6px; }
+.niveau-grand svg { width: 100%; height: auto; max-height: 78vh; display: block; }
+/* En grand, le texte suit la taille des cases. */
+.niveau-grand .mx { font-size: calc(13px * var(--k, 1)); } .niveau-grand .mxu { font-size: calc(11px * var(--k, 1)); } .niveau-grand .me { font-size: calc(13px * var(--k, 1)); }
+.salles-vues { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 14px; padding: 0; margin: 8px 0 0; font-size: 0.92rem; }
+.salles-vues b { display: inline-block; min-width: 1.6em; color: var(--lamp); }
+.salles-vues li.ici { font-weight: 700; }
+/* Un passage dérobé déjà trouvé : un trait pointillé fin. */
+.msec { stroke-dasharray: 2 4; }
+

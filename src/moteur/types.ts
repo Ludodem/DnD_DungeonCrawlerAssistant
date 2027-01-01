@@ -26,6 +26,10 @@ export interface Porte {
   /** Case de la porte le long de son mur. */
   pos: number;
   verrou: boolean;
+  /** Un passage dérobé : tant que la table ne l'a pas trouvé (`trouvee`), il n'apparaît nulle part. `dd` : la fouille à réussir. */
+  secret?: boolean;
+  trouvee?: boolean;
+  dd?: number;
 }
 export interface Decor {
   t: TypeDecor;
