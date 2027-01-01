@@ -58,6 +58,7 @@
     <h3 class="pousse">Combat, round {f.round}</h3>
     {#if !f.fini}<button class="btn" onclick={() => agir(A.roundSuivant)}>Round suivant</button>{/if}
   </div>
+  {#if salle.vaste && !f.fini && f.round === 1}<p class="flash"><b>Très grande salle.</b> Placez les ennemis loin de la porte par laquelle vous entrez, ceux qui tirent au plus loin. À vous de traverser sous leurs tirs, de vous abriter ou de leur répondre à distance.</p>{/if}
   {#if f.surprise && !f.fini && f.round === 1}<p class="flash"><b>Vous êtes surpris.</b> Chaque personnage lance son initiative avec un désavantage.</p>{/if}
   {#if p.persos?.length && !f.fini}
     {#key `${salle.id}:${f.num}`}<Initiative {p} {salle} />{/key}

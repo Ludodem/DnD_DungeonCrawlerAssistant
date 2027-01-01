@@ -274,9 +274,11 @@ export function generer(c: Reglages): Salle[] {
       }
     }
   }
+  const petites = new Set<number>();
   typees.forEach((s, i) => {
     const relief = reliefs[i] ?? 0;
     const type = types.get(i)!;
+    if (type.petit) petites.add(s.id);
     s.nom = type.n;
     s.texte = `${type.t} ${choisir(r, type.details)}${r() < 0.65 ? ` ${choisir(r, theme.ambiances)}` : ''}`;
     s.noms = { ...theme.noms, ...type.noms };
@@ -386,11 +388,32 @@ export function generer(c: Reglages): Salle[] {
     });
   }
 
+  // Une expédition a sa très grande salle : un combat ordinaire, loin de l'entrée, où des tireurs tiennent le
+  // terrain. Si aucun combat ordinaire n'a de tireurs, elle échange sa composition avec une salle qui en a.
+  if (c.longueur === 'expedition') {
+    const tire = (s: Salle) => !!s.gabarit && GABARITS[s.gabarit].some(([chassis]) => chassis === 'tireur');
+    const ordinaires = autres.filter((s) => s.genre === 'combat' && !s.special && !(vestibule && s === autres[0]));
+    // D'abord une pièce qu'on imagine grande, loin de l'entrée ; les tireurs, on peut toujours les y amener.
+    const note = (s: Salle) => (petites.has(s.id) ? 0 : 8) + (s.profondeur >= 2 ? 4 : 0) + (tire(s) ? 2 : 0) + Math.min(2, projets.get(s.id)!.relief) + (s.piece ? 0 : 1);
+    const grande = [...ordinaires].sort((a, b) => note(b) - note(a))[0];
+    if (grande) {
+      if (!tire(grande)) {
+        const autre = autres.find((s) => s !== grande && tire(s));
+        const voulu = autre?.gabarit ?? 'gardes';
+        if (autre) autre.gabarit = grande.gabarit;
+        grande.gabarit = voulu;
+      }
+      grande.vaste = true;
+      grande.texte += ' La salle est immense : on en distingue mal le fond.';
+    }
+  }
+
   // Les dimensions (plus grandes pour une salle construite), les portes, les verrous.
   let verrous = 0;
   for (const s of salles) {
     const relief = projets.get(s.id)!.relief;
-    if (s.genre === 'boss') [s.l, s.h] = [10, 9];
+    if (s.vaste) [s.l, s.h] = [entier(r, 15, 17), entier(r, 11, 12)];
+    else if (s.genre === 'boss') [s.l, s.h] = [10, 9];
     else if (relief >= 2) [s.l, s.h] = [entier(r, 8, 10), entier(r, 6, 8)];
     else [s.l, s.h] = [entier(r, 6, 10), entier(r, 5, 8)];
   }
@@ -629,7 +652,19 @@ function atelier(r: Alea, s: Salle, haut: string, bas: string) {
       return true;
     },
   };
-  return { decors, zones, fabriquer: (plan: string) => (fabriques[plan] ?? fabriques.vide)() };
+  return {
+    decors,
+    zones,
+    fabriquer: (plan: string) => {
+      if (!(fabriques[plan] ?? fabriques.vide)()) return false;
+      // Une très grande salle reste jouable à pied : de quoi s'abriter en la traversant sous les tirs.
+      if (s.vaste) {
+        semis('abri', entier(r, 4, 6));
+        semis('obstacle', entier(r, 2, 4));
+      }
+      return true;
+    },
+  };
 }
 
 export const zoneEn = (zones: Zone[], x: number, y: number): Zone | undefined => zones.find((z) => x >= z.x && x < z.x + z.l && y >= z.y && y < z.y + z.h);

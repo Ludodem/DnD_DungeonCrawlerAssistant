@@ -69,3 +69,9 @@ Outil de table pour jouer un donjon de D&D 2024 sans maître du jeu. Ludovic en 
 - La concentration d'un ennemi se joue toute seule dans `infligerDegats` : sauvegarde de Constitution, DD 10 ou la moitié des dégâts, et le sort prend fin sur un échec. Le résultat s'écrit dans le même message que les dégâts.
 
 - Qui a été touché : chaque note du journal (`subi`) se rattache à une attaque par `refLigne`, bâtie sur `m.refTour` / `m.refReac`, des numéros uniques dans la partie (`p.seqCoup`). Ne jamais revenir à une clé faite du nom du pion et du numéro de son tour : les pions reprennent les mêmes noms à chaque combat, et les notes d'un ancien combat réapparaissaient cochées. Un appui remplace la note (touché, critique, rien), il n'en ajoute jamais ; elle est écrite sur le moment, pas à la fin du round ni du combat.
+
+## La très grande salle (expédition)
+
+- Chaque expédition a une salle `vaste` et une seule : 15 à 17 cases sur 11 à 12, un combat ordinaire (ni l'entrée, ni le cœur, ni un combat de gardiens), de préférence loin de l'entrée. Sa composition comporte toujours des tireurs : si besoin elle échange son gabarit avec une salle qui en a.
+- Un type de salle marqué `petit` (cuisines, réserve, vestiaire…) ne devient pas la très grande salle. Garder au plus deux types `petit` par thème : il faut toujours un combat ordinaire qui ne le soit pas.
+- Elle reçoit des abris et des obstacles en plus de son plan, pour qu'on puisse la traverser sous les tirs. L'écran de combat y affiche une consigne de placement au premier round : l'outil ne place pas les pions, c'est la table qui le fait.

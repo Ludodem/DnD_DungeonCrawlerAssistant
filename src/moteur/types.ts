@@ -180,6 +180,8 @@ export interface Salle {
   piece?: { i: number; prise: boolean; perdue?: boolean; lien?: 'dit' | 'rate' };
   /** Un repos court pris ici ne peut pas être interrompu. */
   abri?: boolean;
+  /** Une très grande salle, où l'on se bat de loin : une par expédition. */
+  vaste?: boolean;
   id: number;
   /** Position sur la carte du donjon. */
   x: number;
@@ -507,6 +509,8 @@ export interface DefScene {
 export interface TypeSalle {
   n: string;
   ou?: Place;
+  /** Une pièce qu'on n'imagine pas immense : elle ne devient pas la très grande salle d'une expédition. */
+  petit?: boolean;
   /** La phrase qui pose la salle. */
   t: string;
   /** Détails d'ambiance propres à cette salle : on en tire un. */
