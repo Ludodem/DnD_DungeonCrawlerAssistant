@@ -591,7 +591,7 @@ export interface Theme {
    * niveaux au plus, la grille d'un niveau, et la phrase qui signale l'escalier qui continue ou celui qui ramène. `niveaux` : le nom du premier niveau, de ceux du milieu
    * et du dernier, quand « étage » ou « sous-sol » ne conviennent pas.
    */
-  forme: { sens: 'H' | 'B'; parEtage: number; max: number; l: number; h: number; suite: string; retour: string; niveaux?: [string, string, string] };
+  forme: { sens: 'H' | 'B'; parEtage: number; max: number; l: number; h: number; etale?: boolean; suite: string; retour: string; niveaux?: [string, string, string] };
   /** La famille de tables d'objets magiques du DMG qui colle au thème. */
   famille: string;
 }

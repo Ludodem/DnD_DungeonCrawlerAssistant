@@ -251,3 +251,42 @@ describe('scènes', () => {
     expect(A.salleDevinee(autre.p, autre.s)).toBe(true);
   });
 });
+
+describe('donjons étalés', () => {
+  const partie = (theme: string, longueur: 'moyen' | 'long' | 'expedition', g: number) => A.nouvellePartie({ theme, n: 6, niveau: 5, difficulte: 'std', longueur, graine: `ETALE${g}` });
+  const surLeNiveau = (s: { portes: object }) => Object.keys(s.portes).filter((k) => k !== 'H' && k !== 'B').length;
+
+  it("le premier niveau du temple et de la forteresse s'étale en étoile : une entrée, un carrefour, des branches courtes", () => {
+    for (const theme of ['temple', 'fort']) {
+      for (const longueur of ['moyen', 'long', 'expedition'] as const) {
+        for (let g = 0; g < 40; g++) {
+          const p = partie(theme, longueur, g);
+          const premier = p.salles.filter((s) => (s.etage ?? 0) === 0);
+          const ailleurs = p.salles.filter((s) => (s.etage ?? 0) > 0);
+          const ou = `${theme} ${longueur} ${g}`;
+          // La moitié du donjon, ou presque, est au premier niveau.
+          expect(premier.length, ou).toBeGreaterThanOrEqual(Math.floor(p.salles.length / 2) - 1);
+          expect(premier.length, ou).toBeGreaterThan(ailleurs.length / 2);
+          // L'entrée n'a qu'une porte, et elle donne sur un carrefour à quatre portes.
+          expect(surLeNiveau(p.salles[0]), ou).toBe(1);
+          const carrefour = p.salles[Object.values(p.salles[0].portes)[0]!.vers];
+          expect(surLeNiveau(carrefour), ou).toBe(4);
+          // Pas de couloir : aucune salle du niveau n'est à plus de trois portes de l'entrée.
+          for (const s of premier) expect(s.profondeur, ou).toBeLessThanOrEqual(3);
+        }
+      }
+    }
+  });
+
+  it('le dernier niveau est court, et le cœur est au bout', () => {
+    for (const theme of ['temple', 'fort']) {
+      for (let g = 0; g < 40; g++) {
+        const p = partie(theme, 'expedition', g);
+        const fin = Math.max(...p.salles.map((s) => s.etage ?? 0));
+        const dernier = p.salles.filter((s) => (s.etage ?? 0) === fin);
+        expect(dernier).toHaveLength(3);
+        expect(dernier.some((s) => s.genre === 'boss')).toBe(true);
+      }
+    }
+  });
+});

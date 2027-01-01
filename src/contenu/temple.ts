@@ -100,7 +100,7 @@ export const temple: Theme = {
   },
   clef: { n: 'Clef de chantre', t: 'Ouvre les portes verrouillées du temple.' },
   coffre: "un coffre d'écorce cerclé de racines",
-  forme: { sens: 'B', parEtage: 5, max: 3, l: 3, h: 3, suite: "Dans un angle, un escalier taillé dans une racine s'enfonce vers le niveau du dessous.", retour: "Dans un angle, l'escalier taillé dans une racine remonte vers le niveau du dessus.", niveaux: ['Sous la Souche', 'Les racines', 'Le pivot'] },
+  forme: { sens: 'B', parEtage: 5, max: 3, l: 5, h: 3, etale: true, suite: "Dans un angle, un escalier taillé dans une racine s'enfonce vers le niveau du dessous.", retour: "Dans un angle, l'escalier taillé dans une racine remonte vers le niveau du dessus.", niveaux: ['Sous la Souche', 'Les racines', 'Le pivot'] },
   rite: {
     quoi: 'Cœur',
     pieces: [

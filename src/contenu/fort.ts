@@ -76,7 +76,7 @@ export const fort: Theme = {
   },
   clef: { n: 'Clef du geôlier', t: 'Ouvre les portes verrouillées du fort.' },
   coffre: "un coffre de solde aux armes de la Compagnie",
-  forme: { sens: 'H', parEtage: 5, max: 3, l: 3, h: 3, suite: "Dans un angle, un escalier de pierre monte à l'enceinte du dessus.", retour: "Dans un angle, l'escalier de pierre redescend à l'enceinte du dessous.", niveaux: ['Enceinte basse', 'Enceinte médiane', 'Enceinte haute'] },
+  forme: { sens: 'H', parEtage: 5, max: 3, l: 5, h: 3, etale: true, suite: "Dans un angle, un escalier de pierre monte à l'enceinte du dessus.", retour: "Dans un angle, l'escalier de pierre redescend à l'enceinte du dessous.", niveaux: ['Enceinte basse', 'Enceinte médiane', 'Enceinte haute'] },
   scenes: SCENES.fort,
   curiosites: {
     plan: { n: 'Salle des rondes', t: "Une table, un banc, un râtelier vide. Un registre de garde est resté ouvert : des tours de ronde, des noms de portes, un croquis au charbon dans la marge.", test: 'Investigation ou Histoire', reussite: "Le croquis montre les portes et les postes, tels qu'on les apprend aux recrues." },

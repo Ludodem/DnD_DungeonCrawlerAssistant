@@ -111,25 +111,63 @@ export function generer(c: Reglages): Salle[] {
   const E = Math.min(F.max, Math.max(2, Math.round(N / F.parEtage)));
   const tailles = Array.from({ length: E }, (_, e) => Math.floor(N / E) + (e < N % E ? 1 : 0));
   const plafond = Math.min(F.l * F.h, F.parEtage + 1);
-  for (let i = 0; i < E; i++) {
-    const a = entier(r, 0, E - 1);
-    const b = entier(r, 0, E - 1);
-    if (a !== b && tailles[a] > 2 && tailles[b] < plafond && r() < 0.5) {
-      tailles[a]--;
-      tailles[b]++;
+  /** Un donjon étalé : un premier niveau large, en étoile autour d'un carrefour, et un dernier niveau effilé. */
+  const etale = !!F.etale && F.l >= 3 && F.h >= 2;
+  if (etale) {
+    const dernier = E >= 3 ? 3 : Math.max(2, Math.round(N * 0.36));
+    const premier = E >= 3 ? Math.ceil(N / 2) : N - dernier;
+    const milieu = E - 2;
+    for (let e = 0; e < E; e++) tailles[e] = e === 0 ? premier : e === E - 1 ? dernier : Math.floor((N - premier - dernier) / milieu) + (e - 1 < (N - premier - dernier) % milieu ? 1 : 0);
+    // Parfois une salle de moins au premier niveau, au profit du suivant.
+    if (E >= 3 && r() < 0.35) {
+      tailles[0]--;
+      tailles[1]++;
+    }
+  } else {
+    for (let i = 0; i < E; i++) {
+      const a = entier(r, 0, E - 1);
+      const b = entier(r, 0, E - 1);
+      if (a !== b && tailles[a] > 2 && tailles[b] < plafond && r() < 0.5) {
+        tailles[a]--;
+        tailles[b]++;
+      }
     }
   }
 
   // Le tracé, niveau par niveau : on pousse des salles au hasard depuis l'arrivée, on ajoute une boucle ou deux,
   // puis on place l'escalier loin de l'arrivée. Il débouche à la même place au niveau suivant.
-  let depart: [number, number] = [entier(r, 0, F.l - 1), F.h - 1];
+  // Étalé : l'entrée n'est jamais dans un angle, pour que le carrefour qui la suit ait de la place de chaque côté.
+  let depart: [number, number] = [etale ? entier(r, 1, F.l - 2) : entier(r, 0, F.l - 1), F.h - 1];
   let escalier: Salle | null = null;
   for (let e = 0; e < E; e++) {
     const niveau = [ajouter(depart[0], depart[1], e)];
     if (escalier) relier(escalier, niveau[0], F.sens);
+    const etoile = etale && e === 0;
+    const effile = etale && e === E - 1 && e > 0;
+    // En étoile : l'entrée donne sur un carrefour, et tout le reste pousse autour de lui.
+    let carrefour: Salle | null = null;
+    if (etoile && tailles[e] > 1) {
+      carrefour = ajouter(depart[0], depart[1] - 1, e);
+      relier(niveau[0], carrefour, 'N');
+      niveau.push(carrefour);
+    }
+    const aDeLaPlace = (a: Salle) => ORDRE_DIRS.some((k) => a.x + DIRS[k].dx >= 0 && a.y + DIRS[k].dy >= 0 && a.x + DIRS[k].dx < F.l && a.y + DIRS[k].dy < F.h && !en[`${e}:${a.x + DIRS[k].dx},${a.y + DIRS[k].dy}`]);
+    const voisines = (a: Salle) => Object.values(a.portes).map((q) => salles[q.vers]);
     for (let garde = 0; niveau.length < tailles[e] && garde < 500; garde++) {
+      let a: Salle;
+      if (carrefour) {
+        // D'abord les branches du carrefour, puis on les prolonge d'une salle : jamais plus loin, ce n'est pas un couloir.
+        const branches = voisines(carrefour).filter((x) => x !== niveau[0]);
+        const proches = branches.filter(aDeLaPlace);
+        if (aDeLaPlace(carrefour) && (branches.length < 3 || !proches.length)) a = carrefour;
+        else if (proches.length) a = choisir(r, proches);
+        else a = choisir(r, niveau.slice(1));
+      } else if (effile && r() < 0.8) {
+        // Effilé : on prolonge la dernière salle posée.
+        a = niveau[niveau.length - 1];
+      }
       // Avec une salle du seuil, l'entrée n'a qu'une issue : tout le reste pousse au-delà.
-      const a = choisir(r, vestibule && e === 0 && niveau.length > 1 ? niveau.slice(1) : niveau);
+      else a = choisir(r, vestibule && e === 0 && niveau.length > 1 ? niveau.slice(1) : niveau);
       for (const k of melanger(r, ORDRE_DIRS)) {
         const x = a.x + DIRS[k].dx;
         const y = a.y + DIRS[k].dy;
@@ -141,11 +179,11 @@ export function generer(c: Reglages): Salle[] {
       }
     }
     let boucles = 0;
-    const maxBoucles = niveau.length >= 5 ? 2 : 1;
+    const maxBoucles = etoile || effile ? 1 : niveau.length >= 5 ? 2 : 1;
     for (const a of niveau) {
       for (const k of ['E', 'S'] as Dir[]) {
         const b = en[`${e}:${a.x + DIRS[k].dx},${a.y + DIRS[k].dy}`];
-        if (b && !a.portes[k] && boucles < maxBoucles && !(vestibule && (a.id === 0 || b.id === 0)) && r() < 0.5) {
+        if (b && !a.portes[k] && boucles < maxBoucles && !((vestibule || etoile) && (a.id === 0 || b.id === 0)) && r() < (effile ? 0.2 : 0.5)) {
           relier(a, b, k);
           boucles++;
         }
