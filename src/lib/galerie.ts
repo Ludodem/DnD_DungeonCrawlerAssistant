@@ -16,6 +16,7 @@ const DESCRIPTIONS: Record<string, string> = {
   'portrait-4': 'Armure, chapeau pointu et bâton',
   'portrait-5': 'Poings levés, oiseau de feu',
   'portrait-6': 'Longue tresse, épée à deux mains',
+  'portrait-7': 'Écailles pâles, poing de lumière',
 };
 
 const fichiers = import.meta.glob<string>('../assets/portraits/*.{jpg,jpeg,png,webp}', { eager: true, query: '?url', import: 'default' });

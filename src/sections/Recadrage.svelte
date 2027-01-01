@@ -6,8 +6,13 @@
    * Le portrait d'un personnage, en deux temps. D'abord l'image : une de la galerie du groupe, ou un fichier de
    * l'appareil. Puis le cadrage : l'image glisse sous un médaillon rond, on zoome à la molette, au curseur ou
    * en pinçant. Ce qu'on voit dans le rond est ce qui sera gardé.
+   *
+   * À zoom 1, la largeur de l'image remplit le médaillon. Sur un portrait serré, où le visage occupe déjà toute la
+   * largeur, cela ne suffit pas à le voir en entier : on peut donc dézoomer en dessous de 1. L'image ne couvre
+   * alors plus tout le rond, et ses bords sont comblés par sa teinte moyenne.
    */
   const VUE = 260;
+  const ZOOM_MIN = 0.55;
   const ZOOM_MAX = 4;
   const demande = $derived(recadrage.demande);
 
@@ -20,6 +25,8 @@
   let dx = $state(0);
   let dy = $state(0);
   let erreur = $state('');
+  /** La teinte moyenne de l'image : ce qui comble le médaillon quand elle ne le couvre pas. */
+  let fond = $state('#14110d');
 
   /** À zoom 1, le petit côté de l'image remplit exactement le médaillon. */
   const echelle = $derived(largeur && hauteur ? (VUE / Math.min(largeur, hauteur)) * zoom : 1);
@@ -27,14 +34,14 @@
     const max = Math.max(0, (cote * echelle - VUE) / 2);
     return Math.min(max, Math.max(-max, v));
   };
-  /** L'image couvre toujours tout le médaillon : on ne peut pas la faire glisser au-delà de ses bords. */
+  /** On ne fait pas glisser l'image au-delà de ses bords ; plus étroite que le médaillon, elle reste centrée. */
   function placer(x: number, y: number) {
     dx = borne(x, largeur);
     dy = borne(y, hauteur);
   }
   function zoomer(z: number) {
     const avant = zoom;
-    zoom = Math.min(ZOOM_MAX, Math.max(1, z));
+    zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
     // On zoome autour du centre du médaillon.
     placer((dx * zoom) / avant, (dy * zoom) / avant);
   }
@@ -69,9 +76,24 @@
     largeur = image.naturalWidth;
     hauteur = image.naturalHeight;
     zoom = 1;
+    fond = teinte(image);
     // Au départ, plutôt le haut de l'image : c'est là qu'est le visage sur un portrait en pied.
     dx = 0;
     dy = Math.max(0, (hauteur * (VUE / Math.min(largeur, hauteur)) - VUE) / 4);
+  }
+
+  /** La teinte moyenne d'une image : on la réduit à un seul point. */
+  function teinte(img: HTMLImageElement): string {
+    try {
+      const point = document.createElement('canvas');
+      point.width = point.height = 1;
+      const ctx = point.getContext('2d')!;
+      ctx.drawImage(img, 0, 0, 1, 1);
+      const [r, v, b] = ctx.getImageData(0, 0, 1, 1).data;
+      return `rgb(${r}, ${v}, ${b})`;
+    } catch {
+      return '#14110d';
+    }
   }
 
   // Glisser à un doigt ou à la souris, pincer à deux doigts.
@@ -118,10 +140,14 @@
 
   function valider() {
     if (!demande || !image || !largeur) return;
-    const cote = VUE / echelle;
     const toile = document.createElement('canvas');
     toile.width = toile.height = COTE;
-    toile.getContext('2d')!.drawImage(image, largeur / 2 - dx / echelle - cote / 2, hauteur / 2 - dy / echelle - cote / 2, cote, cote, 0, 0, COTE, COTE);
+    const ctx = toile.getContext('2d')!;
+    // Le fond d'abord, puis l'image entière posée là où on la voit dans le médaillon : ce qui dépasse est coupé.
+    const f = COTE / VUE;
+    ctx.fillStyle = fond;
+    ctx.fillRect(0, 0, COTE, COTE);
+    ctx.drawImage(image, (VUE / 2 + dx - (largeur * echelle) / 2) * f, (VUE / 2 + dy - (hauteur * echelle) / 2) * f, largeur * echelle * f, hauteur * echelle * f);
     if (enregistrerPortrait(demande.nom, toile.toDataURL('image/jpeg', 0.85))) annulerRecadrage();
     else erreur = "Le portrait n'a pas pu être enregistré sur cet appareil.";
   }
@@ -150,7 +176,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
     <div
       class="vue"
-      style="width: {VUE}px; height: {VUE}px"
+      style="width: {VUE}px; height: {VUE}px; background-color: {fond}"
       role="application"
       aria-label="Cadrage du portrait : les flèches déplacent l'image, plus et moins règlent le zoom"
       tabindex="0"
@@ -173,7 +199,7 @@
     </div>
     <label class="zoom">
       <span class="lab">Zoom</span>
-      <input type="range" min="1" max={ZOOM_MAX} step="0.01" value={zoom} oninput={(e) => zoomer(Number(e.currentTarget.value))} />
+      <input type="range" min={ZOOM_MIN} max={ZOOM_MAX} step="0.01" value={zoom} oninput={(e) => zoomer(Number(e.currentTarget.value))} />
     </label>
     {#if erreur}<p class="flash" role="alert">{erreur}</p>{/if}
     <div class="row">
