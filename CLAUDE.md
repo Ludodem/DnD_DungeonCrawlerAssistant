@@ -79,6 +79,6 @@ Outil de table pour jouer un donjon de D&D 2024 sans maître du jeu. Ludovic en 
 
 ## Donjons étalés (`forme.etale`)
 
-- Le temple et la forteresse ont `etale: true` sur une grille de 5 × 3. Leur premier niveau porte environ la moitié des salles, en étoile : l'entrée n'a qu'une porte, elle donne sur un carrefour à quatre portes, et chaque branche fait une ou deux salles (jamais plus de trois portes depuis l'entrée). Le dernier niveau est effilé : trois salles en expédition, le cœur au bout. Les niveaux intermédiaires gardent le tracé au hasard.
+- Le temple et la forteresse ont `etale: true` sur une grille de 5 × 3. Leur premier niveau porte environ la moitié des salles, en étoile : l'entrée n'a qu'une porte, elle donne sur un carrefour à quatre portes, et chaque branche fait une ou deux salles (jamais plus de trois portes depuis l'entrée). Le dernier niveau est effilé : une enfilade (trois salles en expédition), un seul escalier pour y arriver, le cœur au bout. Les niveaux intermédiaires gardent le tracé au hasard.
 - Les autres donjons (saline, tour, crypte) gardent leur tracé d'origine ; le code ne tire pas un dé de plus pour eux.
 - Ne jamais montrer à Ludovic le tracé d'une graine qu'il va jouer : pour lui faire juger une forme, tirer des graines jetables et n'en montrer que la silhouette (ni noms de salles, ni contenu, ni la graine).

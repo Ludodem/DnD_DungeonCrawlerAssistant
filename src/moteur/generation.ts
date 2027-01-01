@@ -162,8 +162,8 @@ export function generer(c: Reglages): Salle[] {
         if (aDeLaPlace(carrefour) && (branches.length < 3 || !proches.length)) a = carrefour;
         else if (proches.length) a = choisir(r, proches);
         else a = choisir(r, niveau.slice(1));
-      } else if (effile && r() < 0.8) {
-        // Effilé : on prolonge la dernière salle posée.
+      } else if (effile && aDeLaPlace(niveau[niveau.length - 1])) {
+        // Effilé : une enfilade. On prolonge toujours la dernière salle posée, et le cœur sera au bout.
         a = niveau[niveau.length - 1];
       }
       // Avec une salle du seuil, l'entrée n'a qu'une issue : tout le reste pousse au-delà.
@@ -183,7 +183,7 @@ export function generer(c: Reglages): Salle[] {
     for (const a of niveau) {
       for (const k of ['E', 'S'] as Dir[]) {
         const b = en[`${e}:${a.x + DIRS[k].dx},${a.y + DIRS[k].dy}`];
-        if (b && !a.portes[k] && boucles < maxBoucles && !((vestibule || etoile) && (a.id === 0 || b.id === 0)) && r() < (effile ? 0.2 : 0.5)) {
+        if (b && !a.portes[k] && boucles < maxBoucles && !((vestibule || etoile) && (a.id === 0 || b.id === 0)) && !effile && r() < 0.5) {
           relier(a, b, k);
           boucles++;
         }
@@ -198,7 +198,8 @@ export function generer(c: Reglages): Salle[] {
   }
   // Sur les niveaux larges, parfois un second escalier, là où deux salles se superposent : un autre chemin.
   if (F.l * F.h >= 6) {
-    for (let e = 0; e < E - 1; e++) {
+    // Jamais vers un dernier niveau effilé : on n'y arrive que par le bout de l'enfilade.
+    for (let e = 0; e < E - (etale ? 2 : 1); e++) {
       const paires = salles
         .filter((a) => a.etage === e && !a.portes[F.sens] && !(vestibule && a.id === 0))
         .map((a) => [a, en[`${e + 1}:${a.x},${a.y}`]] as const)

@@ -285,7 +285,12 @@ describe('donjons étalés', () => {
         const fin = Math.max(...p.salles.map((s) => s.etage ?? 0));
         const dernier = p.salles.filter((s) => (s.etage ?? 0) === fin);
         expect(dernier).toHaveLength(3);
-        expect(dernier.some((s) => s.genre === 'boss')).toBe(true);
+        // Une enfilade : un seul escalier y mène, chaque salle n'a que deux voisines au plus, et le cœur est au bout.
+        expect(dernier.filter((s) => s.portes.H || s.portes.B)).toHaveLength(1);
+        for (const s of dernier) expect(surLeNiveau(s)).toBeLessThanOrEqual(2);
+        const coeur = dernier.find((s) => s.genre === 'boss')!;
+        expect(surLeNiveau(coeur)).toBe(1);
+        expect(coeur.portes.H ?? coeur.portes.B).toBeUndefined();
       }
     }
   });
