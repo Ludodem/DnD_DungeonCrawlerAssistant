@@ -36,6 +36,10 @@ export function nomEtage(p: Pick<Partie, 'reglages' | 'salles'>, e: number): str
 }
 /** Le nombre de salles, entrée et cœur compris. */
 export const TAILLES: Record<Reglages['longueur'], number> = { court: 5, moyen: 8, long: 11, expedition: 14 };
+/** Une expédition dans un donjon étalé ajoute des salles de passage à son premier niveau : autant que le thème en décrit, sept au plus. */
+const nbVides = (theme: Theme, longueur: Reglages['longueur']): number => (theme.forme.etale && longueur === 'expedition' ? Math.min(7, theme.vides?.length ?? 0) : 0);
+/** Le nombre de salles d'un donjon, salles de passage comprises. */
+export const nbSalles = (theme: Theme, longueur: Reglages['longueur']): number => TAILLES[longueur] + nbVides(theme, longueur);
 /** Ce qu'on trouve entre l'entrée et le cœur. Une salle calme ne coûte rien et rapporte quelque chose à qui s'y arrête. */
 const GENRES: Record<Reglages['longueur'], Genre[]> = {
   court: ['combat', 'combat', 'rencontre'],
@@ -89,7 +93,9 @@ function distances(depart: Salle, salles: Salle[], etage: number): Map<number, n
 export function generer(c: Reglages): Salle[] {
   const theme = THEMES[c.theme] ?? THEMES.saline;
   const r = mulberry(hacher(`${theme.id}|${c.graine.toUpperCase()}|${c.longueur}`));
+  // Le donjon proprement dit, puis les salles de passage qui étalent son premier niveau.
   const N = TAILLES[c.longueur];
+  const vides = nbVides(theme, c.longueur);
   const salles: Salle[] = [];
   const en: Record<string, Salle> = {};
   const F = theme.forme;
@@ -123,6 +129,7 @@ export function generer(c: Reglages): Salle[] {
       tailles[0]--;
       tailles[1]++;
     }
+    tailles[0] += vides;
   } else {
     for (let i = 0; i < E; i++) {
       const a = entier(r, 0, E - 1);
@@ -137,7 +144,11 @@ export function generer(c: Reglages): Salle[] {
   // Le tracé, niveau par niveau : on pousse des salles au hasard depuis l'arrivée, on ajoute une boucle ou deux,
   // puis on place l'escalier loin de l'arrivée. Il débouche à la même place au niveau suivant.
   // Étalé : l'entrée n'est jamais dans un angle, pour que le carrefour qui la suit ait de la place de chaque côté.
-  let depart: [number, number] = [etale ? entier(r, 1, F.l - 2) : entier(r, 0, F.l - 1), F.h - 1];
+  // Sur une grande grille, l'entrée est vers le milieu, et parfois une rangée plus haut : des branches passent derrière elle.
+  const milieu = Math.floor((F.l - 1) / 2);
+  let depart: [number, number] = etale
+    ? [Math.min(F.l - 2, Math.max(1, milieu + entier(r, -1, 1))), F.h - 1 - (F.h >= 5 ? entier(r, 0, 1) : 0)]
+    : [entier(r, 0, F.l - 1), F.h - 1];
   let escalier: Salle | null = null;
   for (let e = 0; e < E; e++) {
     const niveau = [ajouter(depart[0], depart[1], e)];
@@ -151,18 +162,50 @@ export function generer(c: Reglages): Salle[] {
       relier(niveau[0], carrefour, 'N');
       niveau.push(carrefour);
     }
-    const aDeLaPlace = (a: Salle) => ORDRE_DIRS.some((k) => a.x + DIRS[k].dx >= 0 && a.y + DIRS[k].dy >= 0 && a.x + DIRS[k].dx < F.l && a.y + DIRS[k].dy < F.h && !en[`${e}:${a.x + DIRS[k].dx},${a.y + DIRS[k].dy}`]);
-    const voisines = (a: Salle) => Object.values(a.portes).map((q) => salles[q.vers]);
+    const libre = (x: number, y: number) => x >= 0 && y >= 0 && x < F.l && y < F.h && !en[`${e}:${x},${y}`];
+    const aDeLaPlace = (a: Salle) => ORDRE_DIRS.some((k) => libre(a.x + DIRS[k].dx, a.y + DIRS[k].dy));
+    /** Combien de salles touchent déjà cette case. Une seule : la case prolonge une branche sans se coller à une autre. */
+    const contacts = (x: number, y: number) => ORDRE_DIRS.filter((k) => en[`${e}:${x + DIRS[k].dx},${y + DIRS[k].dy}`]).length;
+    if (carrefour) {
+      // Les branches partent du carrefour, chacune de sa longueur : une courte, une longue, une qui se divise.
+      const sens = melanger(r, ['O', 'E', 'N'] as Dir[]).filter((k) => libre(carrefour!.x + DIRS[k].dx, carrefour!.y + DIRS[k].dy));
+      const aPlacer = tailles[e] - niveau.length;
+      const nb = Math.min(sens.length, aPlacer);
+      const poids = Array.from({ length: nb }, () => 0.15 + r() * r());
+      const total = poids.reduce((a, b) => a + b, 0);
+      const longueurs = poids.map((w) => 1 + Math.floor(((aPlacer - nb) * w) / total));
+      for (let reste = aPlacer - longueurs.reduce((a, b) => a + b, 0), k = 0; reste > 0; reste--, k++) longueurs[k % nb]++;
+      const branches = sens.slice(0, nb).map((k) => {
+        const b = ajouter(carrefour!.x + DIRS[k].dx, carrefour!.y + DIRS[k].dy, e);
+        relier(carrefour!, b, k);
+        niveau.push(b);
+        return [b];
+      });
+      branches.forEach((branche, n) => {
+        for (let garde = 0; branche.length < longueurs[n] && garde < 80; garde++) {
+          // Le plus souvent on prolonge le bout de la branche ; parfois elle se divise plus haut.
+          const bout = branche[branche.length - 1];
+          const parents = r() < 0.72 ? [bout, ...melanger(r, branche)] : melanger(r, branche);
+          pose: for (const a of parents) {
+            for (const k of melanger(r, ORDRE_DIRS)) {
+              const x = a.x + DIRS[k].dx;
+              const y = a.y + DIRS[k].dy;
+              if (!libre(x, y) || contacts(x, y) !== 1) continue;
+              const b = ajouter(x, y, e);
+              relier(a, b, k);
+              niveau.push(b);
+              branche.push(b);
+              break pose;
+            }
+          }
+        }
+      });
+    }
     for (let garde = 0; niveau.length < tailles[e] && garde < 500; garde++) {
       let a: Salle;
-      if (carrefour) {
-        // D'abord les branches du carrefour, puis on les prolonge d'une salle : jamais plus loin, ce n'est pas un couloir.
-        const branches = voisines(carrefour).filter((x) => x !== niveau[0]);
-        const proches = branches.filter(aDeLaPlace);
-        if (aDeLaPlace(carrefour) && (branches.length < 3 || !proches.length)) a = carrefour;
-        else if (proches.length) a = choisir(r, proches);
-        else a = choisir(r, niveau.slice(1));
-      } else if (effile && aDeLaPlace(niveau[niveau.length - 1])) {
+      // Une branche s'est trouvée à l'étroit : ses salles restantes vont où il y a de la place, loin de l'entrée.
+      if (carrefour) a = choisir(r, niveau.length > 2 ? niveau.slice(2) : niveau.slice(1));
+      else if (effile && aDeLaPlace(niveau[niveau.length - 1])) {
         // Effilé : une enfilade. On prolonge toujours la dernière salle posée, et le cœur sera au bout.
         a = niveau[niveau.length - 1];
       }
@@ -192,7 +235,10 @@ export function generer(c: Reglages): Salle[] {
     if (e === E - 1) break;
     const loin = distances(niveau[0], salles, e);
     const max = Math.max(...niveau.map((x) => loin.get(x.id) ?? 0));
-    const candidates = niveau.filter((x) => (loin.get(x.id) ?? 0) >= Math.max(1, max - 1));
+    const auBout = (x: Salle) => Object.keys(x.portes).filter((k) => !estEscalier(k as Dir)).length === 1;
+    // En étoile : au bout d'une branche, pas forcément la plus longue, mais jamais à deux pas de l'entrée.
+    const bouts = etoile ? niveau.filter((x) => x !== niveau[0] && auBout(x) && (loin.get(x.id) ?? 0) >= Math.min(3, max)) : [];
+    const candidates = bouts.length ? bouts : niveau.filter((x) => (loin.get(x.id) ?? 0) >= Math.max(1, max - 1));
     escalier = choisir(r, candidates.length ? candidates : niveau);
     depart = [escalier.x, escalier.y];
   }
@@ -233,7 +279,7 @@ export function generer(c: Reglages): Salle[] {
 
   // Le contenu. La première salle après l'entrée est toujours un combat, dans une salle simple.
   // La première salle après l'entrée est un combat direct ; ou la salle du seuil, si l'on se bat dès l'entrée.
-  const genres: Genre[] = [vestibule ? 'calme' : 'combat', ...melanger(r, GENRES[c.longueur].slice(1))];
+  const genres: Genre[] = [vestibule ? 'calme' : 'combat', ...melanger(r, [...GENRES[c.longueur].slice(1), ...Array.from({ length: vides }, (): Genre => 'vide')])];
   const reliefs = doser(r, c.longueur);
   const typesLibres = melanger(r, theme.salles);
   const faciles = melanger(r, GABARITS_FACILES);
@@ -243,8 +289,23 @@ export function generer(c: Reglages): Salle[] {
   const rencontres: ('rescape' | 'gardien')[] = ['rescape', 'gardien'];
   let iRencontre = 0;
   autres.forEach((s, i) => (s.genre = genres[i] ?? 'combat'));
-  /** Les salles qui prennent un type du thème ; les salles calmes ont leur propre nom. */
-  const typees = autres.filter((s) => s.genre !== 'calme');
+  if (vides) {
+    // Les salles de passage sont au premier niveau, et de préférence sur le chemin : au bout d'une branche, on trouve quelque chose.
+    const echanger = (a: Salle, b: Salle) => ([a.genre, b.genre] = [b.genre, a.genre]);
+    const enHaut = (s: Salle) => (s.etage ?? 0) === 0;
+    const auBout = (s: Salle) => Object.keys(s.portes).length === 1;
+    const libres = autres.slice(1);
+    for (const s of libres.filter((x) => x.genre === 'vide' && !enHaut(x))) {
+      const autre = melanger(r, libres.filter((x) => enHaut(x) && x.genre !== 'vide'))[0];
+      if (autre) echanger(s, autre);
+    }
+    for (const s of libres.filter((x) => x.genre === 'vide' && enHaut(x) && auBout(x))) {
+      const autre = melanger(r, libres.filter((x) => enHaut(x) && x.genre !== 'vide' && !auBout(x)))[0];
+      if (autre) echanger(s, autre);
+    }
+  }
+  /** Les salles qui prennent un type du thème ; les salles calmes et les salles de passage ont leur propre nom. */
+  const typees = autres.filter((s) => s.genre !== 'calme' && s.genre !== 'vide');
   // Moins de salles à habiller que prévu par le dosage : on renonce aux plus simples, pas aux salles marquantes.
   while (reliefs.length > typees.length && reliefs.length > 1) {
     const moindre = Math.min(...reliefs.slice(1));
@@ -379,6 +440,14 @@ export function generer(c: Reglages): Salle[] {
     }
     projets.set(s.id, { plans: ['meuble', 'vide'], haut: theme.haut, bas: theme.bas, relief: 0 });
   });
+  // Les salles de passage : un nom, une phrase, un plan simple.
+  const passages = melanger(r, theme.vides ?? []);
+  autres.filter((s) => s.genre === 'vide').forEach((s, i) => {
+    const V = passages[i % passages.length];
+    s.nom = V.n;
+    s.texte = `${V.t}${r() < 0.4 ? ` ${choisir(r, theme.ambiances)}` : ''}`;
+    projets.set(s.id, { plans: r() < 0.6 ? ['meuble', 'vide'] : ['vide'], haut: theme.haut, bas: theme.bas, relief: 0 });
+  });
   // Ce qu'il y a à étudier dès l'entrée : la description reste celle de l'entrée.
   if (duSeuil) {
     const D = theme.scenes[duSeuil];
@@ -453,6 +522,7 @@ export function generer(c: Reglages): Salle[] {
     const relief = projets.get(s.id)!.relief;
     if (s.vaste) [s.l, s.h] = [entier(r, 15, 17), entier(r, 11, 12)];
     else if (s.genre === 'boss') [s.l, s.h] = [10, 9];
+    else if (s.genre === 'vide') [s.l, s.h] = [entier(r, 5, 7), entier(r, 4, 6)];
     else if (relief >= 2) [s.l, s.h] = [entier(r, 8, 10), entier(r, 6, 8)];
     else [s.l, s.h] = [entier(r, 6, 10), entier(r, 5, 8)];
   }

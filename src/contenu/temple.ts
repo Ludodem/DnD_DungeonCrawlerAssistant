@@ -34,6 +34,18 @@ export const temple: Theme = {
     { n: 'Salle des sèves', ou: 'fond', t: 'Des rigoles taillées dans le sol convergent vers un bassin. Ce qui y coule n’est plus de la sève.', details: ['Une seule rigole charrie encore un filet doré, mince comme un fil.', 'Le bassin fume, sans chaleur.', 'Des gobelets de bois sont alignés sur la margelle, renversés.'], plans: ['bassins', 'fosse', 'faille'], bas: 'bassin aux sèves' },
     { n: 'Chœur des racines', ou: 'fond', t: 'Des racines grosses comme des troncs traversent la salle de part en part ; on y a taillé des marches et des bancs.', details: ['Une racine est tiède sous la main, les autres non.', 'Des noms d’elfes sont gravés sur les bancs, par centaines.', 'Les racines vibrent, à peine, comme une corde qu’on vient de lâcher.'], plans: ['estrade', 'piliers', 'bastion'], haut: 'racine maîtresse' },
   ],
+  vides: [
+    { n: "Boyau de racines", t: "Un passage bas entre deux racines ; il faut se courber, et l'écorce est lisse à hauteur d'épaule, polie par des siècles de passages." },
+    { n: "Alcôve du portier", t: "Une alcôve, une paillasse de fougères sèches, une cruche. Quelqu'un dormait ici pour garder la porte." },
+    { n: "Cellier aux graines", t: "Des sacs de toile alignés, crevés par les souris. Il reste des glands, des faînes, des noyaux : tous ont germé, puis séché." },
+    { n: "Palier aux lampes", t: "Des lampes de corne pendent à des crochets, éteintes depuis longtemps. Une seule a encore sa mèche." },
+    { n: "Salle des sandales", t: "Des rangées de sandales d'écorce le long du mur, par paires : on se déchaussait avant d'aller plus loin." },
+    { n: "Remise aux outils", t: "Des bêches de bois, des serpes, des paniers d'osier empilés. Tout est à sa place, sous un doigt de poussière." },
+    { n: "Passage recousu", t: "Un couloir large, au sol de terre battue, que des racines fines ont commencé à recoudre d'un mur à l'autre." },
+    { n: "Puits de jour", t: "Un conduit monte droit vers la surface ; il en tombe une lumière grise et, par moments, une feuille." },
+    { n: "Lavoir", t: "Un bassin de pierre à sec, une rigole, des battoirs de bois. Le fond est tapissé de feuilles noires." },
+    { n: "Chambre d'écho", t: "Une salle ronde et nue. Le moindre pas y revient deux fois." },
+  ],
   ambiances: ['Une odeur de feuilles pourries monte du sol.', 'Quelque chose goutte, épais, pas loin.', 'La moisissure dessine des veines pâles sur les murs, et elles battent.', 'Une feuille morte tombe de la voûte, puis une autre.', "Très loin, un craquement de bois qu'on tord.", "L'air est tiède et humide, comme une haleine."],
   noms: { obstacle: 'racine dressée', difficile: 'feuilles pourries', abri: 'racine couchée', danger: 'nappe de spores' },
   haut: 'racine maîtresse',
@@ -100,7 +112,7 @@ export const temple: Theme = {
   },
   clef: { n: 'Clef de chantre', t: 'Ouvre les portes verrouillées du temple.' },
   coffre: "un coffre d'écorce cerclé de racines",
-  forme: { sens: 'B', parEtage: 5, max: 3, l: 5, h: 3, etale: true, suite: "Dans un angle, un escalier taillé dans une racine s'enfonce vers le niveau du dessous.", retour: "Dans un angle, l'escalier taillé dans une racine remonte vers le niveau du dessus.", niveaux: ['Sous la Souche', 'Les racines', 'Le pivot'] },
+  forme: { sens: 'B', parEtage: 5, max: 3, l: 7, h: 5, etale: true, suite: "Dans un angle, un escalier taillé dans une racine s'enfonce vers le niveau du dessous.", retour: "Dans un angle, l'escalier taillé dans une racine remonte vers le niveau du dessus.", niveaux: ['Sous la Souche', 'Les racines', 'Le pivot'] },
   rite: {
     quoi: 'Cœur',
     pieces: [

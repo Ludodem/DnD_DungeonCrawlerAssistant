@@ -2,8 +2,8 @@
 
 /** Une sortie de salle : une porte dans un mur (nord, est, sud, ouest), ou un escalier vers le niveau du dessus (H) ou du dessous (B). */
 export type Dir = 'N' | 'E' | 'S' | 'O' | 'H' | 'B';
-/** `calme` : une salle sans danger, avec une curiosité qui rapporte quelque chose à qui s'y arrête. */
-export type Genre = 'entree' | 'combat' | 'boss' | 'piege' | 'rencontre' | 'calme';
+/** `calme` : une salle sans danger, avec une curiosité qui rapporte quelque chose à qui s'y arrête. `vide` : une salle de passage, sans rien d'important à première vue. */
+export type Genre = 'entree' | 'combat' | 'boss' | 'piege' | 'rencontre' | 'calme' | 'vide';
 /** Ce qu'une curiosité rapporte : le tracé du niveau, un point faible, un abri sûr, une réserve. */
 export type Effet = 'plan' | 'savoir' | 'abri' | 'reserve';
 export type Carac = 'for' | 'dex' | 'con' | 'int' | 'sag' | 'cha';
@@ -537,6 +537,8 @@ export interface Theme {
   entree: { n: string; t: string };
   coeur: { n: string; t: string; plan: string };
   salles: TypeSalle[];
+  /** Les salles de passage d'une expédition dans un donjon étalé : un nom et une phrase, rien d'important à y trouver à première vue. */
+  vides?: { n: string; t: string }[];
   /** Détails d'ambiance valables partout dans le donjon. */
   ambiances: string[];
   noms: Record<TypeDecor, string>;

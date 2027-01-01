@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/contenu';
-import { casesDesPortes, DIRS, estEscalier, generer, PLANS, praticable, TAILLES, zoneEn } from '../src/moteur/generation';
+import { casesDesPortes, DIRS, estEscalier, generer, nbSalles, PLANS, praticable, zoneEn } from '../src/moteur/generation';
 import type { Dir, Reglages, Salle } from '../src/moteur/types';
 
 const reglages = (theme: string, graine: string, longueur: Reglages['longueur']): Reglages => ({ theme, n: 4, niveau: 5, difficulte: 'std', longueur, graine });
@@ -190,7 +190,7 @@ describe('génération du donjon', () => {
       for (const longueur of LONGUEURS) {
         for (let i = 0; i < 120; i++) {
           const salles = generer(reglages(theme, `T${i}`, longueur));
-          expect(salles).toHaveLength(TAILLES[longueur]);
+          expect(salles).toHaveLength(nbSalles(THEMES[theme], longueur));
           expect(salles[0].genre).toBe('entree');
           expect(salles.filter((s) => s.genre === 'boss')).toHaveLength(1);
           // Deux combats au moins avant le cœur, en comptant celui de l'entrée quand on s'y bat.

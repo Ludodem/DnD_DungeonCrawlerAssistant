@@ -256,26 +256,62 @@ describe('donjons étalés', () => {
   const partie = (theme: string, longueur: 'moyen' | 'long' | 'expedition', g: number) => A.nouvellePartie({ theme, n: 6, niveau: 5, difficulte: 'std', longueur, graine: `ETALE${g}` });
   const surLeNiveau = (s: { portes: object }) => Object.keys(s.portes).filter((k) => k !== 'H' && k !== 'B').length;
 
-  it("le premier niveau du temple et de la forteresse s'étale en étoile : une entrée, un carrefour, des branches courtes", () => {
+  it("le premier niveau du temple et de la forteresse s'étale en étoile : une entrée, un carrefour, des branches inégales", () => {
     for (const theme of ['temple', 'fort']) {
+      let inegales = 0;
       for (const longueur of ['moyen', 'long', 'expedition'] as const) {
         for (let g = 0; g < 40; g++) {
           const p = partie(theme, longueur, g);
           const premier = p.salles.filter((s) => (s.etage ?? 0) === 0);
           const ailleurs = p.salles.filter((s) => (s.etage ?? 0) > 0);
           const ou = `${theme} ${longueur} ${g}`;
-          // La moitié du donjon, ou presque, est au premier niveau.
+          // La moitié du donjon, ou presque, est au premier niveau ; en expédition, deux salles sur trois.
           expect(premier.length, ou).toBeGreaterThanOrEqual(Math.floor(p.salles.length / 2) - 1);
-          expect(premier.length, ou).toBeGreaterThan(ailleurs.length / 2);
+          if (longueur === 'expedition') {
+            expect(p.salles, ou).toHaveLength(21);
+            expect(premier.length, ou).toBeGreaterThanOrEqual(13);
+            expect(ailleurs.length, ou).toBeLessThanOrEqual(8);
+          }
           // L'entrée n'a qu'une porte, et elle donne sur un carrefour à quatre portes.
           expect(surLeNiveau(p.salles[0]), ou).toBe(1);
           const carrefour = p.salles[Object.values(p.salles[0].portes)[0]!.vers];
           expect(surLeNiveau(carrefour), ou).toBe(4);
-          // Pas de couloir : aucune salle du niveau n'est à plus de trois portes de l'entrée.
-          for (const s of premier) expect(s.profondeur, ou).toBeLessThanOrEqual(3);
+          // Trois branches partent du carrefour : on compte les salles de chacune.
+          const tailles = Object.values(carrefour.portes)
+            .map((q) => p.salles[q!.vers])
+            .filter((s) => s.id !== 0 && (s.etage ?? 0) === 0)
+            .map((racine) => {
+              const vues = new Set([carrefour.id, racine.id]);
+              const file = [racine];
+              while (file.length) for (const q of Object.values(file.shift()!.portes)) if (!vues.has(q!.vers) && (p.salles[q!.vers].etage ?? 0) === 0) (vues.add(q!.vers), file.push(p.salles[q!.vers]));
+              return vues.size - 1;
+            });
+          expect(tailles, ou).toHaveLength(3);
+          if (longueur === 'expedition' && Math.max(...tailles) - Math.min(...tailles) >= 2) inegales++;
         }
       }
+      // Les branches ne se ressemblent pas : dans la plupart des expéditions, la plus longue dépasse la plus courte de deux salles ou plus.
+      expect(inegales, theme).toBeGreaterThanOrEqual(28);
     }
+  });
+
+  it("une expédition étalée a sept salles de passage, toutes au premier niveau, et garde le même contenu qu'avant", () => {
+    for (const theme of ['temple', 'fort']) {
+      for (let g = 0; g < 40; g++) {
+        const p = partie(theme, 'expedition', g);
+        const vides = p.salles.filter((s) => s.genre === 'vide');
+        expect(vides).toHaveLength(7);
+        expect(vides.every((s) => (s.etage ?? 0) === 0)).toBe(true);
+        expect(new Set(vides.map((s) => s.nom)).size).toBe(7);
+        for (const s of vides) expect(s.nom.length * s.texte.length).toBeGreaterThan(0);
+        const compte = (genre: string) => p.salles.filter((s) => s.genre === genre).length;
+        expect([compte('rencontre'), compte('piege'), compte('boss'), compte('entree')]).toEqual([2, 2, 1, 1]);
+        expect(compte('combat') + compte('calme')).toBe(8);
+      }
+      // Les autres longueurs, et les autres donjons, n'en ont pas.
+      expect(partie(theme, 'long', 1).salles.some((s) => s.genre === 'vide')).toBe(false);
+    }
+    expect(partie('saline', 'expedition', 1).salles).toHaveLength(14);
   });
 
   it('le dernier niveau est court, et le cœur est au bout', () => {
@@ -292,6 +328,17 @@ describe('donjons étalés', () => {
         expect(surLeNiveau(coeur)).toBe(1);
         expect(coeur.portes.H ?? coeur.portes.B).toBeUndefined();
       }
+    }
+  });
+});
+
+describe('salles de passage', () => {
+  it('leurs noms ne doublent aucun autre lieu du donjon', () => {
+    for (const id of ['temple', 'fort']) {
+      const T = THEMES[id];
+      const noms = [...T.salles.map((x) => x.n), ...(T.vides ?? []).map((x) => x.n), ...Object.values(T.scenes).map((x) => x.n), ...Object.values(T.curiosites).map((x) => x.n), T.coeur.n].filter(Boolean);
+      expect(new Set(noms).size, id).toBe(noms.length);
+      expect((T.vides ?? []).length).toBeGreaterThanOrEqual(8);
     }
   });
 });

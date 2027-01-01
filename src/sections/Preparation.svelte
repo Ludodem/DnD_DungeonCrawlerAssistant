@@ -3,6 +3,7 @@
   import { imageDuDonjon } from '../lib/decor';
   import { commencer, lireGroupe, type Nom } from '../lib/partie.svelte';
   import { ouvrirPortrait, portraitDe } from '../lib/portraits.svelte';
+  import { nbSalles } from '../moteur/generation';
   import type { Reglages } from '../moteur/types';
 
   const MOTS = ['GEMME', 'CORBEAU', 'CRISTAL', 'GALERIE', 'PUITS', 'LANTERNE', 'CENDRE', 'CUIVRE'];
@@ -81,7 +82,7 @@
         <option value="court">Courte, 5 salles, 3 combats</option>
         <option value="moyen">Moyenne, 8 salles, 4 combats</option>
         <option value="long">Longue, 11 salles, 5 combats</option>
-        <option value="expedition">Expédition, 14 salles, 6 combats</option>
+        <option value="expedition">Expédition, {nbSalles(THEMES[theme], 'expedition')} salles, 6 combats</option>
       </select>
     </div>
     <fieldset class="field large groupe-noms">

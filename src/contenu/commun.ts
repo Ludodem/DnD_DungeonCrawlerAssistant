@@ -31,4 +31,4 @@ export const CONSOMMABLES: Partial<Record<Rarete, Objet[]>> = {
 /** Les familles de tables d'objets magiques aléatoires du Dungeon Master's Guide 2024. */
 export const FAMILLES = ['Arcana', 'Armaments', 'Implements', 'Relics'];
 /** Ce que le plan du rescapé indique pour une salle pas encore visitée. */
-export const INDICE: Record<Genre, string> = { combat: 'monstres', boss: 'le cœur', piege: 'danger', rencontre: "quelqu'un", entree: 'entrée', calme: 'calme' };
+export const INDICE: Record<Genre, string> = { combat: 'monstres', boss: 'le cœur', piege: 'danger', rencontre: "quelqu'un", entree: 'entrée', calme: 'calme', vide: 'rien' };

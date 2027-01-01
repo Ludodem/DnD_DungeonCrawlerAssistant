@@ -1,7 +1,7 @@
 import { DEFS, themeDe } from '../contenu';
 import { bilan } from '../moteur/bilan';
 import { DIFF } from '../moteur/echelle';
-import { nomEtage, TAILLES } from '../moteur/generation';
+import { nbSalles, nomEtage } from '../moteur/generation';
 import { piecesDuRite } from '../moteur/partie';
 import { resume, statistiques } from '../moteur/stats';
 import type { Partie, Salle } from '../moteur/types';
@@ -146,7 +146,7 @@ export function compteRendu(p: Partie, date: string): string {
 </head>
 <body>
 <h1>${esc(theme.titre)}</h1>
-<p class="meta">${esc(date)} · ${c.n} personnages de niveau ${c.niveau} · ${esc(DIFF[c.difficulte].nom)} · ${LONGUEURS[c.longueur] ?? c.longueur}, ${TAILLES[c.longueur]} salles · graine ${esc(c.graine)}</p>
+<p class="meta">${esc(date)} · ${c.n} personnages de niveau ${c.niveau} · ${esc(DIFF[c.difficulte].nom)} · ${LONGUEURS[c.longueur] ?? c.longueur}, ${nbSalles(theme, c.longueur)} salles · graine ${esc(c.graine)}</p>
 ${persos ? `<p class="meta">${persos}</p>` : ''}
 <p class="lu">${esc(theme.intro)}</p>
 

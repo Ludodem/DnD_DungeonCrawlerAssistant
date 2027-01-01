@@ -88,6 +88,8 @@ input, select { background: var(--bg); border: 1px solid var(--line); border-rad
 .mr { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; } .mc { fill: var(--lamp); stroke: var(--ink); stroke-width: 1.5; }
 .mu { fill: var(--bg); stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; } .ml { stroke: var(--ink); stroke-width: 2; } .mlk { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 3 3; }
 .mx { fill: var(--ink); font: 700 9px var(--fb); text-anchor: middle; } .mc + .mx { fill: var(--on); } .mxu { fill: var(--muted); font: 400 8.5px var(--fb); text-anchor: middle; }
+/* Sur une carte large, réduite à l'écran, le texte grossit d'autant (--k). */
+.mx { font-size: calc(9px * var(--k, 1)); } .mxu { font-size: calc(8.5px * var(--k, 1)); } .me { font-size: calc(11px * var(--k, 1)); }
 .exits { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
 .exits .btn { text-align: left; }
 .exits small { display: block; font-weight: 400; color: var(--muted); }
