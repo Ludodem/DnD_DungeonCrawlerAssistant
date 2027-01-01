@@ -61,7 +61,8 @@ describe("qui a été touché : chaque attaque a ses propres notes", () => {
     const a = s.combat!.monstres[0];
     A.tourMonstre(p, a.id);
     A.pjTouche(p, a.id, false, coup(a), 'j0');
-    expect(A.toucheNotee(p, a, false, coup(a), 'j0').cran).toBe(1);
+    // Touché, ou critique d'emblée si l'ennemi a fait 20 naturel : dans les deux cas, c'est noté.
+    expect(A.toucheNotee(p, a, false, coup(a), 'j0').cran).toBeGreaterThan(0);
     A.clore(p);
     // Un nouveau combat : les pions reprennent les mêmes noms, et rejouent leur premier tour.
     lancerCombat(p, s, [{ type: 'saline.meute', n: 3 }]);
