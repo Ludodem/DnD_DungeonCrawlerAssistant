@@ -307,6 +307,12 @@ describe('donjons étalés', () => {
         const compte = (genre: string) => p.salles.filter((s) => s.genre === genre).length;
         expect([compte('rencontre'), compte('piege'), compte('boss'), compte('entree')]).toEqual([2, 2, 1, 1]);
         expect(compte('combat') + compte('calme')).toBe(8);
+        // Le contenu ne se tasse pas au fond : deux combats au moins au premier niveau en plus de celui de l'entrée éventuelle, un seul dans l'enfilade finale.
+        const fin = Math.max(...p.salles.map((s) => s.etage ?? 0));
+        expect(p.salles.filter((s) => (s.etage ?? 0) === 0 && s.genre === 'combat').length, `${theme} ${g}`).toBeGreaterThanOrEqual(2);
+        expect(p.salles.filter((s) => (s.etage ?? 0) === fin && s.genre === 'combat').length, `${theme} ${g}`).toBeLessThanOrEqual(1);
+        // Aucun escalier à moins de trois portes de l'entrée.
+        for (const s of p.salles.filter((x) => (x.etage ?? 0) === 0 && (x.portes.H || x.portes.B))) expect(s.profondeur, `${theme} ${g}`).toBeGreaterThanOrEqual(3);
       }
       // Les autres longueurs, et les autres donjons, n'en ont pas.
       expect(partie(theme, 'long', 1).salles.some((s) => s.genre === 'vide')).toBe(false);

@@ -245,9 +245,13 @@ export function generer(c: Reglages): Salle[] {
   // Sur les niveaux larges, parfois un second escalier, là où deux salles se superposent : un autre chemin.
   if (F.l * F.h >= 6) {
     // Jamais vers un dernier niveau effilé : on n'y arrive que par le bout de l'enfilade.
+    // Depuis une étoile, le second escalier est lui aussi au bout d'une branche : pas de raccourci à deux pas de l'entrée.
+    const loin0 = etale ? distances(salles[0], salles, 0) : null;
+    const auBoutDuNiveau = (a: Salle) => Object.keys(a.portes).filter((k) => !estEscalier(k as Dir)).length === 1;
     for (let e = 0; e < E - (etale ? 2 : 1); e++) {
       const paires = salles
         .filter((a) => a.etage === e && !a.portes[F.sens] && !(vestibule && a.id === 0))
+        .filter((a) => !(loin0 && e === 0) || (a.id !== 0 && auBoutDuNiveau(a) && (loin0.get(a.id) ?? 0) >= 3))
         .map((a) => [a, en[`${e + 1}:${a.x},${a.y}`]] as const)
         .filter(([, b]) => b && !b.portes[DIRS[F.sens].o]);
       if (paires.length && r() < 0.4) {
@@ -302,6 +306,19 @@ export function generer(c: Reglages): Salle[] {
     for (const s of libres.filter((x) => x.genre === 'vide' && enHaut(x) && auBout(x))) {
       const autre = melanger(r, libres.filter((x) => enHaut(x) && x.genre !== 'vide' && !auBout(x)))[0];
       if (autre) echanger(s, autre);
+    }
+    // Le contenu ne se tasse pas au fond : un seul combat dans l'enfilade avant le cœur, et deux au moins au premier niveau.
+    const auFond = (s: Salle) => (s.etage ?? 0) === E - 1;
+    const paisible = (s: Salle) => s.genre === 'rencontre' || s.genre === 'piege' || s.genre === 'calme';
+    for (const s of libres.filter((x) => auFond(x) && x.genre === 'combat').slice(1)) {
+      const autre = melanger(r, libres.filter((x) => enHaut(x) && paisible(x)))[0];
+      if (autre) echanger(s, autre);
+    }
+    for (let garde = 0; libres.filter((x) => enHaut(x) && x.genre === 'combat').length < 2 && garde < 4; garde++) {
+      const source = melanger(r, libres.filter((x) => !enHaut(x) && !auFond(x) && x.genre === 'combat'))[0];
+      const cible = melanger(r, libres.filter((x) => enHaut(x) && paisible(x)))[0];
+      if (!source || !cible) break;
+      echanger(source, cible);
     }
   }
   /** Les salles qui prennent un type du thème ; les salles calmes et les salles de passage ont leur propre nom. */
