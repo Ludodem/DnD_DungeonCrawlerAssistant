@@ -99,6 +99,9 @@
     {:else if actif.genre === 'pj'}
       <span class="qui">Round {salle.combat?.round} · tour de <b>{actif.nom}</b></span>
       <button class="btn s p" onclick={() => agir((q) => A.tourPj(q, actif.id))}>Fin de son tour</button>
+    {:else if actif.enCours}
+      <span class="qui">Round {salle.combat?.round} · tour de <b>{actif.label}</b>, {actif.nom}</span>
+      <button class="btn s p" onclick={() => agir((q) => A.validerTour(q, actif.id))}>Fin de son tour</button>
     {:else}
       <span class="qui">Round {salle.combat?.round} · tour de <b>{actif.label}</b>, {actif.nom}</span>
       <button class="btn s l" onclick={() => jouer(actif)}>Jouer son tour</button>

@@ -47,7 +47,12 @@ describe('ordre de jeu', () => {
     s.combat!.inits[boss] = 18;
     A.fixerInitiatives(p, { j0: 10, j1: 10, j2: 10 });
     expect(ordre(p, s).map((c) => `${c.label}@${c.init}`)).toEqual(['A1@18', 'KS@10', 'MI@10', 'TO@10', 'A1@8']);
-    A.tourMonstre(p, s.combat!.monstres[0].id);
+    const boss1 = s.combat!.monstres[0];
+    A.tourMonstre(p, boss1.id);
+    // Tant que la table n'a pas validé son tour, il garde la main et son médaillon reste allumé.
+    expect(ordre(p, s).map((c) => c.joue)).toEqual([false, false, false, false, false]);
+    expect(actif(p, s)!.cle).toBe(`${boss1.id}:0`);
+    A.validerTour(p, boss1.id);
     expect(ordre(p, s).map((c) => c.joue)).toEqual([true, false, false, false, false]);
     expect(actif(p, s)!.label).toBe('KS');
   });
@@ -68,7 +73,11 @@ describe('passage de main', () => {
     expect(actif(p, s)!.id).toBe(a1.id);
     expect(p.choisi).toBe('j0');
     A.tourMonstre(p, a1.id);
+    // Jouer le suivant valide le tour du premier ; le dernier se valide d'un bouton.
     A.tourMonstre(p, a2.id);
+    expect(ordre(p, s).find((c) => c.id === a1.id)!.joue).toBe(true);
+    expect(actif(p, s)!.id).toBe(a2.id);
+    A.validerTour(p, a2.id);
     expect(p.choisi).toBe('j2');
     A.tourPj(p, 'j2');
     expect(actif(p, s)).toBeNull();
@@ -120,6 +129,8 @@ describe("l'ordre n'est qu'une proposition", () => {
     // Le dernier personnage désigné le reste pendant le tour d'un ennemi.
     expect(p.choisi).toBe('j1');
     A.tourMonstre(p, a2.id);
+    expect(actif(p, s)!.id).toBe(a2.id);
+    A.validerTour(p, a2.id);
     expect(actif(p, s)!.id).toBe('j1');
     expect(ordre(p, s).find((c) => c.id === a1.id)!.joue).toBe(false);
   });

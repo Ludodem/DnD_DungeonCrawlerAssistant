@@ -109,12 +109,17 @@
     <!-- Ce qu'il fait : son tour, déplié tant que la table s'en occupe, replié ensuite. -->
     <div class="row">
       <button class="btn grow" class:l={!aJoue} onclick={() => agir((q) => A.tourMonstre(q, m.id))}>{aJoue ? 'Rejouer un tour' : 'Jouer son tour'}</button>
-      <span class="meta">{tpr > 1 ? `${m.joue} / ${tpr} tours ce round` : aJoue ? 'A joué ce round' : 'Pas encore joué'}</span>
+      <span class="meta">{m.enCours ? 'Tour en cours' : tpr > 1 ? `${m.joue} / ${tpr} tours ce round` : aJoue ? 'A joué ce round' : 'Pas encore joué'}</span>
     </div>
     {#if m.dernier && !m.plie}
       <Lignes lignes={m.dernier} touches={touches(false)} />
-      {#if actes.length}<button class="btn s" onclick={() => noter((q) => A.plierTour(q, m.id, true))}>C'est noté : replier son tour</button>{/if}
+      {#if m.enCours}
+        <button class="btn p" onclick={() => agir((q) => A.validerTour(q, m.id))}>C'est noté : fin de son tour</button>
+      {:else if actes.length}
+        <button class="btn s" onclick={() => noter((q) => A.plierTour(q, m.id, true))}>Replier</button>
+      {/if}
     {:else if m.dernier}
+      {#if m.enCours}<button class="btn p" onclick={() => agir((q) => A.validerTour(q, m.id))}>C'est noté : fin de son tour</button>{/if}
       {#if signes.length}<Lignes lignes={signes} />{/if}
       {#if actes.length}
         <div class="row tour-plie">

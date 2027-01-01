@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lancerCombat } from '../src/moteur/combat';
+import { actif, ordre } from '../src/moteur/ordre';
 import * as A from '../src/moteur/partie';
 import type { Partie, Salle } from '../src/moteur/types';
 
@@ -109,6 +110,58 @@ describe("qui a été touché : chaque attaque a ses propres notes", () => {
     expect(a.mort).toBe(true);
     A.clore(p);
     expect(subis(p).map((f) => (f as { montant: number }).montant)).toEqual([touche]);
+  });
+});
+
+describe("le tour d'un ennemi est joué quand la table le valide", () => {
+  const avecOrdre = () => {
+    const x = scene();
+    A.fixerInitiatives(x.p, { j0: 1, j1: 1 });
+    return x;
+  };
+  const medaillon = (p: Partie, s: Salle, id: string) => ordre(p, s).find((c) => c.id === id)!;
+
+  it('il garde la main après « Jouer son tour », puis le bouton grise son médaillon, replie son tour et passe la main', () => {
+    const { p, s } = avecOrdre();
+    const [a, b] = s.combat!.monstres;
+    A.tourMonstre(p, a.id);
+    expect(medaillon(p, s, a.id)).toMatchObject({ joue: false, enCours: true });
+    expect(actif(p, s)!.id).toBe(a.id);
+    A.validerTour(p, a.id);
+    expect(medaillon(p, s, a.id).joue).toBe(true);
+    expect(a.plie).toBe(true);
+    expect(actif(p, s)!.id).toBe(b.id);
+    // Relire son tour ensuite ne lui rend pas la main.
+    A.plierTour(p, a.id, false);
+    expect(medaillon(p, s, a.id).joue).toBe(true);
+    expect(actif(p, s)!.id).toBe(b.id);
+  });
+
+  it("sans appui sur le bouton, l'action suivante le valide : un autre ennemi joue, un personnage frappe ou finit son tour, le round change", () => {
+    const suites: ((p: Partie, autre: string) => void)[] = [(p, autre) => A.tourMonstre(p, autre), (p, autre) => A.degats(p, autre, 3, ''), (p) => A.tourPj(p, 'j0'), (p) => A.prendreLaMain(p, 'j1')];
+    for (const suite of suites) {
+      const { p, s } = avecOrdre();
+      const [a, b] = s.combat!.monstres;
+      A.tourMonstre(p, a.id);
+      suite(p, b.id);
+      expect(a.enCours).toBeUndefined();
+      expect(medaillon(p, s, a.id).joue).toBe(true);
+    }
+    const { p, s } = avecOrdre();
+    const a = s.combat!.monstres[0];
+    A.tourMonstre(p, a.id);
+    A.roundSuivant(p);
+    expect(a.enCours).toBeUndefined();
+    expect(medaillon(p, s, a.id).joue).toBe(false);
+  });
+
+  it("noter qui a été touché, ou le faire réagir, ne valide pas son tour", () => {
+    const { p, s } = avecOrdre();
+    const a = s.combat!.monstres[0];
+    A.tourMonstre(p, a.id);
+    A.pjTouche(p, a.id, false, (a.dernier ?? []).findIndex((l) => l.k === 'atk'), 'j0');
+    A.opportunite(p, a.id);
+    expect(medaillon(p, s, a.id)).toMatchObject({ joue: false, enCours: true });
   });
 });
 

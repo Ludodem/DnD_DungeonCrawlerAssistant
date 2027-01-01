@@ -21,6 +21,8 @@ export interface Combattant {
   /** 20 naturel à l'initiative. */
   crit?: boolean;
   joue: boolean;
+  /** Un ennemi dont le tour est joué mais pas encore validé par la table : il a toujours la main. */
+  enCours?: boolean;
   /** Sa réaction du round est encore disponible. */
   reaction: boolean;
 }
@@ -47,7 +49,9 @@ export function ordre(p: Partie, s: Salle): Combattant[] {
     for (let t = 0; t < tours; t++) {
       // Le second tour d'un adversaire seul arrive dix points d'initiative plus bas.
       const init = t === 0 ? f.inits[m.type] : Math.max(1, f.inits[m.type] - 10);
-      liste.push({ cle: `${m.id}:${t}`, genre: 'monstre', id: m.id, nom: def.nom, label: m.label, init, joue: m.joue > t, reaction: !m.reaction, rang: 100 + i });
+      // Le tour qu'il vient de jouer ne compte comme joué qu'une fois validé par la table.
+      const enCours = !!m.enCours && t === m.joue - 1;
+      liste.push({ cle: `${m.id}:${t}`, genre: 'monstre', id: m.id, nom: def.nom, label: m.label, init, joue: m.joue > t && !enCours, ...(enCours ? { enCours } : {}), reaction: !m.reaction, rang: 100 + i });
     }
   });
   const valeur = (c: Combattant) => (c.crit ? Infinity : c.init === null ? -Infinity : c.init);

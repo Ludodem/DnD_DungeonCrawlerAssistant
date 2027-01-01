@@ -102,6 +102,7 @@ export function roundSuivant(p: Partie): void {
   f.round++;
   for (const m of f.monstres) {
     m.joue = 0;
+    delete m.enCours;
     // On ne garde d'un round à l'autre que les signes annonciateurs.
     if (m.dernier) {
       m.dernier = m.dernier.filter((l) => l.k === 'sign');
@@ -139,10 +140,9 @@ export function prendreLaMain(p: Partie, cle: string): void {
   const liste = ordre(p, s);
   const vise = liste.find((c) => c.cle === cle);
   if (!vise) return;
-  if (vise.genre === 'pj') {
-    p.choisi = vise.id;
-    replier(s);
-  }
+  if (vise.genre === 'pj') p.choisi = vise.id;
+  // Donner la main à quelqu'un d'autre valide le tour de l'ennemi qui l'avait.
+  replier(s, vise.genre === 'monstre' ? vise.id : undefined);
   // Pour un adversaire qui joue deux fois, la main va à son premier tour encore à jouer.
   const libre = liste.find((c) => c.id === vise.id && !c.joue);
   if (libre) f.courant = libre.cle;
@@ -175,20 +175,35 @@ export function reactionPj(p: Partie, id: string): void {
 export function tourMonstre(p: Partie, id: string): void {
   const m = monstre(p, id);
   if (!m) return;
-  jouerTour(p, salleIci(p), m);
+  const s = salleIci(p);
+  // Le tour des autres a fait son temps ; le sien s'affiche en grand et reste à valider.
+  replier(s, m.id);
+  jouerTour(p, s, m);
   m.refTour = p.seqCoup = (p.seqCoup ?? 0) + 1;
-  // Son tour s'affiche en grand ; celui des autres a fait son temps.
-  replier(salleIci(p), m.id);
+  m.enCours = true;
+  // Il garde la main, même joué hors de l'ordre proposé, jusqu'à ce que la table valide son tour.
+  if (s.combat) s.combat.courant = `${m.id}:${m.joue - 1}`;
+  passerLaMain(p, s);
+}
+/** La table a réglé le tour de cet ennemi : il est joué pour de bon, son détail se replie et la main passe. */
+export function validerTour(p: Partie, id: string): void {
+  const m = monstre(p, id);
+  if (!m) return;
+  delete m.enCours;
+  m.plie = true;
   passerLaMain(p, salleIci(p));
 }
 /**
- * Replie le détail du dernier tour de chaque ennemi, sauf celui qu'on nomme. Dès qu'un autre joue, ou qu'un
- * personnage agit, ces attaques sont du passé : elles ne doivent plus tenir de place à l'écran.
+ * Valide et replie le dernier tour de chaque ennemi, sauf celui qu'on nomme. Dès qu'un autre joue, ou qu'un
+ * personnage agit, ces attaques sont du passé : le tour est joué, et son détail ne doit plus tenir de place.
  */
 function replier(s: Salle, sauf?: string): void {
-  for (const m of s.combat?.monstres ?? []) m.plie = m.id !== sauf;
+  for (const m of s.combat?.monstres ?? []) {
+    m.plie = m.id !== sauf;
+    if (m.id !== sauf) delete m.enCours;
+  }
 }
-/** La table replie ou rouvre elle-même le dernier tour d'un ennemi. */
+/** La table rouvre (ou referme) le détail du dernier tour d'un ennemi, pour le relire : cela ne change pas à qui est la main. */
 export function plierTour(p: Partie, id: string, plie: boolean): void {
   const m = monstre(p, id);
   if (m) m.plie = plie;

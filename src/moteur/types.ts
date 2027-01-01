@@ -106,6 +106,8 @@ export interface Monstre {
   /** Numéro, unique dans la partie, de son dernier tour et de sa dernière réaction : c'est à lui que se rattache qui a été touché. */
   refTour?: number;
   refReac?: number;
+  /** Il vient de jouer et la table règle encore son tour : il garde la main tant qu'elle ne l'a pas validé. */
+  enCours?: boolean;
   /** Le détail de son dernier tour est replié : la table est passée à autre chose. */
   plie?: boolean;
 }
