@@ -8,7 +8,7 @@
   import { base } from '../moteur/echelle';
   import * as A from '../moteur/partie';
   import { bilingue } from '../moteur/sorts';
-  import type { Monstre, Partie } from '../moteur/types';
+  import type { FaitDegats, Monstre, Partie } from '../moteur/types';
   import { valeur } from '../moteur/xp';
   import Lignes from './Lignes.svelte';
 
@@ -32,11 +32,13 @@
 
   const persos = $derived(p.persos ?? []);
   const auteur = $derived(persos.find((x) => x.id === p.choisi));
-  // Un autre personnage agit : son type de dégâts n'est pas celui du précédent.
+  // Le type de dégâts proposé d'office est le dernier que ce personnage a infligé : on le change d'un geste s'il le faut.
   $effect(() => {
-    void p.choisi;
-    type = '';
+    type = auteur?.type ?? '';
   });
+  /** Les coups qu'il a reçus ce round : ceux du personnage qui agit, puis ceux d'avant, repliés. */
+  const lot = $derived(A.coupsDuRound(p, m));
+  const clos = $derived(!!A.salleIci(p).combat?.fini);
   /** Pour noter qui un monstre a touché, sous chacune de ses attaques. */
   const touches = (reaction: boolean) =>
     persos.length
@@ -63,6 +65,31 @@
   }
 </script>
 
+{#snippet ligne(f: FaitDegats)}
+  <li class="coup" class:v={f.effet === 'vul'} class:r={f.effet === 'res' || f.effet === 'imm'}>
+    <span class="quoi"><b>{f.saisi}</b>{f.type ? ` ${f.type}` : ''}{f.effet === 'vul' ? ` × 2 = ${f.montant}` : f.effet === 'res' ? ` ÷ 2 = ${f.montant}` : f.effet === 'imm' ? ', sans effet' : ''}{f.fatal ? ' · coup fatal' : ''}</span>
+    {#if persos.length}
+      <select class="de" aria-label="Qui a porté ce coup de {f.saisi}" value={f.pj ?? ''} onchange={(e) => agir((q) => A.attribuerCoup(q, f.id!, e.currentTarget.value || undefined))}>
+        <option value="">de personne</option>
+        {#each persos as x (x.id)}<option value={x.id}>de {x.nom}</option>{/each}
+      </select>
+    {/if}
+    {#if !clos}<button class="x" type="button" aria-label="Effacer ce coup de {f.saisi}" onclick={() => agir((q) => A.retirerCoup(q, f.id!))}>×</button>{/if}
+  </li>
+{/snippet}
+<!-- Une ligne par coup : ceux du personnage qui agit restent sous la saisie jusqu'à la fin de son tour, les autres se rouvrent jusqu'à la fin du round. -->
+{#snippet coups()}
+  {#if lot.frais.length}
+    <ul class="coups" aria-label="Coups portés à {m.label} pendant ce tour">{#each lot.frais as f (f.id)}{@render ligne(f)}{/each}</ul>
+  {/if}
+  {#if lot.ranges.length}
+    <details class="coups-ranges">
+      <summary>Plus tôt dans ce round : {lot.ranges.length} coup{lot.ranges.length > 1 ? 's' : ''} noté{lot.ranges.length > 1 ? 's' : ''}</summary>
+      <ul class="coups">{#each lot.ranges as f (f.id)}{@render ligne(f)}{/each}</ul>
+    </details>
+  {/if}
+{/snippet}
+
 <article id="mon-{m.id}" class="mon h{etat[0]}" class:out={!vivant(m)}>
   <header>
     <span class="tok" style="--pion: {couleurPion(m.label)}">{m.label}</span>
@@ -83,7 +110,10 @@
       Arbitre : {m.pv} / {m.pvMax} PV · CR {valeur(p, m).cr}{def.fixe ? '' : ` · attaque +${base(p.reglages.niveau).atk}`} · résiste {def.res.join(', ') || 'rien'} · faible {def.vul.join(', ') || 'rien'} · insensible {def.imm.join(', ') || 'rien'}
     </div>
   {/if}
-  {#if !vivant(m) && m.msg}<div class="msg" role="status">{m.msg}</div>{/if}
+  {#if !vivant(m)}
+    {#if m.msg}<div class="msg" role="status">{m.msg}</div>{/if}
+    {@render coups()}
+  {/if}
 
   {#if vivant(m)}
     <!-- Ce que les personnages lui font : toujours en haut, avec le résultat juste dessous. -->
@@ -95,6 +125,7 @@
       </select>
       <button class="btn p" onclick={() => infliger()}>Infliger</button>
     </div>
+    {@render coups()}
     {#if m.msg}<div class="msg" role="status">{m.msg}</div>{/if}
     {#if persos.length}
       <div class="row">

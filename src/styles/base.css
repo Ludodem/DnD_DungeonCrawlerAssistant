@@ -57,7 +57,7 @@ input, select { background: var(--bg); border: 1px solid var(--line); border-rad
 .fp { fill: var(--ink); } .fe { fill: var(--muted); opacity: 0.45; } .fb { fill: var(--brine); opacity: 0.4; } .fw { fill: var(--lamp); opacity: 0.7; }
 .dr { fill: var(--brine); } .de { fill: var(--lamp); } .dt { fill: var(--on); font: 700 10px var(--fb); text-anchor: middle; }
 .ct { fill: var(--muted); font: 400 9px var(--fb); text-anchor: middle; }
-.mk { fill: var(--pion, var(--bad)); } .mt { fill: var(--on); font: 700 9px var(--fb); text-anchor: middle; }
+.mk { fill: var(--pion, var(--bad)); } .mk.grand { fill-opacity: 0.88; stroke: var(--pion, var(--bad)); stroke-width: 1.5; } .mt { fill: var(--on); font: 700 9px var(--fb); text-anchor: middle; }
 .fd { fill: var(--bad); opacity: 0.28; } .fdx { stroke: var(--bad); stroke-width: 1.5; fill: none; }
 .zh { fill: var(--brine); opacity: 0.16; } .zb { fill: var(--ink); opacity: 0.22; }
 .zhb { fill: none; stroke: var(--brine); stroke-width: 2; } .zbb { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 3; }
@@ -237,4 +237,15 @@ dialog.grande-carte::backdrop { background: var(--bg); }
 .salles-vues li.ici { font-weight: 700; }
 /* Un passage dérobé déjà trouvé : un trait pointillé fin. */
 .msec { stroke-dasharray: 2 4; }
+
+/* Les coups portés à un ennemi : une pastille par coup, avec son auteur et de quoi l'effacer. */
+.coups { list-style: none; display: grid; gap: 6px; padding: 0; margin: 0; }
+.coup { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 4px 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--creux); font-size: 0.92rem; }
+.coup.v { border-color: var(--good); } .coup.r { border-color: var(--bad); }
+.coup .quoi { flex: 1 1 auto; min-width: 0; }
+.coup select.de { flex: 0 1 auto; min-width: 0; max-width: 46%; width: auto; min-height: 0; height: 32px; padding: 0 6px; border: 0; background: transparent; color: var(--muted); font-size: 0.88rem; text-overflow: ellipsis; }
+.coup .x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.coup .x:hover, .coup .x:focus-visible { color: var(--bad); background: var(--bg); }
+.coups-ranges summary { cursor: pointer; color: var(--muted); font-size: 0.88rem; padding: 2px 0; }
+.coups-ranges[open] summary { margin-bottom: 6px; }
 

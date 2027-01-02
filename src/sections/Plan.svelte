@@ -3,7 +3,7 @@
   import { metres } from '../lib/format';
   import { decrireCase } from '../lib/legende';
   import { agir } from '../lib/partie.svelte';
-  import { vivant } from '../moteur/combat';
+  import { vivant, empreinte } from '../moteur/combat';
   import { estMobile, hauteurDe, largeurDe, peutAller } from '../moteur/decor';
   import { caseDePorte, estEscalier } from '../moteur/generation';
   import { deplacerDecor, cachee } from '../moteur/partie';
@@ -170,9 +170,11 @@
     <text class="dt" x={n.x + (c - 4) / 2} y={n.y + (c - 4) / 2 + 3.5}>{n.signe}</text>
   {/each}
   {#each pions as x (x.id)}
-    {@const cx = m + x.pos![0] * c + c / 2}
-    {@const cy = m + x.pos![1] * c + c / 2}
-    <circle class="mk" style="--pion: {couleurPion(x.label)}" {cx} {cy} r="9.5" />
+    {@const n = empreinte(x.type)}
+    {@const cx = m + x.pos![0] * c + (n * c) / 2}
+    {@const cy = m + x.pos![1] * c + (n * c) / 2}
+    <!-- Un grand ennemi occupe toutes ses cases : son pion les couvre. -->
+    {#if n > 1}<rect class="mk grand" style="--pion: {couleurPion(x.label)}" x={m + x.pos![0] * c + 2} y={m + x.pos![1] * c + 2} width={n * c - 4} height={n * c - 4} rx={c / 2} />{:else}<circle class="mk" style="--pion: {couleurPion(x.label)}" {cx} {cy} r="9.5" />{/if}
     <text class="mt" x={cx} y={cy + 3}>{x.label}</text>
   {/each}
   {#if choisie}<rect class="sel" x={m + choisie[0] * c} y={m + choisie[1] * c} width={c} height={c} />{/if}

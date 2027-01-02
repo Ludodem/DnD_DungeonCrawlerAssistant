@@ -7,7 +7,7 @@ import { etatsDans, phrasesDe } from './etats';
 import { ordre, passerLaMain } from './ordre';
 import { repartirTresors } from './tresor';
 import { de } from './hasard';
-import type { Don, Issue, Suite, Carac, Dir, EtatPj, Fait, Ligne, Monstre, Partie, Perso, Porte, Reglages, Salle } from './types';
+import type { Don, Issue, Suite, Carac, Dir, EtatPj, Fait, FaitDegats, Ligne, Monstre, Partie, Perso, Porte, Reglages, Salle } from './types';
 import { valeur } from './xp';
 
 /* La partie et tout ce que la table peut y faire. Chaque action modifie la partie en place. */
@@ -100,6 +100,7 @@ export function roundSuivant(p: Partie): void {
   const f = salleIci(p).combat;
   if (!f) return;
   f.round++;
+  ranger(salleIci(p));
   for (const m of f.monstres) {
     m.joue = 0;
     delete m.enCours;
@@ -141,6 +142,7 @@ export function prendreLaMain(p: Partie, cle: string): void {
   const vise = liste.find((c) => c.cle === cle);
   if (!vise) return;
   if (vise.genre === 'pj') p.choisi = vise.id;
+  ranger(s);
   // Donner la main à quelqu'un d'autre valide le tour de l'ennemi qui l'avait.
   replier(s, vise.genre === 'monstre' ? vise.id : undefined);
   // Pour un adversaire qui joue deux fois, la main va à son premier tour encore à jouer.
@@ -155,6 +157,7 @@ export function tourPj(p: Partie, id: string): void {
   const f = s.combat;
   if (!f || f.fini || !p.persos?.some((x) => x.id === id)) return;
   replier(s);
+  ranger(s);
   const joues = (f.jouesPj ??= {});
   if (joues[id]) {
     // On lui rend son tour : il reprend la main.
@@ -178,6 +181,7 @@ export function tourMonstre(p: Partie, id: string): void {
   const s = salleIci(p);
   // Le tour des autres a fait son temps ; le sien s'affiche en grand et reste à valider.
   replier(s, m.id);
+  ranger(s);
   jouerTour(p, s, m);
   m.refTour = p.seqCoup = (p.seqCoup ?? 0) + 1;
   m.enCours = true;
@@ -222,6 +226,8 @@ const ecrire = (p: Partie, fait: Fait): void => {
 
 /** Désigne le personnage qui agit ou qui subit. Le désigner une seconde fois le lâche. */
 export function designer(p: Partie, id: string): void {
+  // Un autre personnage agit : les coups du précédent quittent les fiches.
+  ranger(salleIci(p));
   p.choisi = p.choisi === id ? undefined : p.persos?.some((x) => x.id === id) ? id : undefined;
 }
 
@@ -243,15 +249,92 @@ export function degats(p: Partie, id: string, montant: number, type: string, opt
   const ici = lieu(p);
   const suite = !!opt.suite && attaqueEnCours(p);
   const v = valeur(p, m);
+  const avant = m.pv;
   const r = infligerDegats(p, salleIci(p), m, montant, type);
+  // Le coup a sa propre ligne sous la saisie : le message ne garde que ce qu'elle ne dit pas (un signe, une mort, un sort rompu).
+  if (m.msg === `${r.montant} dégâts encaissés.`) m.msg = '';
   // Un personnage frappe : les tours des ennemis sont derrière nous.
   replier(salleIci(p));
   const attaque = suite ? p.derniereAttaque!.id : (p.attaques = (p.attaques ?? 0) + 1);
   const nom = opt.nom?.trim() || undefined;
   p.derniereAttaque = { id: attaque, pj: p.choisi, combat: ici.combat, round: ici.round };
-  ecrire(p, { k: 'degats', ...ici, pj: p.choisi, attaque, ...(nom ? { nom } : {}), cible: m.label, type, saisi: montant, montant: r.montant, ...(r.effet ? { effet: r.effet } : {}) });
+  const coup = (p.seqFait = (p.seqFait ?? 0) + 1);
+  ecrire(p, { k: 'degats', id: coup, mid: m.id, retire: avant - m.pv, ...(r.tue ? { fatal: true } : {}), ...ici, pj: p.choisi, attaque, ...(nom ? { nom } : {}), cible: m.label, type, saisi: montant, montant: r.montant, ...(r.effet ? { effet: r.effet } : {}) });
+  m.frais ??= [];
+  m.frais.push(coup);
+  // Son type de dégâts lui sera proposé d'office au prochain coup.
+  const auteur = type ? p.persos?.find((x) => x.id === p.choisi) : undefined;
+  if (auteur) auteur.type = type;
   if (r.tue) ecrire(p, { k: 'tue', ...ici, pj: p.choisi, cible: m.label, nom: DEFS[m.type].nom, cr: v.cr, xp: v.xp });
   passerLaMain(p, salleIci(p));
+}
+
+/* ---------- les coups portés à un ennemi : les revoir, les effacer, les réattribuer ---------- */
+
+/** Le tour du personnage qui frappait est fini : ses coups quittent la fiche des ennemis, et leur dernier message avec. */
+function ranger(s: Salle): void {
+  for (const m of s.combat?.monstres ?? []) {
+    delete m.frais;
+    if (!m.mort) m.msg = '';
+  }
+}
+/**
+ * Les coups portés à cet ennemi pendant le round en cours. `frais` : ceux du personnage en train d'agir, affichés
+ * sous la saisie. `ranges` : ceux des tours précédents du round, qu'on peut encore rouvrir pour les corriger.
+ */
+export function coupsDuRound(p: Partie, m: Monstre): { frais: FaitDegats[]; ranges: FaitDegats[] } {
+  const f = salleIci(p).combat;
+  const tous = f ? (p.journal ?? []).filter((x): x is FaitDegats => x.k === 'degats' && x.id !== undefined && x.mid === m.id && x.combat === f.num && x.round === f.round) : [];
+  const frais = new Set(m.frais ?? []);
+  return { frais: tous.filter((x) => frais.has(x.id!)), ranges: tous.filter((x) => !frais.has(x.id!)) };
+}
+/** Celui qui a achevé ce pion, d'après le journal : le fait « tué » qui va avec un coup fatal. */
+function mortDe(p: Partie, coup: FaitDegats): number {
+  const journal = p.journal ?? [];
+  for (let i = journal.length - 1; i >= 0; i--) {
+    const x = journal[i];
+    if (x.k === 'tue' && x.combat === coup.combat && x.salle === coup.salle && x.cible === coup.cible) return i;
+  }
+  return -1;
+}
+/**
+ * Efface un coup saisi par erreur : l'ennemi récupère les PV que ce coup lui avait ôtés, et se relève si c'était
+ * le coup fatal. Ce que sa chute a pu déclencher entre-temps (un sort rompu, des renforts) n'est pas défait :
+ * pour une erreur toute fraîche, « Annuler » reste le plus sûr. Sans effet une fois le combat clos.
+ */
+export function retirerCoup(p: Partie, id: number): void {
+  const journal = p.journal ?? [];
+  const i = journal.findIndex((x) => x.k === 'degats' && x.id === id);
+  const f = salleIci(p).combat;
+  if (i < 0 || !f || f.fini) return;
+  const coup = journal[i] as FaitDegats;
+  const m = f.num === coup.combat ? f.monstres.find((x) => x.id === coup.mid) : undefined;
+  if (!m) return;
+  if (coup.fatal) {
+    const t = mortDe(p, coup);
+    if (t >= 0) journal.splice(t, 1);
+    delete m.mort;
+  }
+  m.pv = Math.min(m.pvMax, m.pv + (coup.retire ?? 0));
+  m.msg = 'Coup effacé.';
+  if (m.frais) m.frais = m.frais.filter((x) => x !== id);
+  journal.splice(journal.findIndex((x) => x.k === 'degats' && x.id === id), 1);
+}
+/** Le coup n'était pas de lui : toute l'attaque (une zone sur plusieurs ennemis compte pour une) passe à un autre personnage, ou à personne. */
+export function attribuerCoup(p: Partie, id: number, pj?: string): void {
+  const coup = (p.journal ?? []).find((x): x is FaitDegats => x.k === 'degats' && x.id === id);
+  if (!coup || (pj && !p.persos?.some((x) => x.id === pj))) return;
+  for (const x of p.journal ?? []) {
+    if (x.k !== 'degats' || x.attaque !== coup.attaque || x.combat !== coup.combat || x.salle !== coup.salle) continue;
+    if (pj) x.pj = pj;
+    else delete x.pj;
+    const t = x.fatal ? mortDe(p, x) : -1;
+    const mort = t >= 0 ? p.journal![t] : undefined;
+    if (mort && mort.k === 'tue') {
+      if (pj) mort.pj = pj;
+      else delete mort.pj;
+    }
+  }
 }
 
 /** Le personnage désigné subit des dégâts saisis à la main (piège, zone dangereuse, correction). */
@@ -768,6 +851,7 @@ export function fouiller(p: Partie, valeur: number, d6 = de(6), critique = false
   // Un passage dérobé se trouve comme une cache ; un 20 naturel le trouve à coup sûr.
   const passages = passagesCaches(s).filter((k) => critique || valeur >= (s.portes[k]!.dd ?? 0));
   for (const k of passages) revelerPassage(p, k);
+  if (passages.length) s.passages = passages;
   if (s.cache && !s.cache.pris && (critique || valeur >= (s.cache.dd ?? 0))) reveler(p, s);
   else if (critique && !passages.length) {
     // Rien n'était caché ici : quelques pièces oubliées. De l'or seulement, les objets magiques ont leur budget.
@@ -780,7 +864,9 @@ export function fouiller(p: Partie, valeur: number, d6 = de(6), critique = false
 export function fouillerTout(p: Partie): void {
   const s = salleIci(p);
   s.fouillee = true;
-  for (const k of passagesCaches(s)) revelerPassage(p, k);
+  const restants = passagesCaches(s);
+  for (const k of restants) revelerPassage(p, k);
+  if (restants.length) s.passages = [...(s.passages ?? []), ...restants];
   if (s.cache && !s.cache.pris) reveler(p, s);
 }
 function reveler(p: Partie, s: Salle): void {

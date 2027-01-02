@@ -1,3 +1,4 @@
+import { casesDuPion, empreinte } from '../moteur/combat';
 import { cachee } from '../moteur/partie';
 import { DEFS, themeDe } from '../contenu';
 import { regleDanger } from '../moteur/echelle';
@@ -66,7 +67,7 @@ export const nomDeCase = (x: number, y: number): string => `${String.fromCharCod
 export function decrireCase(p: Partie, s: Salle, x: number, y: number): { titre: string; lignes: string[] } {
   const lignes: string[] = [];
   const ici = ([a, b]: [number, number]) => a === x && b === y;
-  for (const m of pionsPlaces(s)) if (ici(m.pos!)) lignes.push(`${m.label}, ${DEFS[m.type].nom} : sa position de départ.`);
+  for (const m of pionsPlaces(s)) if (casesDuPion(m).some(ici)) lignes.push(`${m.label}, ${DEFS[m.type].nom} : sa position de départ${empreinte(m.type) > 1 ? ` (il occupe ${empreinte(m.type)} × ${empreinte(m.type)} cases)` : ''}.`);
   for (const k of Object.keys(s.portes) as Dir[]) {
     const porte = s.portes[k]!;
     if (cachee(porte) || !ici(caseDuMur(s, k, porte.pos))) continue;

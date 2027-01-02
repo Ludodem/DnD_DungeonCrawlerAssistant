@@ -89,6 +89,11 @@ describe('passages dérobés', () => {
     expect(Object.values(reussi.bonus.portes)[0]!.trouvee).toBe(true);
     A.aller(reussi.p, reussi.k);
     expect(reussi.p.ici).toBe(reussi.bonus.id);
+    // Dans la salle cachée, fouiller ne « découvre » pas le passage par lequel on vient d'entrer.
+    expect(reussi.s.passages).toEqual([reussi.k]);
+    if (reussi.bonus.combat) reussi.bonus.combat.fini = true;
+    A.fouiller(reussi.p, 30, 6);
+    expect(reussi.bonus.passages).toBeUndefined();
     const vingt = devantUnPassage();
     A.fouiller(vingt.p, 0, 6, true);
     expect(A.passagesCaches(vingt.s)).toHaveLength(0);

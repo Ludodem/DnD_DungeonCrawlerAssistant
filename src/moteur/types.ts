@@ -110,6 +110,8 @@ export interface Monstre {
   /** Numéro, unique dans la partie, de son dernier tour et de sa dernière réaction : c'est à lui que se rattache qui a été touché. */
   refTour?: number;
   refReac?: number;
+  /** Les coups (`id` des faits) que le personnage en train d'agir vient de lui porter : affichés sous la saisie, rangés à la fin de son tour. */
+  frais?: number[];
   /** Il vient de jouer et la table règle encore son tour : il garde la main tant qu'elle ne l'a pas validé. */
   enCours?: boolean;
   /** Le détail de son dernier tour est replié : la table est passée à autre chose. */
@@ -186,6 +188,8 @@ export interface Salle {
   piece?: { i: number; prise: boolean; perdue?: boolean; lien?: 'dit' | 'rate' };
   /** Un repos court pris ici ne peut pas être interrompu. */
   abri?: boolean;
+  /** Les passages dérobés que la fouille de cette salle a fait trouver. */
+  passages?: Dir[];
   /** Une très grande salle, où l'on se bat de loin : une par expédition. */
   vaste?: boolean;
   id: number;
@@ -231,6 +235,8 @@ export interface Perso {
   id: string;
   nom: string;
   joueur?: string;
+  /** Le dernier type de dégâts qu'il a infligé : proposé d'office à son prochain coup. */
+  type?: string;
 }
 
 /** Un état qui pèse sur un personnage. `ref` : posé par l'outil, d'après l'attaque de monstre qui l'a causé. */
@@ -253,8 +259,13 @@ interface Lieu {
  * Le journal de la partie, pour les statistiques des personnages. `pj` absent : la table n'avait désigné personne.
  * `attaque` regroupe les dégâts d'une même attaque (une boule de feu sur trois ennemis : trois faits, une attaque).
  */
+/**
+ * Un coup porté à un ennemi. `id` le désigne pour l'effacer ou le réattribuer ; `mid` est le pion touché, `retire`
+ * les PV que ce coup lui a réellement ôtés (ce qu'on lui rend si on l'efface), `fatal` dit qu'il l'a achevé.
+ */
+export type FaitDegats = Lieu & { k: 'degats'; id?: number; mid?: string; retire?: number; fatal?: boolean; pj?: string; attaque: number; nom?: string; cible: string; type: string; saisi: number; montant: number; effet?: Savoir };
 export type Fait =
-  | (Lieu & { k: 'degats'; pj?: string; attaque: number; nom?: string; cible: string; type: string; saisi: number; montant: number; effet?: Savoir })
+  | FaitDegats
   | (Lieu & { k: 'tue'; pj?: string; cible: string; nom: string; cr: string; xp: number })
   | (Lieu & { k: 'subi'; pj: string; montant: number; source?: string; ref?: string; cran?: 1 | 2; ajuste?: boolean })
   | (Lieu & { k: 'soin'; pj: string; montant: number })
@@ -289,6 +300,8 @@ export interface Partie {
   etagesConnus?: number[];
   /** Patrouilles déjà attirées par les fouilles. */
   patrouilles?: number;
+  /** Le compteur qui numérote les coups portés aux ennemis. */
+  seqFait?: number;
   /** Le compteur qui numérote les tours et les réactions des ennemis, d'un bout à l'autre de la partie. */
   seqCoup?: number;
   /** Les états en cours, par personnage, et le compteur qui les numérote. */

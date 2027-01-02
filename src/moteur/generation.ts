@@ -357,6 +357,15 @@ export function generer(c: Reglages): Salle[] {
     const moindre = Math.min(...reliefs.slice(1));
     reliefs.splice(reliefs.lastIndexOf(moindre) || 1, 1);
   }
+  // Un plan travaillé ne sert que là où l'on se bat : les salles de combat prennent les reliefs les plus forts,
+  // les pièges et les rencontres ce qui reste. La première salle garde son plan simple.
+  {
+    const rangs = typees.map((_, i) => i).slice(1);
+    const combats = melanger(r, rangs.filter((i) => typees[i].genre === 'combat'));
+    const paisibles = melanger(r, rangs.filter((i) => typees[i].genre !== 'combat'));
+    const forts = rangs.map((i) => reliefs[i] ?? 0).sort((a, b) => b - a);
+    [...combats, ...paisibles].forEach((i, k) => (reliefs[i] = forts[k]));
+  }
   const simple = (t: TypeSalle) => t.plans.some((pl) => PLANS[pl] <= 1);
   /**
    * À quel point une salle de cette sorte serait déplacée ici, de 0 à 1 : des écuries n'ont rien à faire en haut

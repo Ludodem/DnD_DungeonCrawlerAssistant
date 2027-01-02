@@ -11,44 +11,111 @@ import { valeurType } from './xp';
 
 export const vivant = (m: Monstre): boolean => !m.mort && !m.parti;
 
-/** Les cases où un pion ne peut pas commencer : décor, escalier, ou déjà un ennemi debout. */
-function casesPrises(s: Salle): Set<string> {
-  const prises = new Set<string>();
-  for (const d of s.decors) if (d.t !== 'difficile') for (const [x, y] of casesDe(d)) prises.add(`${x},${y}`);
-  for (const z of s.zones) for (const [x, y] of z.escaliers) prises.add(`${x},${y}`);
-  for (const m of s.combat?.monstres ?? []) if (m.pos && vivant(m)) prises.add(`${m.pos[0]},${m.pos[1]}`);
-  return prises;
+/** Le côté, en cases, de ce qu'un monstre occupe : 1, 2 (grande taille) ou 3 (très grande). Se lit dans sa taille (« 2 × 2 cases »). */
+export const empreinte = (type: string): number => Number(/(\d) × \d/.exec(DEFS[type]?.taille ?? '')?.[1] ?? 1);
+/** Toutes les cases qu'un pion occupe : `pos` est son coin en haut à gauche. */
+export function casesDuPion(m: Pick<Monstre, 'pos' | 'type'>): [number, number][] {
+  if (!m.pos) return [];
+  const n = empreinte(m.type);
+  const out: [number, number][] = [];
+  for (let dx = 0; dx < n; dx++) for (let dy = 0; dy < n; dy++) out.push([m.pos[0] + dx, m.pos[1] + dy]);
+  return out;
 }
 
-/** La case libre la plus proche d'une porte, de plain-pied avec elle si possible : pour ceux qui arrivent de dehors. */
-function casePresDe(s: Salle, [ox, oy]: [number, number]): [number, number] | null {
+const cle = (x: number, y: number) => `${x},${y}`;
+/** Les cases qu'on ne traverse pas à pied : le décor, sauf le terrain difficile. */
+function murs(s: Salle): Set<string> {
+  const out = new Set<string>();
+  for (const d of s.decors) if (d.t !== 'difficile') for (const [x, y] of casesDe(d)) out.add(cle(x, y));
+  return out;
+}
+/** Les cases où un pion ne peut pas commencer : décor, escalier, ou déjà un ennemi debout (toutes les cases d'un grand). */
+function casesPrises(s: Salle): Set<string> {
+  const prises = murs(s);
+  for (const z of s.zones) for (const [x, y] of z.escaliers) prises.add(cle(x, y));
+  for (const m of s.combat?.monstres ?? []) if (vivant(m)) for (const [x, y] of casesDuPion(m)) prises.add(cle(x, y));
+  return prises;
+}
+const niveauEn = (s: Salle, x: number, y: number): string => zoneEn(s.zones, x, y)?.t ?? '';
+
+/**
+ * Où un pion de `n` cases de côté peut commencer (son coin en haut à gauche) : toutes ses cases sont libres, et il
+ * peut rejoindre la porte `e` à pied. On ne pose jamais un pion dans un recoin fermé par le décor. Un grand pion
+ * tient sur un seul niveau et y reste : il ne prend pas les escaliers étroits d'une estrade.
+ */
+function departs(s: Salle, n: number, e: [number, number], enSeFaufilant = false): [number, number][] {
+  // Un grand qui ne passe nulle part de front se faufile (règle : il tient dans l'espace d'une taille en dessous) :
+  // on accepte alors une place dont une case au moins se rejoint à pied depuis la porte.
+  const aPied = enSeFaufilant ? new Set(departs(s, 1, e).map(([x, y]) => cle(x, y))) : null;
   const prises = casesPrises(s);
-  const niveau = (x: number, y: number) => zoneEn(s.zones, x, y)?.t ?? '';
-  const seuil = niveau(ox, oy);
+  const fermees = murs(s);
+  const bloc = (x: number, y: number): [number, number][] => {
+    const out: [number, number][] = [];
+    for (let dx = 0; dx < n; dx++) for (let dy = 0; dy < n; dy++) out.push([x + dx, y + dy]);
+    return out;
+  };
+  const dedans = (x: number, y: number) => x >= 0 && y >= 0 && x + n <= s.l && y + n <= s.h;
+  /** On peut s'y tenir en passant : rien de dur dessous et, pour un grand, un seul niveau. */
+  const passe = (x: number, y: number) => dedans(x, y) && bloc(x, y).every(([a, b]) => !fermees.has(cle(a, b)) && (n === 1 || niveauEn(s, a, b) === niveauEn(s, x, y)));
+  const pres = (x: number, y: number) => bloc(x, y).some(([a, b]) => Math.max(Math.abs(a - e[0]), Math.abs(b - e[1])) <= 1);
+  const vues = new Set<string>();
+  const file: [number, number][] = [];
+  for (let x = 0; x < s.l; x++) for (let y = 0; y < s.h; y++) if (passe(x, y) && pres(x, y)) (vues.add(cle(x, y)), file.push([x, y]));
+  while (file.length) {
+    const [x, y] = file.shift()!;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const [a, b] = [x + dx, y + dy];
+      if (vues.has(cle(a, b)) || !passe(a, b)) continue;
+      // Un grand pion ne change pas de niveau ; un pion d'une case prend les escaliers, on ne le suit pas marche à marche.
+      if (n > 1 && niveauEn(s, a, b) !== niveauEn(s, x, y)) continue;
+      vues.add(cle(a, b));
+      file.push([a, b]);
+    }
+  }
+  const libre = (x: number, y: number) => dedans(x, y) && bloc(x, y).every(([a, b]) => !prises.has(cle(a, b))) && (n === 1 || bloc(x, y).every(([a, b]) => niveauEn(s, a, b) === niveauEn(s, x, y)));
+  const out: [number, number][] = [];
+  if (!aPied) for (let x = 0; x < s.l; x++) for (let y = 0; y < s.h; y++) if (libre(x, y) && (vues.has(cle(x, y)) || (n === 1 && niveauEn(s, x, y) === 'haut'))) out.push([x, y]);
+  if (aPied) {
+    for (let x = 0; x < s.l; x++) for (let y = 0; y < s.h; y++) if (libre(x, y) && bloc(x, y).some(([a, b]) => aPied.has(cle(a, b)))) out.push([x, y]);
+    return out;
+  }
+  if (out.length) return out;
+  if (n > 1) {
+    const serre = departs(s, n, e, true);
+    if (serre.length) return serre;
+  }
+  // Salle trop encombrée pour lui : n'importe quelle place libre vaut mieux que pas de pion.
+  for (let x = 0; x < s.l; x++) for (let y = 0; y < s.h; y++) if (libre(x, y)) out.push([x, y]);
+  return out;
+}
+/** La distance, en cases, entre une porte et le pion le plus proche de ses cases. */
+const ecart = (n: number, [x, y]: [number, number], [ox, oy]: [number, number]): number => {
+  const dx = Math.max(0, x - ox, ox - (x + n - 1));
+  const dy = Math.max(0, y - oy, oy - (y + n - 1));
+  return Math.max(dx, dy) + (dx + dy) / 100;
+};
+
+/** La place libre la plus proche d'une porte, de plain-pied avec elle si possible : pour ceux qui arrivent de dehors. */
+function casePresDe(s: Salle, origine: [number, number], n = 1): [number, number] | null {
+  const seuil = niveauEn(s, origine[0], origine[1]);
   let mieux: [number, number] | null = null;
   let score = Infinity;
-  for (let x = 0; x < s.l; x++)
-    for (let y = 0; y < s.h; y++) {
-      if (prises.has(`${x},${y}`)) continue;
-      const dx = Math.abs(ox - x);
-      const dy = Math.abs(oy - y);
-      const v = (niveau(x, y) === seuil ? 0 : 100) + Math.max(dx, dy) + (dx + dy) / 100;
-      if (v < score) [mieux, score] = [[x, y], v];
-    }
+  for (const c of departs(s, n, origine)) {
+    const v = (niveauEn(s, c[0], c[1]) === seuil ? 0 : 100) + ecart(n, c, origine);
+    if (v < score) [mieux, score] = [c, v];
+  }
   return mieux;
 }
 
-/** Une case de départ libre, plutôt loin de la porte par laquelle le groupe entre. Les tireurs prennent les hauteurs. */
-function caseLibre(p: Partie, s: Salle, enHauteur: boolean): [number, number] | null {
-  const prises = casesPrises(s);
+/** Une place de départ libre, plutôt loin de la porte par laquelle le groupe entre. Les tireurs prennent les hauteurs. */
+function caseLibre(p: Partie, s: Salle, enHauteur: boolean, n = 1): [number, number] | null {
   const porte = p.depuis ? s.portes[p.depuis] : undefined;
   const e: [number, number] = p.depuis && porte ? caseDePorte(s, p.depuis, porte.pos) : s.entree ? caseDePorte(s, s.entree.dir, s.entree.pos) : [0, 0];
-  let cases: [number, number, number][] = [];
-  for (let x = 0; x < s.l; x++) for (let y = 0; y < s.h; y++) if (!prises.has(`${x},${y}`)) cases.push([x, y, Math.max(Math.abs(e[0] - x), Math.abs(e[1] - y))]);
-  const hautes = enHauteur ? cases.filter(([x, y]) => zoneEn(s.zones, x, y)?.t === 'haut') : [];
+  let cases = departs(s, n, e);
+  const hautes = enHauteur ? cases.filter(([x, y]) => niveauEn(s, x, y) === 'haut') : [];
   if (hautes.length) cases = hautes;
   else {
-    cases.sort((a, b) => b[2] - a[2]);
+    cases.sort((a, b) => ecart(n, b, e) - ecart(n, a, e));
     cases = cases.slice(0, Math.max(1, Math.ceil(cases.length / 2)));
   }
   const c = cases[Math.floor(Math.random() * cases.length)];
@@ -91,10 +158,13 @@ export function ajouterMonstres(p: Partie, s: Salle, type: string, n: number, en
       dernier: null,
       msg: enRenfort ? 'Vient de surgir : il agira au prochain round.' : arrivee?.msg ?? '',
       note: '',
-      pos: enRenfort ? null : arrivee ? casePresDe(s, arrivee.par) : caseLibre(p, s, !!def.distance),
+      pos: null,
       cr: v.cr,
       xp: v.xp,
     });
+    // Sa place se choisit une fois qu'il est dans la liste des autres : deux pions ne partagent pas une case.
+    const m = f.monstres[f.monstres.length - 1];
+    if (!enRenfort) m.pos = arrivee ? casePresDe(s, arrivee.par, empreinte(type)) : caseLibre(p, s, !!def.distance, empreinte(type));
   }
 }
 

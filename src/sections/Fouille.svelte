@@ -1,7 +1,7 @@
 <script lang="ts">
   import { positif } from '../lib/format';
   import { agir } from '../lib/partie.svelte';
-  import { nomSortie, SORTIES } from '../moteur/generation';
+  import { nomSortie } from '../moteur/generation';
   import * as A from '../moteur/partie';
   import type { Partie, Salle } from '../moteur/types';
 
@@ -17,8 +17,8 @@
       !(salle.rencontre && salle.rencontre.etape === 'debut'),
   );
   let vingt = $state(false);
-  /** Les passages dérobés que la table a trouvés dans cette salle. */
-  const passages = $derived(SORTIES.filter((k) => salle.portes[k]?.secret && salle.portes[k]?.trouvee));
+  /** Les passages dérobés que la fouille de cette salle a fait trouver : pas celui par lequel on y est entré. */
+  const passages = $derived(salle.passages ?? []);
   function fouiller() {
     if (!positif(resultat) && !vingt) return;
     const v = positif(resultat) ? resultat : 20;
